@@ -88,6 +88,28 @@ describe('CatalogueView', () => {
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
   });
 
+  it('neprisijungus rodoma paskyros piktograma', async () => {
+    fetchCars.mockResolvedValue(CARS);
+    const onOpenAccount = jest.fn();
+    await renderView({ onOpenAccount }).view;
+    const button = screen.getByTestId('open-account');
+    expect(button.props.accessibilityLabel).toBe('Atidaryti paskyrą');
+    expect(screen.queryByText('JP')).toBeNull();
+    await fireEvent.press(button);
+    expect(onOpenAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('prisijungus vietoje piktogramos rodomi inicialai', async () => {
+    fetchCars.mockResolvedValue(CARS);
+    const onOpenAccount = jest.fn();
+    await renderView({ onOpenAccount, account: { initials: 'JP', name: 'Jonas Petrauskas' } }).view;
+    expect(screen.getByText('JP')).toBeTruthy();
+    const button = screen.getByTestId('open-account');
+    expect(button.props.accessibilityLabel).toBe('Atidaryti paskyrą. Prisijungta: Jonas Petrauskas');
+    await fireEvent.press(button);
+    expect(onOpenAccount).toHaveBeenCalledTimes(1);
+  });
+
   it('užkrauna ir parodo automobilius', async () => {
     fetchCars.mockResolvedValue(CARS);
     await renderView().view;

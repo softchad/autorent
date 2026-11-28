@@ -228,6 +228,7 @@ export const lt = {
     emptyTitle: 'Pagal pasirinktus kriterijus automobilių nerasta.',
     emptyMessage: 'Pabandykite pakeisti datas, vietą arba išvalyti filtrus.',
     account: 'Atidaryti paskyrą',
+    accountSignedIn: (name: string) => `Atidaryti paskyrą. Prisijungta: ${name}`,
     criteria: (place: string, period: string) => `${place} · ${period}`,
     clearFilters: 'Išvalyti filtrus',
     found: (count: number) => `Rasta: ${count}`,

@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { fetchCars, fetchLocations } from '@/api/cars';
 import { fetchBookingRules } from '@/api/booking';
+import { useAuth } from '@/auth/AuthContext';
 import { Screen } from '@/components/Screen';
+import { initials } from '@/features/account/AccountView';
 import { CatalogueView } from '@/features/catalogue/CatalogueView';
 import { FilterSheet } from '@/features/catalogue/FilterSheet';
 import { CatalogueFilters, distinctValues, EMPTY_FILTERS } from '@/features/catalogue/filters';
@@ -10,6 +12,10 @@ import { useAsync } from '@/hooks/useAsync';
 
 export default function CarsTab() {
   const router = useRouter();
+  const { customer } = useAuth();
+  const account = customer
+    ? { initials: initials(customer.vardas, customer.pavarde), name: `${customer.vardas} ${customer.pavarde}` }
+    : null;
   const [filters, setFilters] = useState<CatalogueFilters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -37,6 +43,7 @@ export default function CarsTab() {
         brandsFailed={allCars.status === 'error'}
         onRetryBrands={allCars.reload}
         onOpenAccount={() => router.navigate('/paskyra')}
+        account={account}
         onOpenFilters={() => setSheetOpen(true)}
       />
       <FilterSheet

@@ -40,8 +40,29 @@ type Props = {
   // Kortelės prieinamumo užuomina, kai paspaudimas daro ką kita nei numatyta.
   carHint?: string;
   onOpenAccount?: () => void;
+  // Prisijungusio kliento inicialai ir vardas: vietoje paskyros piktogramos rodomas avataras.
+  account?: { initials: string; name: string } | null;
   today?: IsoDate;
 };
+
+// Paskyros mygtukas viršuje: prisijungus – avataras su inicialais (kaip paskyroje), kitaip – piktograma.
+function AccountButton({ account, onPress }: Readonly<{ account: Props['account']; onPress: () => void }>) {
+  if (!account) {
+    return <IconButton icon="person-outline" accessibilityLabel={lt.catalogue.account} onPress={onPress} testID="open-account" />;
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={lt.catalogue.accountSignedIn(account.name)}
+      hitSlop={8}
+      testID="open-account"
+      style={({ pressed }) => [styles.avatar, pressed && styles.avatarPressed]}
+    >
+      <Text style={styles.avatarText}>{account.initials}</Text>
+    </Pressable>
+  );
+}
 
 // Paieškos skydelio pasirinkimai, kol nepaspausta „Ieškoti“.
 type Criteria = Pick<CatalogueFilters, 'vietos_id' | 'date_from' | 'date_to'>;
@@ -64,6 +85,7 @@ export function CatalogueView({
   onRetryBrands,
   carHint,
   onOpenAccount,
+  account = null,
   today = vilniusDateOf(Date.now()),
 }: Props) {
   const [sortOrder, setSortOrder] = useState<SortOrder>('recommended');
@@ -99,9 +121,7 @@ export function CatalogueView({
         <Text style={styles.heading} accessibilityRole="header">
           {lt.search.heading}
         </Text>
-        {onOpenAccount ? (
-          <IconButton icon="person-outline" accessibilityLabel={lt.catalogue.account} onPress={onOpenAccount} testID="open-account" />
-        ) : null}
+        {onOpenAccount ? <AccountButton account={account} onPress={onOpenAccount} /> : null}
       </View>
       <View style={styles.padded}>
         <SearchPanel
@@ -263,6 +283,19 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   heading: { ...typography.title, fontSize: 30, lineHeight: 38, flex: 1 },
+  // Toks pat avataras kaip paskyros ekrane, tik mažesnis (paskyros mygtuko dydžio).
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brand,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarPressed: { opacity: 0.85 },
+  avatarText: { ...typography.bodyStrong, color: colors.textOnBrand },
   belt: { marginTop: spacing.xl },
   toolbar: {
     flexDirection: 'row',
