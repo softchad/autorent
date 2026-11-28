@@ -37,6 +37,7 @@ export default function TabsLayout() {
           />
         ),
         tabBarItemStyle: styles.item,
+        tabBarIconStyle: styles.icon,
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, paddingBottom: 7 },
         sceneStyle: { backgroundColor: colors.background, paddingBottom: bottom + 84 },
       }}
@@ -75,7 +76,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 0,
     backgroundColor: 'transparent',
     paddingHorizontal: 5,
-    paddingVertical: 5,
+    // Atskirai, ne paddingVertical: biblioteka pati nustato paddingBottom, o konkreti savybė laimi prieš bendrą.
+    paddingTop: 5,
+    paddingBottom: 5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
@@ -92,5 +95,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.brand,
   },
-  item: { borderRadius: 27, paddingTop: 5 },
+  // Aktyvaus skirtuko fonas dedamas ant vidinio mygtuko be apvalumo, todėl išorinis elementas jį apkerpa.
+  // 27 = juostos apvalumas (32) minus vidinis tarpas (5): fonas lygiagretus juostos kraštui ir už jo neišlenda.
+  // Tarpas virš piktogramos – piktogramos paraštė, ne skirtuko padding, kad fonas užpildytų visą skirtuką
+  // ir tarpai iki juostos krašto viršuje ir apačioje būtų vienodi.
+  item: { borderRadius: 27, overflow: 'hidden' },
+  icon: { marginTop: 5 },
 });
