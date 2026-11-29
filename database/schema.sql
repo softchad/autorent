@@ -303,7 +303,7 @@ ALTER TABLE `Rezervavimas`
   ADD CONSTRAINT `chk_paemimo_valanda` CHECK (`paemimo_valanda` IS NULL OR `paemimo_valanda` BETWEEN 12 AND 18);
 
 INSERT INTO `Papildomos_Paslaugos` (`kodas`, `pavadinimas`, `aprasymas`, `kaina_parai`) VALUES
-('pilna_apsauga',          'Pilna apsauga',          'Papildomos apsaugos paslauga. Sąlygos nurodomos nuomos sutartyje.', 12.00),
+('pilna_apsauga',          'Pilna apsauga',          'Sumažina KASKO išskaitą nuo 500 € iki 0 €. Taikoma laikantis nuomos taisyklių.', 12.00),
 ('papildomas_vairuotojas', 'Papildomas vairuotojas', 'Automobilį galės vairuoti dar vienas sutartyje nurodytas asmuo.', 5.00),
 ('vaikiska_kedute',        'Vaikiška kėdutė',        'Kėdutė vaikui nuo 9 iki 36 kg, sumontuojama prieš paėmimą.',     4.00);
 
