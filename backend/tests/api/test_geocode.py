@@ -31,6 +31,18 @@ def test_geocode_address_not_found(client, auth_headers, mock_geocode_address):
     assert resp.json()["detail"] == "Koordinatės nerastos"
 
 
+# Nominatim nepasiekiamas (pvz. nėra interneto) - 503, kad klientas galėtų atskirti nuo „adresas nerastas“ (404).
+def test_geocode_provider_unavailable(client, auth_headers, monkeypatch):
+    from app.services.geocode_service import GeocodeUnavailable
+
+    async def unavailable(adresas: str):
+        raise GeocodeUnavailable()
+    monkeypatch.setattr("app.api.endpoints.geocode.geocode_address", unavailable)
+    resp = client.post("/api/v1/geocode/", json={"adresas": "Gedimino pr. 1, Vilnius"}, headers=auth_headers)
+    assert resp.status_code == 503
+    assert resp.json()["detail"] == "Žemėlapių paslauga šiuo metu nepasiekiama"
+
+
 # Tuščia eilutė atmetama PAČIOS Pydantic schemos (Field(..., min_length=1), žr. schemas/geocode.py) - NIEKADA nepasiekia geocode_address, tad mock'o nereikia.
 def test_geocode_empty_address(client, auth_headers):
     req = {"adresas": ""}

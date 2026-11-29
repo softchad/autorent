@@ -12,6 +12,10 @@ _lock = asyncio.Lock()
 _last_request = 0.0
 
 
+class GeocodeUnavailable(Exception):
+    """Nominatim nepasiekiamas (nėra interneto, laukimo limitas ar paslaugos klaida). Skiriasi nuo „adresas nerastas“."""
+
+
 def _get_client() -> httpx.AsyncClient:
     global _client
     if _client is None:
@@ -45,7 +49,10 @@ async def geocode_address(adresas: str) -> tuple[float, float] | None:
             result = (float(data[0]["lat"]), float(data[0]["lon"]))
             if not all(math.isfinite(n) for n in result) or not (-90 <= result[0] <= 90 and -180 <= result[1] <= 180):
                 return None
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+        except httpx.HTTPError as error:
+            # Ryšio ar paslaugos klaida nesaugoma talpykloje; kvietėjas ją atskiria nuo „adresas nerastas“.
+            raise GeocodeUnavailable() from error
+        except (ValueError, KeyError, TypeError, IndexError):
             # Laikina klaida nesaugoma talpykloje, kad paiešką būtų galima pakartoti.
             return None
         _cache[adresas] = result

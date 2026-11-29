@@ -47,7 +47,8 @@ def test_provider_failure_is_retryable(monkeypatch, status):
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(status))) as client:
             monkeypatch.setattr(service, "_client", client)
-            assert await service.geocode_address("Vilnius") is None
+            with pytest.raises(service.GeocodeUnavailable):
+                await service.geocode_address("Vilnius")
             assert not service._cache
     asyncio.run(run())
 
@@ -68,7 +69,8 @@ def test_network_failure_is_retryable(monkeypatch):
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             monkeypatch.setattr(service, "_client", client)
-            assert await service.geocode_address("Vilnius") is None
+            with pytest.raises(service.GeocodeUnavailable):
+                await service.geocode_address("Vilnius")
             assert not service._cache
     asyncio.run(run())
 

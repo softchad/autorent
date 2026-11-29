@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from app.rate_limit import limiter
 from app.schemas.geocode import GeocodeRequest, GeocodeResponse
-from app.services.geocode_service import geocode_address  # kreipiasi į IŠORINĮ Nominatim geokodavimo servisą internetu - žr. services/geocode_service.py
+from app.services.geocode_service import GeocodeUnavailable, geocode_address  # kreipiasi į IŠORINĮ Nominatim geokodavimo servisą internetu - žr. services/geocode_service.py
 from app.api.deps import get_current_user
 
 # Tik prisijungusiems darbuotojams - Nominatim servisas riboja užklausų dažnį, tad viešai neatveriame, kad svetimi nenaudotų jos be apribojimų.
@@ -12,7 +12,11 @@ public_router = APIRouter(tags=["Public"])
 # Grąžina VIENO adreso koordinates - žemėlapio komponentas kviečia šį endpoint'ą atskirai KIEKVIENAM rodomam adresui.
 @router.post("/geocode", response_model=GeocodeResponse, operation_id="geoCode")
 async def geocode(req: GeocodeRequest):
-    coords = await geocode_address(req.adresas)
+    try:
+        coords = await geocode_address(req.adresas)
+    except GeocodeUnavailable:
+        # 503, ne 404: programėlė tada praneša, kad nepavyko prisijungti prie interneto, o ne kad adresas nerastas.
+        raise HTTPException(status_code=503, detail="Žemėlapių paslauga šiuo metu nepasiekiama")
 
     if coords is None:
         raise HTTPException(status_code=404, detail="Koordinatės nerastos")
