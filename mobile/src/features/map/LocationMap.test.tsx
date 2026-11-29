@@ -7,10 +7,10 @@ import * as routingApi from '@/api/routing';
 import { Location } from '@/api/types';
 import { lt } from '@/i18n/lt';
 import { DEFAULT_TILES_URL, escapeHtml } from './mapHtml';
-import { handleMapNavigation, isAllowedMapUrl, LocationMap, MAP_SUPPORTED, MapAttribution } from './LocationMap';
+import { handleMapNavigation, isAllowedMapUrl, LocationMap, MAP_OFFLINE_MESSAGE, MAP_SUPPORTED, MapAttribution } from './LocationMap';
 import * as WebMap from './LocationMap.web';
 import { RoutePanel, routeNote } from './RoutePanel';
-import { directionsUrl, formatDistance, formatDuration, PickupRoute, usePickupRoute } from './usePickupRoute';
+import { directionsUrl, formatDistance, formatDuration, isOfflineError, PickupRoute, usePickupRoute } from './usePickupRoute';
 
 jest.mock('@/api/geocode');
 jest.mock('@/api/routing');
@@ -18,7 +18,8 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
-  Accuracy: { Balanced: 3 },
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  Accuracy: { Balanced: 3, High: 4 },
 }));
 jest.mock('react-native-webview', () => {
   const { View } = jest.requireActual('react-native');
@@ -31,6 +32,7 @@ const isRoutingConfigured = jest.mocked(routingApi.isRoutingConfigured);
 const requestPermission = jest.mocked(ExpoLocation.requestForegroundPermissionsAsync);
 const getPermission = jest.mocked(ExpoLocation.getForegroundPermissionsAsync);
 const getPosition = jest.mocked(ExpoLocation.getCurrentPositionAsync);
+const getLastKnown = jest.mocked(ExpoLocation.getLastKnownPositionAsync);
 
 const LOCATION: Location = { vietos_id: 1, pavadinimas: 'Vilnius Centras', adresas: 'Gedimino pr. 1, Vilnius', miestas: 'Vilnius' };
 const LOCATION_2: Location = { vietos_id: 2, pavadinimas: 'Kaunas', adresas: 'Laisvės al. 1, Kaunas', miestas: 'Kaunas' };
@@ -63,6 +65,7 @@ beforeEach(() => {
   isRoutingConfigured.mockReset().mockReturnValue(true);
   requestPermission.mockReset().mockResolvedValue(granted);
   getPosition.mockReset().mockResolvedValue(position(USER));
+  getLastKnown.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -118,6 +121,40 @@ describe('LocationMap', () => {
     expect(screen.getByTestId('map-unavailable')).toBeTruthy();
     expect(screen.getByText(lt.map.unavailable)).toBeTruthy();
 
+    await view.rerender(<LocationMap location={LOCATION} point={POINT} userPoint={USER} route={ROUTE.points} />);
+    expect(screen.getByTestId('location-map')).toBeTruthy();
+  });
+
+  it('be interneto vietoje žemėlapio rodo sulietą vaizdą ir aiškų pranešimą', async () => {
+    await render(<LocationMap location={LOCATION} point={null} offline />);
+    expect(screen.getByTestId('map-offline')).toBeTruthy();
+    expect(screen.getByText(lt.map.offlineTitle)).toBeTruthy();
+    expect(screen.getByText(lt.map.offlineText)).toBeTruthy();
+    expect(screen.getByText(lt.map.offlineImageAttribution)).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByTestId('location-map')).toBeNull();
+  });
+
+  it('kol koordinatės dar ieškomos, atsarginio vaizdo nerodo net pažymėjus offline', async () => {
+    await render(<LocationMap location={LOCATION} point={null} loading offline />);
+    expect(screen.getByTestId('map-loading')).toBeTruthy();
+    expect(screen.queryByTestId('map-offline')).toBeNull();
+  });
+
+  it('adresas nerastas (ne ryšio klaida) – lieka paprastas paaiškinimas be pranešimo apie internetą', async () => {
+    await render(<LocationMap location={LOCATION} point={null} />);
+    expect(screen.getByTestId('map-unavailable')).toBeTruthy();
+    expect(screen.queryByText(lt.map.offlineTitle)).toBeNull();
+  });
+
+  it('žemėlapio puslapiui pranešus map-offline rodomas atsarginis vaizdas, o kitos žinutės ignoruojamos', async () => {
+    const view = await render(<LocationMap location={LOCATION} point={POINT} />);
+    await act(() => screen.getByTestId('location-map').props.onMessage({ nativeEvent: { data: 'kita' } }));
+    expect(screen.getByTestId('location-map')).toBeTruthy();
+    await act(() => screen.getByTestId('location-map').props.onMessage({ nativeEvent: { data: MAP_OFFLINE_MESSAGE } }));
+    expect(screen.getByTestId('map-offline')).toBeTruthy();
+
+    // Naujas puslapis (pvz. atsiradus maršrutui) bandomas įkelti iš naujo.
     await view.rerender(<LocationMap location={LOCATION} point={POINT} userPoint={USER} route={ROUTE.points} />);
     expect(screen.getByTestId('location-map')).toBeTruthy();
   });
@@ -251,6 +288,47 @@ describe('usePickupRoute', () => {
     expect(result.current.userPoint).toEqual(USER);
     expect(result.current.route).toEqual(ROUTE);
     expect(fetchRoute).toHaveBeenCalledWith(USER, POINT, expect.any(AbortSignal));
+  });
+
+  it('neseniai žinomą vietą naudoja iškart, be naujo GPS nustatymo', async () => {
+    getLastKnown.mockResolvedValue(position(USER));
+    const { result } = await renderHook(() => usePickupRoute(LOCATION));
+    await waitFor(() => expect(result.current.point).toEqual(POINT));
+    await act(() => result.current.requestRoute());
+    await waitFor(() => expect(result.current.phase).toBe('shown'));
+    expect(getLastKnown).toHaveBeenCalledWith({ maxAge: 120000, requiredAccuracy: 200 });
+    expect(getPosition).not.toHaveBeenCalled();
+    expect(fetchRoute).toHaveBeenCalledWith(USER, POINT, expect.anything());
+  });
+
+  it('nesant neseniai žinomos vietos prašo aukšto tikslumo (įjungiamas GPS)', async () => {
+    const { result } = await renderHook(() => usePickupRoute(LOCATION));
+    await waitFor(() => expect(result.current.point).toEqual(POINT));
+    await act(() => result.current.requestRoute());
+    await waitFor(() => expect(result.current.phase).toBe('shown'));
+    expect(getPosition).toHaveBeenCalledWith({ accuracy: ExpoLocation.Accuracy.High });
+  });
+
+  it('su demonstracine vieta maršrutas visada nuo jos, be leidimo ir GPS', async () => {
+    const COLLEGE = { lat: 54.6887222, lng: 25.2617222 };
+    const { result } = await renderHook(() => usePickupRoute(LOCATION, COLLEGE));
+    await waitFor(() => expect(result.current.point).toEqual(POINT));
+    await act(() => result.current.requestRoute());
+    await waitFor(() => expect(result.current.phase).toBe('shown'));
+    expect(result.current.userPoint).toEqual(COLLEGE);
+    expect(fetchRoute).toHaveBeenCalledWith(COLLEGE, POINT, expect.anything());
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(getPosition).not.toHaveBeenCalled();
+    expect(getLastKnown).not.toHaveBeenCalled();
+  });
+
+  it('su demonstracine vieta be interneto maršrutas neišgalvojamas – būsena nepavyko', async () => {
+    fetchRoute.mockRejectedValue(new ApiError('network'));
+    const { result } = await renderHook(() => usePickupRoute(LOCATION, { lat: 54.6887222, lng: 25.2617222 }));
+    await waitFor(() => expect(result.current.point).toEqual(POINT));
+    await act(() => result.current.requestRoute());
+    await waitFor(() => expect(result.current.phase).toBe('failed'));
+    expect(result.current.route).toBeNull();
   });
 
   it('atsisakius leidimo vietos neskaito ir maršruto neieško', async () => {
@@ -402,6 +480,26 @@ describe('usePickupRoute', () => {
     expect(signal.aborted).toBe(true);
   });
 
+  it('ryšio klaidas atskiria nuo „adresas nerastas“', () => {
+    expect(isOfflineError(new ApiError('network'))).toBe(true);
+    expect(isOfflineError(new ApiError('timeout'))).toBe(true);
+    expect(isOfflineError(new ApiError('server', 503))).toBe(true);
+    expect(isOfflineError(new ApiError('not_found', 404))).toBe(false);
+    expect(isOfflineError(new ApiError('server', 500))).toBe(false);
+    expect(isOfflineError(new Error('kita'))).toBe(false);
+  });
+
+  it('geokodavimo ryšio klaida pažymima kaip offline, o nerastas adresas – ne', async () => {
+    geocodeAddress.mockReset().mockRejectedValue(new ApiError('server', 503));
+    const offline = await renderHook(() => usePickupRoute(LOCATION));
+    await waitFor(() => expect(offline.result.current.geocodeOffline).toBe(true));
+
+    geocodeAddress.mockReset().mockRejectedValue(new ApiError('not_found', 404));
+    const notFound = await renderHook(() => usePickupRoute(LOCATION_2));
+    await waitFor(() => expect(notFound.result.current.geocodeFailed).toBe(true));
+    expect(notFound.result.current.geocodeOffline).toBe(false);
+  });
+
   it('geokodavimo klaidą galima pakartoti', async () => {
     geocodeAddress.mockReset().mockRejectedValueOnce(new ApiError('server', 503)).mockResolvedValue(POINT);
     const { result } = await renderHook(() => usePickupRoute(LOCATION));
@@ -444,6 +542,7 @@ describe('RoutePanel', () => {
       point: POINT,
       loading: false,
       geocodeFailed: false,
+      geocodeOffline: false,
       retryGeocode: jest.fn(),
       phase: 'idle',
       userPoint: null,
@@ -483,6 +582,11 @@ describe('RoutePanel', () => {
   it('nepavykus atidaryti navigacijos rodo pranešimą', async () => {
     await render(<RoutePanel route={makeRoute({ directionsFailed: true })} />);
     expect(screen.getByRole('alert')).toHaveTextContent(lt.route.openFailed);
+  });
+
+  it('ryšio klaidai rodo pranešimą apie internetą', async () => {
+    await render(<RoutePanel route={makeRoute({ point: null, geocodeFailed: true, geocodeOffline: true })} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(lt.map.geocodeOffline);
   });
 
   it('geokodavimo klaidai siūlo pakartoti', async () => {

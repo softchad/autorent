@@ -9,6 +9,7 @@ type Props = {
   location: Location;
   point?: LatLng | null;
   loading?: boolean;
+  offline?: boolean;
   userPoint?: LatLng | null;
   route?: LatLng[] | null;
   tilesUrl?: string;

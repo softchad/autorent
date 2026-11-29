@@ -6,6 +6,11 @@ export const brandImages = {
   onboarding: require('../../assets/brand/onboarding.jpg') as ImageSourcePropType,
 };
 
+// Sulietas žemėlapio vaizdas (maršrutas Vilniuje), rodomas vietoje žemėlapio, kai nėra interneto.
+export const mapImages = {
+  offline: require('../../assets/map-offline.png') as ImageSourcePropType,
+};
+
 // Iliustracinės nuotraukos pagal markę, ne konkretaus automobilio nuotraukos.
 const BRAND_PHOTOS: Record<string, ImageSourcePropType> = {
   audi: require('../../assets/cars/audi.jpg'),

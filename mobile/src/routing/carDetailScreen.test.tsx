@@ -29,7 +29,8 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
-  Accuracy: { Balanced: 3 },
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  Accuracy: { Balanced: 3, High: 4 },
 }));
 jest.mock('react-native-webview', () => {
   const { View } = jest.requireActual('react-native');
@@ -306,15 +307,16 @@ describe('automobilio ekranas – paėmimo vietos žemėlapis', () => {
     expect(fetchRoute).not.toHaveBeenCalled();
   });
 
-  it('geokodavimo klaida nepaslepia automobilio ir leidžia bandyti dar kartą', async () => {
+  it('geokodavimo ryšio klaida rodo atsarginį vaizdą, nepaslepia automobilio ir leidžia bandyti dar kartą', async () => {
     geocodeAddress.mockRejectedValueOnce(new ApiError('server', 503));
     await renderWith({ id: '12' });
-    await waitFor(() => expect(screen.getByTestId('map-unavailable')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('map-offline')).toBeTruthy());
     await expandSheet();
 
     expect(screen.getByRole('header', { name: 'Toyota Corolla' })).toBeTruthy();
     expect(screen.getByTestId('car-specs')).toBeTruthy();
     expect(screen.getByText('Gedimino pr. 1, Vilnius')).toBeTruthy();
+    expect(screen.getByTestId('geocode-error')).toHaveTextContent(/Nepavyko prisijungti prie interneto/);
     await fireEvent.press(screen.getByTestId('geocode-retry'));
     await waitFor(() => expect(screen.getByTestId('location-map')).toBeTruthy());
     expect(geocodeAddress).toHaveBeenCalledTimes(2);

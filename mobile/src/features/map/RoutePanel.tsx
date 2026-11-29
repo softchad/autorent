@@ -43,7 +43,7 @@ export function RoutePanel({ route, mapSupported = true }: Props) {
       {route.geocodeFailed ? (
         <View style={styles.state}>
           <Text style={styles.error} accessibilityRole="alert" testID="geocode-error">
-            {lt.map.geocodeFailed}
+            {route.geocodeOffline ? lt.map.geocodeOffline : lt.map.geocodeFailed}
           </Text>
           <Button label={lt.common.retry} onPress={route.retryGeocode} variant="secondary" testID="geocode-retry" />
         </View>

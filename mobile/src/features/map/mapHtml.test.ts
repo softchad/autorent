@@ -41,8 +41,10 @@ function runMapScript(html: string, withLeaflet = true) {
     polyline: jest.fn(layer),
   };
 
-  new Function('L', 'document', scripts[0])(withLeaflet ? L : undefined, document);
-  return { L, map, errorElement };
+  const posted: string[] = [];
+  const win = { ReactNativeWebView: { postMessage: (message: string) => posted.push(message) } };
+  new Function('L', 'document', 'window', scripts[0])(withLeaflet ? L : undefined, document, win);
+  return { L, map, errorElement, posted };
 }
 
 describe('isValidCoordinate', () => {
@@ -274,5 +276,38 @@ describe('sugeneruoto script vykdymas su imituotu Leaflet', () => {
     expect(errorElement.style.display).toBe('block');
     expect(L.map).not.toHaveBeenCalled();
     expect(html).toContain('Nepavyko parodyti žemėlapio');
+  });
+});
+
+describe('pranešimas programėlei, kai nėra interneto', () => {
+  // Plytelių sluoksnio įvykių apdorojimo funkcijos pagal pavadinimą.
+  function tileHandlers(L: ReturnType<typeof runMapScript>['L']) {
+    const layer = L.tileLayer.mock.results[0].value as { on: jest.Mock };
+    return Object.fromEntries(layer.on.mock.calls.map(([name, handler]) => [name, handler as () => void]));
+  }
+
+  it('neįkėlus Leaflet programėlei siunčiama žinutė map-offline', () => {
+    const { posted, errorElement } = runMapScript(buildMapHtml(VILNIUS), false);
+    expect(posted).toEqual(['map-offline']);
+    expect(errorElement.style.display).toBe('block');
+  });
+
+  it('neįkėlus nė vienos plytelės po dviejų klaidų siunčiama map-offline', () => {
+    const { L, posted } = runMapScript(buildMapHtml(VILNIUS));
+    const handlers = tileHandlers(L);
+    handlers.tileerror();
+    expect(posted).toEqual([]);
+    handlers.tileerror();
+    expect(posted).toContain('map-offline');
+  });
+
+  it('jei bent viena plytelė įkelta, pavienės klaidos atsarginio vaizdo neįjungia', () => {
+    const { L, posted, errorElement } = runMapScript(buildMapHtml(VILNIUS));
+    const handlers = tileHandlers(L);
+    handlers.tileload();
+    handlers.tileerror();
+    handlers.tileerror();
+    expect(posted).toEqual([]);
+    expect(errorElement.style.display).toBe('block');
   });
 });

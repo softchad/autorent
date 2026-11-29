@@ -106,6 +106,7 @@ function CarDetailContent({ carId, period, onBack }: { carId: number; period?: P
                 location={location}
                 point={pickup.point}
                 loading={pickup.loading}
+                offline={pickup.geocodeOffline}
                 userPoint={pickup.userPoint}
                 route={pickup.route?.points}
               />

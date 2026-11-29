@@ -134,10 +134,13 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
 <script>
   var data = ${data};
   var point = data.point;
-  if (typeof L === 'undefined') { document.getElementById('map-error').style.display = 'block'; } else {
+  // Programėlei pranešama, kad žemėlapio neįmanoma įkelti (nėra interneto): ji parodo atsarginį vaizdą.
+  function reportOffline() { if (typeof window !== 'undefined' && window.ReactNativeWebView) { window.ReactNativeWebView.postMessage('map-offline'); } }
+  if (typeof L === 'undefined') { document.getElementById('map-error').style.display = 'block'; reportOffline(); } else {
+  var loadedTiles = 0, failedTiles = 0;
   var map = L.map('map', { zoomControl: false }).setView([point.lat, point.lng], 15);
   map.attributionControl.setPosition('topright');
-  L.tileLayer(data.tilesUrl, { maxZoom: 19, subdomains: 'abcd', attribution: data.attribution, className: data.darkTiles ? 'dark-tiles' : '' }).on('tileerror', function () { document.getElementById('map-error').style.display = 'block'; }).addTo(map);
+  L.tileLayer(data.tilesUrl, { maxZoom: 19, subdomains: 'abcd', attribution: data.attribution, className: data.darkTiles ? 'dark-tiles' : '' }).on('tileload', function () { loadedTiles++; }).on('tileerror', function () { document.getElementById('map-error').style.display = 'block'; failedTiles++; if (loadedTiles === 0 && failedTiles >= 2) { reportOffline(); } }).addTo(map);
   var pin = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
   L.marker([point.lat, point.lng], { icon: pin, title: point.title }).addTo(map);
   var bounds = [[point.lat, point.lng]];

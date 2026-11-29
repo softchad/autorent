@@ -5,7 +5,18 @@ import { geocodeAddress } from '@/api/geocode';
 import { fetchRoute, isRoutingConfigured, Route } from '@/api/routing';
 import { Location } from '@/api/types';
 import { useAsync } from '@/hooks/useAsync';
+import { ApiError } from '@/api/errors';
+import { DEMO_USER_LOCATION } from '@/config/env';
 import { isValidCoordinate, LatLng } from './mapHtml';
+
+// Neseniai žinoma vieta tinka maršrutui, jei ji ne senesnė nei 2 min. ir tikslesnė nei 200 m.
+const RECENT_POSITION_MAX_AGE_MS = 2 * 60 * 1000;
+const RECENT_POSITION_ACCURACY_M = 200;
+
+// Ryšio klaidos: telefonas negavo atsakymo (network, timeout) arba serveris nepasiekė žemėlapių paslaugos (503).
+export function isOfflineError(error: unknown): boolean {
+  return error instanceof ApiError && (error.kind === 'network' || error.kind === 'timeout' || error.status === 503);
+}
 
 // idle – klientas dar neprašė; asking – laukiama leidimo ar vietos; shown – maršrutas nubraižytas;
 // located – vieta žinoma, bet maršruto nėra (paslauga nesukonfigūruota arba neatsakė); denied – leidimas nesuteiktas;
@@ -36,7 +47,8 @@ export function formatDuration(seconds: number): string {
 }
 
 // Padalinio koordinatės, kliento vieta ir maršrutas automobilio ekranui.
-export function usePickupRoute(location: Location | null) {
+// demoUserPoint – tik vietinei demonstracijai (EXPO_PUBLIC_DEMO_USER_LOCATION): maršrutas visada nuo šio taško.
+export function usePickupRoute(location: Location | null, demoUserPoint: LatLng | null = DEMO_USER_LOCATION) {
   const address = location?.adresas ?? '';
   // Būsena priklauso konkrečiai paėmimo vietai: pasikeitus vietai ankstesnė vieta ir maršrutas nerodomi.
   const key = location ? `${location.vietos_id}:${address}` : '';
@@ -62,6 +74,27 @@ export function usePickupRoute(location: Location | null) {
 
   // Vietos prašoma tik klientui paspaudus „Rodyti maršrutą“ ir tik kol programėlė atidaryta, net jei leidimas suteiktas anksčiau.
   // Vieta niekur neišsaugoma ir AutoRent serveriui nesiunčiama; sukonfigūruotai maršrutų paslaugai siunčiamos kliento ir padalinio koordinatės.
+  // Tikra telefono vieta: leidimas, tada neseniai žinoma vieta arba GPS. null – leidimo nėra arba prašymas nebeaktualus.
+  const currentUserPoint = useCallback(async (isCurrent: () => boolean, onDenied?: () => void): Promise<LatLng | null> => {
+    const permission = await ExpoLocation.requestForegroundPermissionsAsync();
+    if (!isCurrent()) {
+      return null;
+    }
+    if (!permission.granted) {
+      onDenied?.();
+      return null;
+    }
+    // Vietos nustatymo atšaukti negalima, todėl pavėluotas rezultatas tiesiog ignoruojamas.
+    // Pirmiausia neseniai žinoma vieta (iškart). Jei jos nėra – aukštas tikslumas: įjungiamas GPS, todėl vieta
+    // randama greitai ir ten, kur nėra Wi-Fi ar mobiliojo tinklo vietos (pvz. emuliatoriuje Balanced laukdavo ~20 s).
+    const recent = await ExpoLocation.getLastKnownPositionAsync({ maxAge: RECENT_POSITION_MAX_AGE_MS, requiredAccuracy: RECENT_POSITION_ACCURACY_M });
+    if (!isCurrent()) {
+      return null;
+    }
+    const position = recent ?? (await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.High }));
+    return isCurrent() ? { lat: position.coords.latitude, lng: position.coords.longitude } : null;
+  }, []);
+
   const requestRoute = useCallback(async () => {
     if (!point || activeRequest.current) {
       return;
@@ -77,20 +110,10 @@ export function usePickupRoute(location: Location | null) {
 
     update({ phase: 'asking', userPoint: null, route: null });
     try {
-      const permission = await ExpoLocation.requestForegroundPermissionsAsync();
-      if (!isCurrent()) {
+      const user = demoUserPoint ?? (await currentUserPoint(isCurrent, () => update({ phase: 'denied', userPoint: null, route: null })));
+      if (!user) {
         return;
       }
-      if (!permission.granted) {
-        update({ phase: 'denied', userPoint: null, route: null });
-        return;
-      }
-      // Vietos nustatymo atšaukti negalima, todėl pavėluotas rezultatas tiesiog ignoruojamas.
-      const position = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Balanced });
-      if (!isCurrent()) {
-        return;
-      }
-      const user = { lat: position.coords.latitude, lng: position.coords.longitude };
       if (!isValidCoordinate(user.lat, user.lng)) {
         update({ phase: 'failed', userPoint: null, route: null });
         return;
@@ -104,7 +127,7 @@ export function usePickupRoute(location: Location | null) {
         activeRequest.current = null;
       }
     }
-  }, [point, key]);
+  }, [point, key, demoUserPoint, currentUserPoint]);
 
   const openDirections = useCallback(() => {
     setDirectionsFailedKey(null);
@@ -115,6 +138,8 @@ export function usePickupRoute(location: Location | null) {
     point,
     loading: coordinates.status === 'loading',
     geocodeFailed: coordinates.status === 'error',
+    // Ryšio klaida (telefonas nepasiekia serverio arba serveris – žemėlapių paslaugos), ne „adresas nerastas“.
+    geocodeOffline: coordinates.status === 'error' && isOfflineError(coordinates.error),
     retryGeocode: coordinates.reload,
     phase: current.phase,
     userPoint: current.userPoint,
