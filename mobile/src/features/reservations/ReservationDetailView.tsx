@@ -12,7 +12,14 @@ import { STAGE_TONES } from './ReservationCard';
 import { StatusTimeline } from './StatusTimeline';
 import { buildTimeline } from './timeline';
 
-type Props = { reservation: CustomerReservation; onCancel?: () => void };
+type Props = { reservation: CustomerReservation; onCancel?: () => void; onContactSupport?: () => void };
+
+// Rezervacija dar neprasidėjusi, bet serveris atšaukimo peržiūros negrąžino (liko < 48 val., o vėlyvo atšaukimo
+// mokestis sąlygose netaikomas). Tada serveris iš veiksmų pašalina „atsaukti“: mygtukas nerodomas, klientui
+// paaiškinama, kur kreiptis. Paėmimo laikas ateina tik pradžios dieną, kai etapas jau kitas.
+export function cancelOnlyAtBranch(reservation: CustomerReservation): boolean {
+  return (reservation.etapas === 'laukia_patvirtinimo' || reservation.etapas === 'patvirtinta') && reservation.atsaukimas === null;
+}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -23,7 +30,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ReservationDetailView({ reservation, onCancel }: Props) {
+export function ReservationDetailView({ reservation, onCancel, onContactSupport }: Props) {
   return (
     <View testID="reservation-detail">
       <LinearGradient colors={[colors.primarySoft, colors.surfaceAlt]} style={styles.hero}>
@@ -63,6 +70,16 @@ export function ReservationDetailView({ reservation, onCancel }: Props) {
       {onCancel && reservation.veiksmai.includes('atsaukti') && reservation.atsaukimas !== null ? (
         <Button label={lt.reservationDetail.cancel} accessibilityHint={lt.reservationDetail.cancelHint} onPress={onCancel} variant="secondary" testID="reservation-cancel" />
       ) : null}
+      {cancelOnlyAtBranch(reservation) ? (
+        <Card style={styles.card} testID="reservation-cancel-at-branch">
+          <Text style={typography.body}>{lt.reservationDetail.cancelAtBranch}</Text>
+          {onContactSupport && reservation.veiksmai.includes('rasyti_pagalbai') ? (
+            <View style={styles.supportButton}>
+              <Button label={lt.reservationDetail.contactSupport} onPress={onContactSupport} variant="secondary" icon="chatbubble-ellipses-outline" testID="reservation-contact-support" />
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -81,4 +98,5 @@ const styles = StyleSheet.create({
   noExtras: { ...typography.body, marginBottom: spacing.md },
   total: { borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: spacing.lg, marginBottom: spacing.lg, gap: spacing.sm },
   amount: { ...typography.price, color: colors.primary },
+  supportButton: { marginTop: spacing.md },
 });

@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { toUserMessage } from '@/api/errors';
@@ -21,6 +21,7 @@ function ReservationLoader({ reservationId }: { reservationId: number }) {
   const [confirmed, setConfirmed] = useState<CustomerReservation | null>(null);
   const [dialogReservation, setDialogReservation] = useState<CustomerReservation | null>(null);
   const [changed, setChanged] = useState(false);
+  const router = useRouter();
   const reservation = useAsync((signal) => fetchReservation(reservationId, signal), [reservationId, revision]);
   const data = reservation.data ?? confirmed;
   const focused = useRef(false);
@@ -42,7 +43,7 @@ function ReservationLoader({ reservationId }: { reservationId: number }) {
         </View>
       ) : null}
       {reservation.refreshing ? <Text style={styles.refreshing} accessibilityLiveRegion="polite">{lt.common.loading}</Text> : null}
-      <ReservationDetailView reservation={data} onCancel={!reservation.refreshing && !reservation.error ? () => { setChanged(false); setDialogReservation(data); } : undefined} />
+      <ReservationDetailView reservation={data} onContactSupport={() => router.push('/pokalbis/naujas')} onCancel={!reservation.refreshing && !reservation.error ? () => { setChanged(false); setDialogReservation(data); } : undefined} />
       {dialogReservation ? (
         <CancelDialog
           reservation={dialogReservation}

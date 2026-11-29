@@ -175,3 +175,42 @@ describe('rezervacijos ekranas', () => {
     expect(screen.getByTestId('require-auth')).toBeTruthy();
   });
 });
+
+describe('rezervacijos ekranas – atšaukimas tik per padalinį', () => {
+  it('likus < 48 val. vietoje atšaukimo mygtuko paaiškina, kur kreiptis, ir leidžia rašyti pagalbai', async () => {
+    fetchDetail.mockReset().mockResolvedValue(makeReservation({ atsaukimas: null, veiksmai: ['perziureti', 'rasyti_pagalbai'] }));
+    await render(<ReservationScreen />);
+    expect(await screen.findByTestId('reservation-cancel-at-branch')).toHaveTextContent(/mažiau nei 48 val\./);
+    expect(screen.queryByTestId('reservation-cancel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('reservation-contact-support'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/pokalbis/naujas');
+  });
+
+  it('be leidimo rašyti pagalbai paaiškinimas lieka, bet mygtuko nėra', async () => {
+    fetchDetail.mockReset().mockResolvedValue(makeReservation({ atsaukimas: null, veiksmai: ['perziureti'] }));
+    await render(<ReservationScreen />);
+    await screen.findByTestId('reservation-cancel-at-branch');
+    expect(screen.queryByTestId('reservation-contact-support')).toBeNull();
+  });
+
+  it('kai atšaukti galima programėlėje, paaiškinimo apie padalinį nėra', async () => {
+    await render(<ReservationScreen />);
+    await screen.findByTestId('reservation-cancel');
+    expect(screen.queryByTestId('reservation-cancel-at-branch')).toBeNull();
+  });
+
+  it('vykstančiai nuomai paaiškinimo apie padalinį nėra', async () => {
+    fetchDetail.mockReset().mockResolvedValue(makeReservation({ etapas: 'nuomos_laikas', atsaukimas: null, veiksmai: ['perziureti', 'rasyti_pagalbai'] }));
+    await render(<ReservationScreen />);
+    await screen.findByTestId('reservation-detail');
+    expect(screen.queryByTestId('reservation-cancel-at-branch')).toBeNull();
+  });
+
+  it('atšauktai rezervacijai nei mygtuko, nei paaiškinimo', async () => {
+    fetchDetail.mockReset().mockResolvedValue(makeReservation({ etapas: 'atsaukta', atsaukimas: null, veiksmai: ['perziureti'] }));
+    await render(<ReservationScreen />);
+    await screen.findByTestId('reservation-detail');
+    expect(screen.queryByTestId('reservation-cancel-at-branch')).toBeNull();
+    expect(screen.queryByTestId('reservation-cancel')).toBeNull();
+  });
+});
