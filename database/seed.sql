@@ -26,10 +26,10 @@ TRUNCATE TABLE `Klientai`;
 -- Klientai (IDs 1–11)
 -- ----------------------------------------------------------------
 
--- Jonas Petrauskas turi demonstracinį slaptažodį "Klientas123!", Aistė Kazlauskienė - "Klientas2123!" (bcrypt hash abiem), kad būtų galima iškart išbandyti DU vienalaikius kliento prisijungimus (pvz. live chat demonstracijai dviejuose naršyklės languose); likę klientai neturi prisijungimo (juos sukūrė darbuotojas), kol patys neužsiregistruos arba neprisijungs per Google.
+-- Jonas Petrauskas prisijungia el. paštu "x@x.lt" ir slaptažodžiu "x", Aistė Kazlauskienė - "Klientas2123!" (bcrypt hash abiem), kad būtų galima iškart išbandyti DU vienalaikius kliento prisijungimus (pvz. live chat demonstracijai dviejuose naršyklės languose); likę klientai neturi prisijungimo (juos sukūrė darbuotojas), kol patys neužsiregistruos arba neprisijungs per Google.
 INSERT INTO `Klientai` (`vardas`, `pavarde`, `el_pastas`, `telefono_nr`, `gimimo_data`, `registracijos_data`, `slaptazodis`)
 VALUES
-('Jonas',    'Petrauskas',     'jonas.petrauskas@example.com',     '+37061234567', '1990-05-12', '2025-10-20 10:30:00', '$2b$12$zLIYwoRF5HYDlsBz5KV4SeilF4W0KlibQK7f4/PqZun0vt6Us5VU6'),
+('Jonas',    'Petrauskas',     'x@x.lt',                           '+37061234567', '1990-05-12', '2025-10-20 10:30:00', '$2b$12$mCzLlFDSYabGZdubFJ3kp.rC1fMQmzfndEG3Sc3SIqcM0KAus7FFS'),
 ('Aistė',    'Kazlauskienė',   'aiste.kazlauskiene@example.com',   '+37069876543', '1985-08-24', '2025-10-21 14:45:00', '$2b$12$ub6ccHs9uSGkZKiL2e6sVO9Xoj9dwdjtx/DeGoB.1sKPXCHvmsTTq'),
 ('Tomas',    'Vaitkus',        'tomas.vaitkus@example.com',        '+37067788990', '1993-11-15', '2025-10-23 08:15:00', NULL),
 ('Laura',    'Jankauskaitė',   'laura.jankauskaite@example.com',   '+37064567890', '1988-02-10', '2025-10-25 12:00:00', NULL),
