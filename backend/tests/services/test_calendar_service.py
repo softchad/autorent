@@ -158,3 +158,23 @@ def test_calendar_does_not_reveal_who_booked(client, auth_headers, api_setup):
     car_id = make_car(client, auth_headers)
     day = _calendar(client, car_id).json()["dienos"][0]
     assert set(day) == {"data", "busena", "galima_pradeti", "galima_baigti"}
+
+
+def test_today_after_last_pickup_hour_is_busy_and_not_startable():
+    days = _days([], month=11, today=TODAY)
+    assert days[25]["busena"] == "laisva" and days[25]["galima_pradeti"]
+    closed = {row["data"].day: row for row in calendar_service.build_month(2026, 11, [], TODAY, today_closed=True)}
+    assert closed[25]["busena"] == "uzimta"
+    assert not closed[25]["galima_pradeti"]
+    # Rytojus nepaliestas: nuo jo pradėti galima.
+    assert closed[26]["busena"] == "laisva" and closed[26]["galima_pradeti"]
+
+
+def test_calendar_endpoint_closes_today_in_the_evening(client, auth_headers, db_session, monkeypatch):
+    ensure_location(db_session, 1)
+    freeze_time(monkeypatch, datetime(2026, 11, 25, 19, 0, tzinfo=timezone.utc))  # 21:00 Vilniuje
+    car_id = make_car(client, auth_headers)
+    rows = {row["data"]: row for row in _calendar(client, car_id, menuo=11).json()["dienos"]}
+    assert rows["2026-11-25"]["busena"] == "uzimta"
+    assert not rows["2026-11-25"]["galima_pradeti"]
+    assert rows["2026-11-26"]["galima_pradeti"]

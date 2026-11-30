@@ -16,6 +16,8 @@ export type BookingRulesResponse = {
   grazinimas_iki_val: number;
   paemimas_nuo_val: number;
   paemimas_iki_val: number;
+  // Ankstyviausia dar nepraėjusi paėmimo valanda šiandien; null – šiandien paimti nebegalima.
+  siandien_paemimas_nuo_val?: number | null;
 };
 
 export function fetchCalendar(carId: number, year: number, month: number, signal?: AbortSignal): Promise<CarCalendar> {

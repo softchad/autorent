@@ -34,6 +34,7 @@ export default function CarsTab() {
       <CatalogueView
         filters={filters}
         today={rules.data?.siandien}
+        todayClosed={rules.data?.siandien_paemimas_nuo_val === null}
         onChangeFilters={setFilters}
         onOpenCar={(car) => openCar(car.automobilio_id)}
         locations={locations.data ?? []}

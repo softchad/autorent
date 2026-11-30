@@ -213,6 +213,7 @@ class BookingRulesOut(BaseModel):
     grazinimas_iki_val: int
     paemimas_nuo_val: int
     paemimas_iki_val: int
+    siandien_paemimas_nuo_val: Optional[int]
 
 
 # Programėlė šias taisykles naudoja tik išankstiniam tikrinimui; galutinai jas taiko serveris.
@@ -260,7 +261,10 @@ def get_public_car_calendar(automobilio_id: int, metai: int, menuo: int, db: Ses
         metai=metai,
         menuo=menuo,
         siandien=today,
-        dienos=calendar_service.build_month(metai, menuo, ranges, today),
+        # Po paskutinės šiandienos paėmimo valandos šiandiena nebepasirenkama (rodoma kaip užimta).
+        dienos=calendar_service.build_month(
+            metai, menuo, ranges, today, today_closed=booking_rules.earliest_pickup_hour(today) is None
+        ),
     )
 
 

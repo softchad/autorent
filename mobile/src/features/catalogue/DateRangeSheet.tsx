@@ -13,13 +13,15 @@ type Props = {
   range: DateRange;
   // Šiandienos data; testuose perduodama fiksuota.
   today?: IsoDate;
+  // true – šiandien paimti nebegalima (jau po paskutinės paėmimo valandos): diena raudona ir nepasirenkama.
+  todayClosed?: boolean;
   onConfirm: (range: DateRange) => void;
   onClose: () => void;
 };
 
 // Tamsus nuomos laikotarpio kalendorius. Čia renkamos tik paieškos datos –
 // konkretaus automobilio užimtumą rodo rezervavimo ekrano kalendorius.
-export function DateRangeSheet({ visible, range, today = deviceToday(), onConfirm, onClose }: Props) {
+export function DateRangeSheet({ visible, range, today = deviceToday(), todayClosed = false, onConfirm, onClose }: Props) {
   // Juodraštis: pasirinkimas galioja tik paspaudus „Patvirtinti datas“.
   const [draft, setDraft] = useState<DateRange>(range);
   const [month, setMonth] = useState(() => monthOf(range.from ?? today));
@@ -97,20 +99,22 @@ export function DateRangeSheet({ visible, range, today = deviceToday(), onConfir
                 return <View key={dayIndex} style={styles.cell} />;
               }
               const past = isBefore(day, today);
+              const closed = todayClosed && day === today;
+              const unavailable = past || closed;
               const role = rangeRole(day, draft);
               const selected = role === 'start' || role === 'end';
               return (
                 <Pressable
                   key={day}
                   onPress={() => setDraft(pickDay(draft, day))}
-                  disabled={past}
+                  disabled={unavailable}
                   accessibilityRole="button"
-                  accessibilityLabel={`${formatDateLong(day)}${role === 'none' ? '' : `, ${lt.dateSheet.role[role]}`}`}
-                  accessibilityState={{ selected, disabled: past }}
+                  accessibilityLabel={`${formatDateLong(day)}${closed ? `, ${lt.dateSheet.todayClosed}` : ''}${role === 'none' ? '' : `, ${lt.dateSheet.role[role]}`}`}
+                  accessibilityState={{ selected, disabled: unavailable }}
                   testID={`date-${day}`}
-                  style={[styles.cell, role === 'inside' && styles.inside, selected && styles.selected]}
+                  style={[styles.cell, role === 'inside' && styles.inside, selected && styles.selected, closed && styles.closed]}
                 >
-                  <Text style={[styles.dayText, past && styles.pastText, selected && styles.selectedText]}>{Number(day.slice(8, 10))}</Text>
+                  <Text style={[styles.dayText, past && styles.pastText, closed && styles.closedText, selected && styles.selectedText]}>{Number(day.slice(8, 10))}</Text>
                 </Pressable>
               );
             })}
@@ -145,6 +149,9 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.brand, borderWidth: 2, borderColor: colors.primary },
   dayText: { ...typography.body },
   pastText: { color: colors.textMuted, opacity: 0.45 },
+  // Šiandien paimti nebegalima: raudona kaip užimta diena rezervavimo kalendoriuje.
+  closed: { backgroundColor: colors.dangerSoft },
+  closedText: { color: colors.danger },
   selectedText: { color: colors.textOnBrand, fontFamily: fonts.semibold },
   summary: { ...typography.caption, textAlign: 'center', marginTop: spacing.md },
   confirm: { flex: 1 },

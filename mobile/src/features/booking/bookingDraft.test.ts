@@ -5,6 +5,7 @@ import {
   draftFromParams,
   draftMatchesRules,
   draftToParams,
+  earliestPickupHour,
   pickupHours,
   selectionFromSearch,
   toggleExtra,
@@ -120,5 +121,26 @@ describe('draftMatchesRules', () => {
     ['valanda per vėlai', { pickupHour: 19 }],
   ])('%s – neatitinka', (_name, override) => {
     expect(draftMatchesRules({ ...draft, ...override }, BOOKING_RULES)).toBe(false);
+  });
+});
+
+describe('earliestPickupHour', () => {
+  it('šiandien – serverio nurodyta valanda, kitomis dienomis – įprasta pradžia', () => {
+    const rules = { ...BOOKING_RULES, siandien_paemimas_nuo_val: 15 };
+    expect(earliestPickupHour(BOOKING_RULES.siandien, rules)).toBe(15);
+    expect(earliestPickupHour('2026-12-01', rules)).toBe(12);
+    // Senesnis serveris lauko negrąžina – taikoma įprasta pradžia.
+    expect(earliestPickupHour(BOOKING_RULES.siandien, BOOKING_RULES)).toBe(12);
+  });
+
+  it('po paskutinės paėmimo valandos šiandien paimti nebegalima', () => {
+    expect(earliestPickupHour(BOOKING_RULES.siandien, { ...BOOKING_RULES, siandien_paemimas_nuo_val: null })).toBeNull();
+  });
+
+  it('draftMatchesRules atmeta šiandienos jau praėjusią valandą ir uždarytą šiandieną', () => {
+    const draft = { carId: 12, from: BOOKING_RULES.siandien, to: '2026-12-01', pickupHour: 14, extras: [] };
+    expect(draftMatchesRules(draft, { ...BOOKING_RULES, siandien_paemimas_nuo_val: 15 })).toBe(false);
+    expect(draftMatchesRules({ ...draft, pickupHour: 15 }, { ...BOOKING_RULES, siandien_paemimas_nuo_val: 15 })).toBe(true);
+    expect(draftMatchesRules({ ...draft, pickupHour: 18 }, { ...BOOKING_RULES, siandien_paemimas_nuo_val: null })).toBe(false);
   });
 });

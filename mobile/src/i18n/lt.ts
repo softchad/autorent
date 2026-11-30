@@ -247,6 +247,7 @@ export const lt = {
     chooseStart: 'Pasirinkite paėmimo dieną',
     chooseEnd: 'Pasirinkite grąžinimo dieną',
     role: { start: 'paėmimo diena', end: 'grąžinimo diena', inside: 'pasirinktame laikotarpyje' },
+    todayClosed: 'šiandien paimti automobilio nebegalima',
   },
   locationSheet: {
     title: 'Paėmimo vieta',
@@ -374,6 +375,7 @@ booking: {
     pickupHour: 'Paėmimo laikas',
     pickupHint: (returnHour: number) => `Automobilį grąžinti reikia iki ${returnHour}:00 paskutinę nuomos dieną.`,
     hour: (hour: number) => `${hour}:00`,
+    hourPassed: (hour: number) => `${hour}:00, šiandien jau praėjo`,
     extras: 'Papildomos paslaugos',
     extraPrice: (price: string) => `${price} už parą`,
     continue: 'Tęsti',

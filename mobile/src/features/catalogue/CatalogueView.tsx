@@ -43,6 +43,8 @@ type Props = {
   // Prisijungusio kliento inicialai ir vardas: vietoje paskyros piktogramos rodomas avataras.
   account?: { initials: string; name: string } | null;
   today?: IsoDate;
+  // true – šiandien jau po paskutinės paėmimo valandos: šiandienos pasirinkti nebegalima.
+  todayClosed?: boolean;
 };
 
 // Paskyros mygtukas viršuje: prisijungus – avataras su inicialais (kaip paskyroje), kitaip – piktograma.
@@ -87,6 +89,7 @@ export function CatalogueView({
   onOpenAccount,
   account = null,
   today = vilniusDateOf(Date.now()),
+  todayClosed = false,
 }: Props) {
   const [sortOrder, setSortOrder] = useState<SortOrder>('recommended');
   const [sortOpen, setSortOpen] = useState(false);
@@ -113,7 +116,9 @@ export function CatalogueView({
   const place = locations.find((item) => item.vietos_id === criteria.vietos_id);
   const range: DateRange = criteria.date_from || criteria.date_to
     ? { from: criteria.date_from, to: criteria.date_to }
-    : { from: today, to: addDays(today, 1) };
+    : todayClosed
+      ? { from: addDays(today, 1), to: addDays(today, 2) }
+      : { from: today, to: addDays(today, 1) };
 
   const header = (
     <View>
@@ -259,6 +264,7 @@ export function CatalogueView({
         visible={openSheet === 'dates'}
         range={range}
         today={today}
+        todayClosed={todayClosed}
         onConfirm={(next) => {
           setCriteria({ ...criteria, date_from: next.from, date_to: next.to });
           setOpenSheet(null);

@@ -58,6 +58,16 @@ def pickup_moment_utc(pickup_date: date, pickup_hour: int | None) -> datetime:
     return local.astimezone(timezone.utc)
 
 
+# Ankstyviausia dar nepraėjusi paėmimo valanda nurodytą dieną (Vilniaus laiku). Šiandien – pirmoji valanda,
+# kurios paėmimo momentas dar ateityje; None – šiandien paimti nebegalima (jau po paskutinės paėmimo valandos).
+def earliest_pickup_hour(pickup_date: date, now: datetime | None = None) -> int | None:
+    now = now or clock.utc_now()
+    for hour in range(PICKUP_FROM_HOUR, PICKUP_TO_HOUR + 1):
+        if pickup_moment_utc(pickup_date, hour) > now:
+            return hour
+    return None
+
+
 # Taisyklės, kurias programėlė parodo klientui ir naudoja išankstiniam tikrinimui.
 def get_rules() -> dict:
     return {
@@ -67,4 +77,6 @@ def get_rules() -> dict:
         "grazinimas_iki_val": RETURN_BY_HOUR,
         "paemimas_nuo_val": PICKUP_FROM_HOUR,
         "paemimas_iki_val": PICKUP_TO_HOUR,
+        # Šiandien dar galima paėmimo valanda; null – šiandien automobilio paimti nebegalima.
+        "siandien_paemimas_nuo_val": earliest_pickup_hour(today_vilnius()),
     }

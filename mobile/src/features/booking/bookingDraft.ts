@@ -87,17 +87,30 @@ export function draftFromParams(params: Partial<Record<string, string | string[]
   return { carId, from, to, pickupHour, extras };
 }
 
+type PickupRules = { siandien: string; paemimas_nuo_val: number; siandien_paemimas_nuo_val?: number | null };
+
+// Ankstyviausia paėmimo valanda pasirinktai pradžios dienai: šiandien – pirmoji dar nepraėjusi (pagal serverį),
+// kitomis dienomis – įprasta pradžia. null – šią dieną paimti automobilio nebegalima.
+export function earliestPickupHour(from: string | null, rules: PickupRules): number | null {
+  if (from === rules.siandien && rules.siandien_paemimas_nuo_val !== undefined) {
+    return rules.siandien_paemimas_nuo_val;
+  }
+  return rules.paemimas_nuo_val;
+}
+
 // Patikra pagal serverio taisykles; kviečiama gavus jas, prieš kuriant laikymą.
 export function draftMatchesRules(
   draft: BookingDraft,
-  rules: { siandien: string; min_paru: number; max_paru: number; paemimas_nuo_val: number; paemimas_iki_val: number },
+  rules: PickupRules & { min_paru: number; max_paru: number; paemimas_iki_val: number },
 ): boolean {
   const days = diffDays(draft.from, draft.to);
+  const earliest = earliestPickupHour(draft.from, rules);
   return (
     !isBefore(draft.from, rules.siandien) &&
     days >= rules.min_paru &&
     days <= rules.max_paru &&
-    draft.pickupHour >= rules.paemimas_nuo_val &&
+    earliest !== null &&
+    draft.pickupHour >= earliest &&
     draft.pickupHour <= rules.paemimas_iki_val
   );
 }

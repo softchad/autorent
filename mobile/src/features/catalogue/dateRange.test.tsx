@@ -207,3 +207,16 @@ describe('LocationSheet', () => {
     expect(onSelect).toHaveBeenLastCalledWith(null);
   });
 });
+
+describe('DateRangeSheet – šiandien paimti nebegalima', () => {
+  it('po paskutinės paėmimo valandos šiandiena raudona ir nepasirenkama, rytojus – pasirenkamas', async () => {
+    const props = { visible: true, range: EMPTY_RANGE, today: '2026-11-05', todayClosed: true, onConfirm: jest.fn(), onClose: jest.fn() };
+    await render(<DateRangeSheet {...props} />);
+    expect(screen.getByTestId('date-2026-11-05')).toBeDisabled();
+    expect(screen.getByLabelText(/lapkričio 5 d\., šiandien paimti automobilio nebegalima/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('date-2026-11-05'));
+    expect(screen.getByTestId('dates-summary')).toHaveTextContent('Pasirinkite paėmimo dieną');
+    await fireEvent.press(screen.getByTestId('date-2026-11-06'));
+    expect(screen.getByTestId('dates-summary')).toHaveTextContent('Pasirinkite grąžinimo dieną');
+  });
+});

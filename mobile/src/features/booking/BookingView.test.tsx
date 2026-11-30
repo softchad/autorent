@@ -141,3 +141,39 @@ describe('BookingView', () => {
     expect(screen.getByLabelText('Iš viso: 90,00 €')).toBeTruthy();
   });
 });
+
+describe('BookingView – šiandien praėjusios paėmimo valandos', () => {
+  it('pasirinkus šiandieną praėjusios valandos pilkos, perbrauktos ir nepasirenkamos, parenkama artimiausia galima', async () => {
+    const onDraftChange = jest.fn();
+    await render(
+      <BookingView car={makeCar()} rules={{ ...RULES, siandien_paemimas_nuo_val: 15 }} extras={EXTRAS} onDraftChange={onDraftChange} />,
+    );
+    await selectPeriod();
+
+    for (const hour of [12, 13, 14]) {
+      expect(screen.getByTestId(`pickup-hour-${hour}-passed`)).toBeTruthy();
+      expect(screen.getByTestId(`pickup-hour-${hour}`)).toBeDisabled();
+      expect(screen.getByLabelText(`${hour}:00, šiandien jau praėjo`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId('pickup-hour-15-passed')).toBeNull();
+    expect(screen.getByTestId('pickup-hour-15')).toBeSelected();
+    expect(onDraftChange).toHaveBeenLastCalledWith(
+      { carId: 12, from: '2026-11-28', to: '2026-11-30', pickupHour: 15, extras: [] },
+      true,
+    );
+
+    await fireEvent.press(screen.getByTestId('pickup-hour-13'));
+    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ pickupHour: 15 }), true);
+  });
+
+  it('kitai dienai visos valandos galimos', async () => {
+    await render(
+      <BookingView car={makeCar()} rules={{ ...RULES, siandien_paemimas_nuo_val: 15 }} extras={EXTRAS} onDraftChange={jest.fn()} />,
+    );
+    await waitFor(() => expect(screen.getByTestId('day-2026-11-29')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('day-2026-11-29'));
+    await fireEvent.press(screen.getByTestId('day-2026-11-30'));
+    expect(screen.queryByTestId('pickup-hour-12-passed')).toBeNull();
+    expect(screen.getByTestId('pickup-hour-12')).toBeSelected();
+  });
+});

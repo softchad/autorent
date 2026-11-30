@@ -12,7 +12,7 @@ import { getCarPhoto } from '@/theme/images';
 import { formatDateRange, formatDays, formatMoney } from '@/utils/format';
 import { diffDays } from '@/utils/isoDate';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
-import { BookingDraft, canContinue, pickupHours, toggleExtra } from './bookingDraft';
+import { BookingDraft, canContinue, earliestPickupHour, pickupHours, toggleExtra } from './bookingDraft';
 import { EMPTY_SELECTION, Selection } from './calendarLogic';
 import { PriceBreakdown } from './PriceBreakdown';
 import { QuoteInput } from './priceRequest';
@@ -32,8 +32,12 @@ type Props = {
 export function BookingView(props: Props) {
   const { car, rules, extras, onDraftChange, refreshKey, initialSelection } = props;
   const [selection, setSelection] = useState<Selection>(initialSelection ?? EMPTY_SELECTION);
-  const [pickupHour, setPickupHour] = useState(rules.paemimas_nuo_val);
+  const [chosenHour, setPickupHour] = useState(rules.paemimas_nuo_val);
   const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
+
+  // Pasirinkus šiandieną praėjusios paėmimo valandos nepasirenkamos; jei pasirinkta jau praėjusi, imama artimiausia galima.
+  const earliestHour = earliestPickupHour(selection.from, rules);
+  const pickupHour = earliestHour !== null && chosenHour < earliestHour ? earliestHour : chosenHour;
 
   const quoteInput: QuoteInput | null = useMemo(
     () =>
@@ -47,7 +51,7 @@ export function BookingView(props: Props) {
   const price = usePriceQuote(quoteInput, (refreshKey ?? 0) + priceRetry);
 
   // Apie kiekvieną pasikeitimą pranešama ekranui; „ready“ – tik kai serveris patvirtino kainą laisvam automobiliui.
-  const ready = canContinue(selection, price);
+  const ready = canContinue(selection, price) && earliestHour !== null;
   const draft: BookingDraft | null = quoteInput
     ? { carId: quoteInput.carId, from: quoteInput.from, to: quoteInput.to, pickupHour, extras: selectedExtras }
     : null;
@@ -97,19 +101,26 @@ export function BookingView(props: Props) {
           <Text style={styles.sectionTitle} accessibilityRole="header">{lt.booking.pickupHour}</Text>
         </View>
         <View style={styles.chips}>
-          {pickupHours(rules.paemimas_nuo_val, rules.paemimas_iki_val).map((hour) => (
-            <Pressable
-              key={hour}
-              accessibilityRole="button"
-              accessibilityLabel={lt.booking.hour(hour)}
-              accessibilityState={{ selected: hour === pickupHour }}
-              onPress={() => setPickupHour(hour)}
-              style={[styles.hour, hour === pickupHour && styles.hourSelected]}
-              testID={`pickup-hour-${hour}`}
-            >
-              <Text style={[styles.hourText, hour === pickupHour && styles.hourTextSelected]}>{lt.booking.hour(hour)}</Text>
-            </Pressable>
-          ))}
+          {pickupHours(rules.paemimas_nuo_val, rules.paemimas_iki_val).map((hour) => {
+            // Jau praėjusi šiandienos valanda: pilka, perbraukta ir nepaspaudžiama.
+            const passed = earliestHour === null || hour < earliestHour;
+            const selected = !passed && hour === pickupHour;
+            return (
+              <Pressable
+                key={hour}
+                accessibilityRole="button"
+                accessibilityLabel={passed ? lt.booking.hourPassed(hour) : lt.booking.hour(hour)}
+                accessibilityState={{ selected, disabled: passed }}
+                disabled={passed}
+                onPress={() => setPickupHour(hour)}
+                style={[styles.hour, selected && styles.hourSelected, passed && styles.hourPassed]}
+                testID={`pickup-hour-${hour}`}
+              >
+                <Text style={[styles.hourText, selected && styles.hourTextSelected, passed && styles.hourTextPassed]}>{lt.booking.hour(hour)}</Text>
+                {passed ? <View style={styles.hourSlash} pointerEvents="none" testID={`pickup-hour-${hour}-passed`} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
         <Text style={styles.note}>{lt.booking.pickupHint(rules.grazinimas_iki_val)}</Text>
       </Card>
@@ -194,6 +205,10 @@ const styles = StyleSheet.create({
   hourSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   hourText: { ...typography.bodyStrong, color: colors.textMuted },
   hourTextSelected: { color: colors.primary },
+  // Praėjusi valanda: blankus langelis su įstrižu brūkšniu per visą langelį.
+  hourPassed: { opacity: 0.45, overflow: 'hidden' },
+  hourTextPassed: { textDecorationLine: 'line-through' },
+  hourSlash: { position: 'absolute', left: -8, right: -8, top: '50%', height: 2, backgroundColor: colors.textMuted, transform: [{ rotate: '-28deg' }] },
   note: { ...typography.caption, marginTop: spacing.sm },
   extra: {
     flexDirection: 'row',

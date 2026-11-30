@@ -95,4 +95,31 @@ def test_rules_endpoint_is_public(client, monkeypatch):
         "grazinimas_iki_val": 10,
         "paemimas_nuo_val": 12,
         "paemimas_iki_val": 18,
+        "siandien_paemimas_nuo_val": 12,
     }
+
+
+# Žiemą Vilnius = UTC+2: 19:00 Vilniuje = 17:00 UTC.
+def test_earliest_pickup_hour_today_skips_passed_hours(monkeypatch):
+    _set_utc(monkeypatch, 2026, 11, 24, 8, 0)    # 10:00 Vilniuje – dar visos valandos
+    assert booking_rules.earliest_pickup_hour(TODAY) == 12
+    _set_utc(monkeypatch, 2026, 11, 24, 12, 30)  # 14:30 Vilniuje – 12, 13 ir 14 jau praėjo
+    assert booking_rules.earliest_pickup_hour(TODAY) == 15
+    _set_utc(monkeypatch, 2026, 11, 24, 13, 0)   # lygiai 15:00 – 15 val. jau nebegalima
+    assert booking_rules.earliest_pickup_hour(TODAY) == 16
+
+
+def test_no_pickup_today_after_last_pickup_hour(monkeypatch):
+    _set_utc(monkeypatch, 2026, 11, 24, 16, 0)   # 18:00 Vilniuje
+    assert booking_rules.earliest_pickup_hour(TODAY) is None
+    _set_utc(monkeypatch, 2026, 11, 24, 19, 0)   # 21:00 Vilniuje
+    assert booking_rules.earliest_pickup_hour(TODAY) is None
+    # Rytojaus dienai galimos visos valandos.
+    assert booking_rules.earliest_pickup_hour(date(2026, 11, 25)) == 12
+
+
+def test_rules_endpoint_reports_that_today_is_closed_in_the_evening(client, monkeypatch):
+    _set_utc(monkeypatch, 2026, 11, 24, 19, 0)   # 21:00 Vilniuje
+    body = client.get("/api/v1/public/booking-rules").json()
+    assert body["siandien"] == "2026-11-24"
+    assert body["siandien_paemimas_nuo_val"] is None
