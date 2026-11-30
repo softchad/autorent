@@ -1,50 +1,44 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SupportConversation } from '@/api/types';
+import { Ionicons } from '@expo/vector-icons';
+import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
+import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { ErrorView, LoadingView } from '@/components/StateViews';
-import { InboxView } from '@/features/support/InboxView';
 import { lt } from '@/i18n/lt';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatDateLong } from '@/utils/format';
-
-export type AccountTab = 'profile' | 'inbox' | 'reservations';
 
 // Pirmosios vardo ir pavardės raidės apskritime vietoje nuotraukos (nuotraukų programėlė nerenka).
 export function initials(firstName: string, lastName: string): string {
   return `${firstName.trim().charAt(0)}${lastName.trim().charAt(0)}`.toUpperCase();
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+// Viena duomenų eilutė: piktograma, pavadinimas ir reikšmė; ekrano skaitytuvui skaitoma kartu.
+function Row({ icon, label, value, last = false }: Readonly<{ icon: IconName; label: string; value: string; last?: boolean }>) {
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={typography.label}>{label}</Text>
-      <Text style={typography.body}>{value}</Text>
+    <View style={[styles.row, !last && styles.rowDivider]} accessible accessibilityLabel={`${label}: ${value}`}>
+      <View style={styles.rowIcon}>
+        <Ionicons name={icon} size={20} color={colors.primary} accessible={false} />
+      </View>
+      <View style={styles.rowTexts}>
+        <Text style={typography.label}>{label}</Text>
+        <Text style={styles.rowValue}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-type Props = {
-  // Pašto dėžutės veiksmai; jei neperduoti, skirtukas nerodomas.
-  onOpenConversation?: (conversation: SupportConversation) => void;
-  onNewConversation?: () => void;
-  // Pasikeitus skaičiui pašto dėžutė atnaujinama.
-  inboxRefreshKey?: number;
-  reservations?: ReactNode;
-  // Tik kūrimo režimu: nuoroda į dizaino peržiūrą.
-  onOpenPreview?: () => void;
-};
-
 type ProfileLoad = 'idle' | 'loading' | 'failed';
 
-// Paskyros ekranas „Mano paskyra“: avataras, skirtukai ir pasirinkto skirtuko turinys.
-export function AccountView(props: Props = {}) {
+// Paskyros ekranas „Mano paskyra“: didelis avataras su vardu, kliento duomenų kortelė ir atsijungimas.
+// Rezervacijos ir žinutės turi savo skirtukus apatinėje juostoje, todėl čia nedubliuojamos.
+export function AccountView() {
   const { customer, signOut, refreshCustomer } = useAuth();
-  const [tab, setTab] = useState<AccountTab>('profile');
-  const hasInbox = Boolean(props.onOpenConversation && props.onNewConversation);
 
   const mountedRef = useRef(true);
   useEffect(
@@ -104,107 +98,112 @@ export function AccountView(props: Props = {}) {
     }
   }
 
-  const tabs: { key: AccountTab; label: string }[] = [
-    { key: 'profile', label: lt.account.tabs.profile },
-    ...(hasInbox ? [{ key: 'inbox' as const, label: lt.account.tabs.inbox }] : []),
-    ...(props.reservations ? [{ key: 'reservations' as const, label: lt.account.tabs.reservations }] : []),
-  ];
-
-  let profileContent;
+  let content;
   if (customer) {
-    profileContent = (
-      <Card testID="account-profile">
-        <Text style={styles.cardTitle}>{lt.account.profileTitle}</Text>
-        <Row label={lt.account.name} value={`${customer.vardas} ${customer.pavarde}`} />
-        <Row label={lt.account.email} value={customer.el_pastas} />
-        <Row label={lt.account.phone} value={customer.telefono_nr} />
-        {customer.registracijos_data ? (
-          <Row label={lt.account.memberSince} value={formatDateLong(customer.registracijos_data.slice(0, 10))} />
-        ) : null}
-      </Card>
+    const memberSince = customer.registracijos_data ? formatDateLong(customer.registracijos_data.slice(0, 10)) : null;
+    content = (
+      <>
+        {/* Profilio antraštė: didelis avataras su švytinčiu spalvotu žiedu ir vardas. */}
+        <View style={styles.hero} testID="account-hero">
+          <View style={styles.glow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Avatar initials={initials(customer.vardas, customer.pavarde)} size={AVATAR + RING * 2} ring={RING} />
+          <Text style={styles.name} accessibilityRole="header" testID="account-name">
+            {customer.vardas} {customer.pavarde}
+          </Text>
+          <View style={styles.memberPill}>
+            <Ionicons name="ribbon-outline" size={14} color={colors.primary} accessible={false} />
+            <Text style={styles.memberText}>{lt.account.memberPill}</Text>
+          </View>
+        </View>
+
+        <Card testID="account-profile">
+          <Text style={styles.cardTitle}>{lt.account.profileTitle}</Text>
+          <Row icon="mail-outline" label={lt.account.email} value={customer.el_pastas} />
+          <Row icon="call-outline" label={lt.account.phone} value={customer.telefono_nr} last={!memberSince} />
+          {memberSince ? <Row icon="calendar-outline" label={lt.account.memberSince} value={memberSince} last /> : null}
+        </Card>
+      </>
     );
   } else if (profileLoad === 'loading') {
-    profileContent = <LoadingView />;
+    content = <LoadingView />;
   } else {
-    profileContent = <ErrorView message={lt.account.profileUnavailable} onRetry={() => void loadProfile()} />;
+    content = <ErrorView message={lt.account.profileUnavailable} onRetry={() => void loadProfile()} />;
   }
 
   return (
-    <View style={styles.fill}>
-      <View style={styles.header}>
-        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={styles.avatarText}>{customer ? initials(customer.vardas, customer.pavarde) : '?'}</Text>
-        </View>
-        <View style={styles.headerTexts}>
-          <Text style={typography.title} accessibilityRole="header">
-            {lt.account.title}
+    <View style={styles.page}>
+      <ScreenHeader title={lt.account.title} />
+      <View style={styles.body}>
+        {content}
+        {logoutError ? (
+          <Text style={styles.error} accessibilityRole="alert" testID="account-logout-error">
+            {logoutError}
           </Text>
-          {customer ? <Text style={typography.caption}>{lt.account.greeting(customer.vardas)}</Text> : null}
-        </View>
+        ) : null}
+        <View style={styles.spacer} />
+        <Button
+          label={lt.account.logout}
+          accessibilityHint={lt.account.logoutHint}
+          onPress={() => void handleSignOut()}
+          loading={signingOut}
+          variant="secondary"
+          icon="log-out-outline"
+          testID="account-logout"
+        />
       </View>
-
-      {tabs.length > 1 ? (
-        <View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            {tabs.map((item) => (
-              <Chip key={item.key} label={item.label} selected={tab === item.key} onPress={() => setTab(item.key)} testID={`account-tab-${item.key}`} />
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {tab === 'profile' ? (
-        <ScrollView contentContainerStyle={styles.content}>
-          {profileContent}
-          {logoutError ? (
-            <Text style={styles.error} accessibilityRole="alert" testID="account-logout-error">
-              {logoutError}
-            </Text>
-          ) : null}
-          <Button
-            label={lt.account.logout}
-            accessibilityHint={lt.account.logoutHint}
-            onPress={() => void handleSignOut()}
-            loading={signingOut}
-            variant="secondary"
-            icon="log-out-outline"
-            testID="account-logout"
-          />
-          {__DEV__ && props.onOpenPreview ? (
-            <Button label={lt.preview.open} onPress={props.onOpenPreview} variant="ghost" testID="account-preview" style={styles.previewButton} />
-          ) : null}
-        </ScrollView>
-      ) : null}
-
-      {tab === 'inbox' && props.onOpenConversation && props.onNewConversation ? (
-        <InboxView onOpen={props.onOpenConversation} onNew={props.onNewConversation} refreshKey={props.inboxRefreshKey} />
-      ) : null}
-      {tab === 'reservations' ? <View style={styles.fill}>{props.reservations}</View> : null}
     </View>
   );
 }
 
-const AVATAR = 64;
+const AVATAR = 104;
+const RING = 4;
+const GLOW = AVATAR + RING * 2 + 40;
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
+  // Ekranas neslenka: viskas telpa virš plaukiojančios skirtukų juostos (72 aukščio + tarpas),
+  // o fono tinklelis lieka matomas ir už juostos.
+  page: { flex: 1, paddingBottom: 72 + spacing.lg },
+  body: { flex: 1, paddingHorizontal: spacing.lg },
+  // Atsijungimo mygtukas nustumiamas į apačią, tiesiai virš juostos.
+  spacer: { flex: 1, minHeight: spacing.md },
+  // Tarpas nuo antraštės: švytėjimas už avataro nesiekia „Mano paskyra“.
+  hero: { alignItems: 'center', paddingTop: spacing.xxl + spacing.md, paddingBottom: spacing.xl },
+  // Švelnus mėlynas švytėjimas už avataro.
+  glow: {
+    position: 'absolute',
+    top: spacing.xxl + spacing.md - (GLOW - AVATAR - RING * 2) / 2,
+    width: GLOW,
+    height: GLOW,
+    borderRadius: GLOW / 2,
+    backgroundColor: colors.primarySoft,
+    opacity: 0.35,
+  },
+  name: { ...typography.title, fontSize: 26, lineHeight: 32, marginTop: spacing.lg, textAlign: 'center' },
+  memberPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    backgroundColor: colors.brand,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.primarySoft,
+  },
+  memberText: { ...typography.caption, color: colors.primary },
+  cardTitle: { ...typography.heading, marginBottom: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm + 2 },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { ...typography.heading, color: colors.textOnBrand },
-  headerTexts: { flex: 1 },
-  tabs: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  content: { padding: spacing.lg, paddingTop: 0, flexGrow: 1 },
-  cardTitle: { ...typography.heading, marginBottom: spacing.md },
-  row: { marginBottom: spacing.md, gap: 2 },
+  rowTexts: { flex: 1, gap: 2 },
+  rowValue: { ...typography.bodyStrong },
   error: { ...typography.bodyStrong, color: colors.danger, marginVertical: spacing.md },
-  previewButton: { marginTop: spacing.md },
 });

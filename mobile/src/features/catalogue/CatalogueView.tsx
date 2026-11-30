@@ -4,6 +4,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { fetchCars } from '@/api/cars';
 import { toUserMessage } from '@/api/errors';
 import { Location, PublicCar } from '@/api/types';
+import { Avatar } from '@/components/Avatar';
 import { Button, IconButton } from '@/components/Button';
 import { ManufacturerBelt } from '@/components/ManufacturerBelt';
 import { SearchPanel } from '@/components/SearchPanel';
@@ -11,7 +12,7 @@ import { CardListSkeleton } from '@/components/Skeleton';
 import { EmptyView, ErrorView } from '@/components/StateViews';
 import { useAsync } from '@/hooks/useAsync';
 import { lt } from '@/i18n/lt';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, TAB_BAR_SPACE, typography } from '@/theme';
 import { vilniusDateOf } from '@/features/booking/vilniusTime';
 import { addDays, IsoDate } from '@/utils/isoDate';
 import { formatDateCompact } from '@/utils/format';
@@ -59,9 +60,9 @@ function AccountButton({ account, onPress }: Readonly<{ account: Props['account'
       accessibilityLabel={lt.catalogue.accountSignedIn(account.name)}
       hitSlop={8}
       testID="open-account"
-      style={({ pressed }) => [styles.avatar, pressed && styles.avatarPressed]}
+      style={({ pressed }) => [pressed && styles.avatarPressed]}
     >
-      <Text style={styles.avatarText}>{account.initials}</Text>
+      <Avatar initials={account.initials} size={48} />
     </Pressable>
   );
 }
@@ -277,7 +278,7 @@ export function CatalogueView({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingBottom: 144, flexGrow: 1 },
+  list: { paddingBottom: TAB_BAR_SPACE, flexGrow: 1 },
   padded: { paddingHorizontal: spacing.lg },
   topBar: {
     flexDirection: 'row',
@@ -288,20 +289,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.md,
   },
-  heading: { ...typography.title, fontSize: 30, lineHeight: 38, flex: 1 },
-  // Toks pat avataras kaip paskyros ekrane, tik mažesnis (paskyros mygtuko dydžio).
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.pill,
-    backgroundColor: colors.brand,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  heading: { ...typography.screenTitle, flex: 1 },
+  // Paspaudus paskyros avatarą (toks pat kaip paskyros ekrane, tik mažesnis) jis šiek tiek pablykšta.
   avatarPressed: { opacity: 0.85 },
-  avatarText: { ...typography.bodyStrong, color: colors.textOnBrand },
   belt: { marginTop: spacing.xl },
   toolbar: {
     flexDirection: 'row',

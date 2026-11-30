@@ -94,7 +94,7 @@ describe('CatalogueView', () => {
     await renderView({ onOpenAccount }).view;
     const button = screen.getByTestId('open-account');
     expect(button.props.accessibilityLabel).toBe('Atidaryti paskyrą');
-    expect(screen.queryByText('JP')).toBeNull();
+    expect(screen.queryByText('JP', { includeHiddenElements: true })).toBeNull();
     await fireEvent.press(button);
     expect(onOpenAccount).toHaveBeenCalledTimes(1);
   });
@@ -103,7 +103,7 @@ describe('CatalogueView', () => {
     fetchCars.mockResolvedValue(CARS);
     const onOpenAccount = jest.fn();
     await renderView({ onOpenAccount, account: { initials: 'JP', name: 'Jonas Petrauskas' } }).view;
-    expect(screen.getByText('JP')).toBeTruthy();
+    expect(screen.getByText('JP', { includeHiddenElements: true })).toBeTruthy();
     const button = screen.getByTestId('open-account');
     expect(button.props.accessibilityLabel).toBe('Atidaryti paskyrą. Prisijungta: Jonas Petrauskas');
     await fireEvent.press(button);

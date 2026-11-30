@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { useAsync } from '@/hooks/useAsync';
 import { lt } from '@/i18n/lt';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, TAB_BAR_SPACE, typography } from '@/theme';
 import { formatDateShort } from '@/utils/format';
 import { statusBadge, supportErrorMessage } from './supportLogic';
 
@@ -69,39 +69,48 @@ export function InboxView({ onOpen, onNew, refreshKey = 0 }: Props) {
     }
   }, [refreshKey, reload]);
 
+  // „Nauja žinutė“ visada viršuje ir neslenka – slenka tik pokalbių sąrašas.
+  let body;
   if (conversations.status === 'loading') {
-    return <LoadingView />;
-  }
-  if (conversations.status === 'error') {
-    return <ErrorView message={supportErrorMessage(conversations.error)} onRetry={reload} />;
-  }
-  return (
-    <FlatList
-      data={conversations.data ?? []}
-      keyExtractor={(item) => String(item.pokalbio_id)}
-      renderItem={({ item }) => <ConversationRow conversation={item} onPress={() => onOpen(item)} />}
-      contentContainerStyle={styles.list}
-      refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={reload} tintColor={colors.primary} />}
-      ListHeaderComponent={
-        <>
-          {conversations.error ? (
+    body = <LoadingView />;
+  } else if (conversations.status === 'error') {
+    body = <ErrorView message={supportErrorMessage(conversations.error)} onRetry={reload} />;
+  } else {
+    body = (
+      <FlatList
+        data={conversations.data ?? []}
+        keyExtractor={(item) => String(item.pokalbio_id)}
+        renderItem={({ item }) => <ConversationRow conversation={item} onPress={() => onOpen(item)} />}
+        contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={reload} tintColor={colors.primary} />}
+        ListHeaderComponent={
+          conversations.error ? (
             // Atnaujinti nepavyko: rodomi anksčiau gauti pokalbiai ir paaiškinimas.
             <Text style={styles.refreshError} accessibilityRole="alert" testID="inbox-refresh-error">
               {supportErrorMessage(conversations.error)}
             </Text>
-          ) : null}
-          <Button label={lt.support.newConversation} onPress={onNew} icon="create-outline" testID="inbox-new" style={styles.newButton} />
-        </>
-      }
-      ListEmptyComponent={<EmptyView title={lt.support.emptyTitle} message={lt.support.emptyMessage} icon="mail-outline" />}
-      testID="inbox-list"
-    />
+          ) : undefined
+        }
+        ListEmptyComponent={<EmptyView title={lt.support.emptyTitle} message={lt.support.emptyMessage} icon="mail-outline" />}
+        testID="inbox-list"
+      />
+    );
+  }
+
+  return (
+    <View style={styles.fill}>
+      <View style={styles.top}>
+        <Button label={lt.support.newConversation} onPress={onNew} icon="create-outline" testID="inbox-new" />
+      </View>
+      {body}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.lg, flexGrow: 1 },
-  newButton: { marginBottom: spacing.lg },
+  fill: { flex: 1 },
+  top: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: TAB_BAR_SPACE, flexGrow: 1 },
   refreshError: { ...typography.caption, color: colors.danger, marginBottom: spacing.md },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: radius.pill, backgroundColor: colors.accent },

@@ -39,12 +39,13 @@ export default function TabsLayout() {
         tabBarItemStyle: styles.item,
         tabBarIconStyle: styles.icon,
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, paddingBottom: 7 },
-        sceneStyle: { backgroundColor: colors.background, paddingBottom: bottom + 84 },
+        // Turinys slenka po plaukiojančia juosta; sąrašai patys palieka vietos apačioje (TAB_BAR_SPACE).
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: lt.tabs.cars, tabBarIcon: tabIcon('car-sport', 'car-sport-outline'), tabBarButtonTestID: 'tab-cars', sceneStyle: { backgroundColor: colors.background, paddingBottom: 0 } }}
+        options={{ title: lt.tabs.cars, tabBarIcon: tabIcon('car-sport', 'car-sport-outline'), tabBarButtonTestID: 'tab-cars' }}
       />
       <Tabs.Screen
         name="rezervacijos"

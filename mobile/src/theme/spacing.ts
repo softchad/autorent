@@ -19,6 +19,9 @@ export const radius = {
 // Projekto pasirinktas minimalus lietimo srities dydis.
 export const MIN_TOUCH_SIZE = 44;
 
+// Tarpas skirtukų sąrašų apačioje: paskutinis elementas nuslenka virš plaukiojančios skirtukų juostos.
+export const TAB_BAR_SPACE = 144;
+
 // Animacijų trukmės milisekundėmis.
 export const motion = {
   press: 120,

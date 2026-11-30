@@ -10,6 +10,7 @@ const BOLD = fonts.bold;
 type TypographyName =
   | 'display'
   | 'title'
+  | 'screenTitle'
   | 'heading'
   | 'body'
   | 'bodyStrong'
@@ -30,6 +31,14 @@ export const typography: Record<TypographyName, TextStyle> = {
     fontFamily: BOLD,
     fontSize: 27,
     lineHeight: 34,
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
+  // Skirtukų ekranų pagrindinė antraštė („Sveiki sugrįžę“, „Mano rezervacijos“, „Žinutės“, „Mano paskyra“).
+  screenTitle: {
+    fontFamily: BOLD,
+    fontSize: 30,
+    lineHeight: 38,
     letterSpacing: -0.3,
     color: colors.text,
   },

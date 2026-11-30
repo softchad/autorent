@@ -140,13 +140,8 @@ export const lt = {
     loadingProfile: 'Gaunami paskyros duomenys…',
   },
   account: {
-    title: 'Mano paskyra',
-    greeting: (name: string) => `Sveiki, ${name}`,
-    tabs: {
-      profile: 'Profilis',
-      inbox: 'Pašto dėžutė',
-      reservations: 'Rezervacijos',
-    },
+    title: 'Paskyra',
+    memberPill: 'AutoRent klientas',
     signedOutMessage: 'Prisijunkite, kad matytumėte savo paskyrą.',
     profileTitle: 'Mano duomenys',
     name: 'Vardas ir pavardė',
@@ -160,7 +155,7 @@ export const lt = {
   },
   // Pašto dėžutė – pokalbiai su AutoRent pagalba.
   support: {
-    service: 'Klientų aptarnavimas',
+    service: 'Visada pasiruošę padėti',
     signedOutMessage: 'Prisijunkite, kad susisiektumėte su klientų aptarnavimu.',
     newConversation: 'Nauja žinutė',
     newTitle: 'Nauja žinutė',
@@ -416,7 +411,7 @@ confirm: {
     showAll: 'Mano rezervacijos',
   },
   reservations: {
-    title: 'Mano rezervacijos',
+    title: 'Rezervacijos',
     signedOutMessage: 'Prisijunkite, kad matytumėte savo rezervacijas.',
     current: 'Esamos',
     past: 'Buvusios',

@@ -1,14 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { RequireCustomer } from '@/auth/RequireCustomer';
 import { useAuthNavigation } from '@/auth/useAuthNavigation';
 import { Screen } from '@/components/Screen';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { AccountAvatarButton } from '@/features/account/AccountAvatarButton';
 import { InboxView } from '@/features/support/InboxView';
 import { lt } from '@/i18n/lt';
-import { colors, spacing, typography } from '@/theme';
 
 export default function MessagesTab() {
   const router = useRouter();
@@ -23,15 +22,11 @@ export default function MessagesTab() {
   return (
     <Screen scroll={false} padded={false} topInset grid testID="screen-messages">
       <RequireAuth message={lt.support.signedOutMessage} onLogin={goLogin} onRegister={goRegister}>
-        <View style={styles.header}>
-          <View style={styles.heading}>
-            <Text style={typography.title} accessibilityRole="header">{lt.tabs.messages}</Text>
-            <Text style={typography.caption}>{lt.support.service}</Text>
-          </View>
-          <View style={styles.icon} accessible={false}>
-            <Ionicons name="chatbubbles-outline" size={26} color={colors.primary} />
-          </View>
-        </View>
+        <ScreenHeader
+          title={lt.tabs.messages}
+          subtitle={lt.support.service}
+          right={<AccountAvatarButton />}
+        />
         <RequireCustomer>
           <InboxView
             refreshKey={refreshKey}
@@ -44,8 +39,3 @@ export default function MessagesTab() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  heading: { flex: 1, gap: spacing.xs },
-  icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-});

@@ -1,7 +1,6 @@
-import { Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as supportApi from '@/api/support';
-import { Customer, SupportConversation } from '@/api/types';
+import { Customer } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { pressTwiceBeforeCommit } from '@/testUtils/pressTwice';
 import AccountTab from '../../app/(tabs)/paskyra';
@@ -56,22 +55,6 @@ function deferred<T = void>() {
   return { promise, resolve, reject };
 }
 
-function conversation(pokalbio_id: number, tema: string): SupportConversation {
-  return {
-    pokalbio_id,
-    tema,
-    kategorija: 'kita',
-    busena: 'atvira',
-    sukurimo_data: '2026-11-18T09:00:00',
-    atnaujinimo_data: '2026-11-18T09:00:00',
-    paskutine_zinute: null,
-    paskutine_zinute_autorius: 'klientas',
-    neperskaityta: false,
-    rezervacija: null,
-    sprendimo_santrauka: null,
-  };
-}
-
 beforeEach(() => {
   signOut.mockReset().mockResolvedValue(undefined);
   refreshCustomer.mockReset().mockResolvedValue(undefined);
@@ -86,15 +69,27 @@ describe('initials', () => {
 });
 
 describe('AccountView', () => {
-  it('rodo antraštę „Mano paskyra“, pasisveikinimą ir kliento duomenis', async () => {
+  it('rodo antraštę „Paskyra“, didelį avatarą su vardu ir kliento duomenis', async () => {
     mockAuth(CUSTOMER);
     await render(<AccountView />);
-    expect(screen.getByRole('header', { name: 'Mano paskyra' })).toBeTruthy();
-    expect(screen.getByText('Sveiki, Jonas')).toBeTruthy();
-    expect(screen.getByText('Jonas Jonaitis')).toBeTruthy();
-    expect(screen.getByText('jonas@example.com')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Paskyra' })).toBeTruthy();
+    expect(screen.getByText('JJ', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('account-name')).toHaveTextContent('Jonas Jonaitis');
+    expect(screen.getByLabelText('El. paštas: jonas@example.com')).toBeTruthy();
+    expect(screen.getByLabelText('Telefonas: +37061234567')).toBeTruthy();
+    expect(screen.getByText('AutoRent klientas')).toBeTruthy();
+    expect(screen.getByLabelText('Klientas nuo: 2026 m. lapkričio 19 d.')).toBeTruthy();
     expect(screen.getByText('2026 m. lapkričio 19 d.')).toBeTruthy();
     expect(refreshCustomer).not.toHaveBeenCalled();
+  });
+
+  it('paskyroje nėra pašto dėžutės ir rezervacijų – jos turi savo skirtukus', async () => {
+    mockAuth(CUSTOMER);
+    await render(<AccountTab />);
+    expect(screen.getByTestId('account-profile')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pašto dėžutė' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rezervacijos' })).toBeNull();
+    expect(supportApi.fetchConversations).not.toHaveBeenCalled();
   });
 
   it('gimimo datos nerodo (jos ekrane nereikia)', async () => {
@@ -103,24 +98,6 @@ describe('AccountView', () => {
     expect(screen.queryByText(/1995/)).toBeNull();
   });
 
-  it('be papildomų skirtukų skirtukų juosta nerodoma', async () => {
-    mockAuth(CUSTOMER);
-    await render(<AccountView />);
-    expect(screen.queryByTestId('account-tab-profile')).toBeNull();
-  });
-
-  it('skirtukas „Pašto dėžutė“ parodo pokalbius iš pagalbos API', async () => {
-    mockAuth(CUSTOMER);
-    const onNew = jest.fn();
-    await render(<AccountView onOpenConversation={jest.fn()} onNewConversation={onNew} />);
-    expect(supportApi.fetchConversations).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Pašto dėžutė' }));
-    await waitFor(() => expect(screen.getByText('Žinučių dar nėra')).toBeTruthy());
-    expect(screen.getByTestId('account-tab-inbox').props.accessibilityState).toEqual({ selected: true });
-    expect(screen.queryByTestId('account-profile')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Nauja žinutė' }));
-    expect(onNew).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('AccountView – profilis be customer', () => {
@@ -212,42 +189,17 @@ describe('AccountView – atsijungimas', () => {
 });
 
 describe('paskyros skirtukas – kliento tapatybė', () => {
-  it('pasikeitus klientui A pokalbiai B nerodomi, net jei A atsakymas ateina vėliau', async () => {
-    const lateA = deferred<SupportConversation[]>();
-    jest.mocked(supportApi.fetchConversations).mockReturnValueOnce(lateA.promise);
+  it('pasikeitus klientui rodomi tik naujo kliento duomenys', async () => {
     mockAuth(CUSTOMER);
     const { rerender } = await render(<AccountTab />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Pašto dėžutė' }));
-    expect(screen.getByTestId('loading-view')).toBeTruthy();
-
-    // Kitas klientas (pvz. prisijungus kita paskyra) – turinys montuojamas iš naujo.
-    jest.mocked(supportApi.fetchConversations).mockResolvedValueOnce([conversation(80, 'B pokalbis')]);
-    mockAuth(CUSTOMER_B);
-    await rerender(<AccountTab />);
-    expect(screen.getByText('ona@example.com')).toBeTruthy();
-    expect(screen.queryByText('jonas@example.com')).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Pašto dėžutė' }));
-    await waitFor(() => expect(screen.getByText('B pokalbis')).toBeTruthy());
-
-    await act(async () => {
-      lateA.resolve([conversation(70, 'A pokalbis')]);
-    });
-    expect(screen.queryByText('A pokalbis')).toBeNull();
-    expect(screen.getByText('B pokalbis')).toBeTruthy();
-  });
-
-  it('A sąrašas nelieka rodomas B paskyrai', async () => {
-    jest.mocked(supportApi.fetchConversations).mockResolvedValueOnce([conversation(70, 'A pokalbis')]);
-    mockAuth(CUSTOMER);
-    const { rerender } = await render(<AccountTab />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Pašto dėžutė' }));
-    await waitFor(() => expect(screen.getByText('A pokalbis')).toBeTruthy());
+    expect(screen.getByTestId('account-name')).toHaveTextContent('Jonas Jonaitis');
 
     mockAuth(CUSTOMER_B);
     await rerender(<AccountTab />);
-    expect(screen.queryByText('A pokalbis')).toBeNull();
+    expect(screen.getByLabelText(/El\. paštas: ona@example\.com/)).toBeTruthy();
+    expect(screen.queryByLabelText(/jonas@example\.com/)).toBeNull();
   });
+
 
   it('atkurta sesija be profilio: kol profilis kraunamas – krovimas, atėjus – kliento duomenys', async () => {
     const pending = deferred();
@@ -261,14 +213,8 @@ describe('paskyros skirtukas – kliento tapatybė', () => {
       pending.resolve();
     });
     await rerender(<AccountTab />);
-    expect(screen.getByText('jonas@example.com')).toBeTruthy();
+    expect(screen.getByTestId('account-name')).toHaveTextContent('Jonas Jonaitis');
     expect(screen.queryByTestId('error-view')).toBeNull();
   });
 });
 
-  it('skirtukas „Rezervacijos“ rodo ekrano perduotą sąrašą', async () => {
-    mockAuth(CUSTOMER);
-    await render(<AccountView reservations={<Text>Rezervacijų sąrašas</Text>} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Rezervacijos' }));
-    expect(screen.getByText('Rezervacijų sąrašas')).toBeTruthy();
-  });

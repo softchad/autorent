@@ -101,17 +101,15 @@ describe('skirtukų aplankas (tabs)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/rezervacija/[id]', params: { id: '501' } });
   });
 
-  it('paskyros rezervacijų kortelė taip pat atidaro detalę', async () => {
-    jest.mocked(reservationsApi.fetchReservations).mockResolvedValue([makeReservation()]);
+  it('paskyroje rezervacijų sąrašo nėra – jis tik skirtuke „Rezervacijos“', async () => {
     await render(<AccountTab />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Rezervacijos' }));
-    await fireEvent.press(await screen.findByTestId('reservation-card-501'));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/rezervacija/[id]', params: { id: '501' } });
+    expect(screen.queryByRole('button', { name: 'Rezervacijos' })).toBeNull();
+    expect(reservationsApi.fetchReservations).not.toHaveBeenCalled();
   });
   it('neprisijungus rezervacijų antraštė nerodoma, rodomas bendras prisijungimo vaizdas', async () => {
     jest.mocked(useAuth).mockReturnValue({ status: 'signedOut', notice: null } as ReturnType<typeof useAuth>);
     await render(<ReservationsTab />);
-    expect(screen.queryByText('Mano rezervacijos')).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Rezervacijos' })).toBeNull();
     expect(screen.getByTestId('require-auth')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Prisijungti' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Registruotis' })).toBeTruthy();
@@ -120,7 +118,7 @@ describe('skirtukų aplankas (tabs)', () => {
   it('atkuriant sesiją rezervacijų antraštė ir prisijungimo kvietimas nerodomi', async () => {
     jest.mocked(useAuth).mockReturnValue({ status: 'loading', notice: null } as ReturnType<typeof useAuth>);
     await render(<ReservationsTab />);
-    expect(screen.queryByText('Mano rezervacijos')).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Rezervacijos' })).toBeNull();
     expect(screen.queryByTestId('require-auth')).toBeNull();
     expect(screen.getByTestId('loading-view')).toBeTruthy();
   });
@@ -171,12 +169,11 @@ describe('dizaino peržiūra', () => {
 
 // Dizaino peržiūros nuoroda perkelta iš automobilių skirtuko į paskyros ekraną.
 describe('nuoroda į dizaino peržiūrą', () => {
-  it('kūrimo režime ji yra paskyros ekrane ir atidaro /perziura', async () => {
+  it('paskyros ekrane jos nėra ir kūrimo režime', async () => {
     devFlag.__DEV__ = true;
     await render(<AccountTab />);
-
-    await fireEvent.press(screen.getByTestId('account-preview'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/perziura');
+    expect(screen.getByTestId('screen-account')).toBeTruthy();
+    expect(screen.queryByTestId('account-preview')).toBeNull();
   });
 
   it('išleidimo režime jos nėra nei paskyros, nei automobilių ekrane', async () => {
@@ -309,6 +306,15 @@ describe('žinučių skirtukas', () => {
     expect(screen.queryByText('Žinutės')).toBeNull();
     expect(supportApi.fetchConversations).not.toHaveBeenCalled();
     expect(screen.getByTestId(status === 'signedOut' ? 'require-auth' : 'loading-view')).toBeTruthy();
+  });
+
+  it.each([
+    ['žinučių', () => <MessagesTab />],
+    ['rezervacijų', () => <ReservationsTab />],
+  ] as const)('%s skirtuke JP avataras viršuje atidaro paskyrą', async (_name, tab) => {
+    await render(tab());
+    await fireEvent.press(await screen.findByTestId('header-account'));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/paskyra');
   });
 
   it('prisijungus leidžia pradėti naują pokalbį', async () => {

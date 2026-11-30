@@ -6,7 +6,7 @@ import { CustomerReservation } from '@/api/types';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateViews';
 import { useAsync } from '@/hooks/useAsync';
 import { lt } from '@/i18n/lt';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, TAB_BAR_SPACE, typography } from '@/theme';
 import { groupReservations } from './grouping';
 import { ReservationCard } from './ReservationCard';
 
@@ -80,7 +80,7 @@ export function ReservationsView({ onOpen, onBrowse, refreshKey = 0 }: Props) {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.lg, flexGrow: 1 },
+  list: { padding: spacing.lg, paddingBottom: TAB_BAR_SPACE, flexGrow: 1 },
   sectionTitle: { ...typography.heading, marginBottom: spacing.sm, marginTop: spacing.sm },
   refreshError: { ...typography.caption, color: colors.danger, marginBottom: spacing.md },
 });
