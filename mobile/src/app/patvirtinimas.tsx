@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import { fetchBookingRules } from '@/api/booking';
 import { fetchCar } from '@/api/cars';
 import { toUserMessage } from '@/api/errors';
@@ -16,6 +17,12 @@ import { BookingSuccess } from '@/features/booking/BookingSuccess';
 import { ConfirmView } from '@/features/booking/ConfirmView';
 import { useAsync } from '@/hooks/useAsync';
 import { lt } from '@/i18n/lt';
+import { spacing } from '@/theme';
+
+// Būsenos be prisegtos apatinės juostos – įprastas slenkantis turinys su kraštų tarpais.
+function Padded({ children }: Readonly<{ children: ReactNode }>) {
+  return <ScrollView contentContainerStyle={styles.padded}>{children}</ScrollView>;
+}
 
 // Montuojamas tik su struktūriškai tinkamu juodraščiu, prisijungusiam ir žinomam klientui.
 // Raktas (klientas + juodraštis) užtikrina, kad pasikeitus vienam iš jų neliktų ankstesnės būsenos, įskaitant sėkmę.
@@ -46,7 +53,7 @@ function ConfirmContent({ draft }: { draft: BookingDraft }) {
 
   if (created) {
     return (
-      <>
+      <Padded>
         <Stack.Screen options={{ title: lt.confirm.successTitle, headerBackVisible: false }} />
         <BookingSuccess
           reservation={created}
@@ -56,22 +63,26 @@ function ConfirmContent({ draft }: { draft: BookingDraft }) {
             router.push({ pathname: '/rezervacija/[id]', params: { id: String(created.rezervacijos_id) } });
           }}
         />
-      </>
+      </Padded>
     );
   }
   if (data.status === 'loading') {
     return <LoadingView />;
   }
   if (!data.data) {
-    return <ErrorView message={toUserMessage(data.error)} onRetry={data.reload} />;
+    return (
+      <Padded>
+        <ErrorView message={toUserMessage(data.error)} onRetry={data.reload} />
+      </Padded>
+    );
   }
   // Serverio taisyklės tikrinamos prieš ConfirmView, todėl netinkamam juodraščiui laikymas nekuriamas.
   if (!draftMatchesRules(draft, data.data.rules)) {
     return (
-      <>
+      <Padded>
         <ErrorView message={lt.confirm.invalid} />
         <Button label={lt.confirm.chooseAgain} onPress={chooseAgain} variant="secondary" testID="invalid-choose-again" />
-      </>
+      </Padded>
     );
   }
   return (
@@ -99,7 +110,7 @@ export default function ConfirmScreen() {
   const draft = useMemo(() => parsed, [draftKey]);
 
   return (
-    <Screen testID="screen-confirm">
+    <Screen testID="screen-confirm" scroll={false} padded={false}>
       <Stack.Screen options={{ title: lt.confirm.title }} />
       {draft && draftKey ? (
         <RequireAuth onLogin={goLogin} onRegister={goRegister}>
@@ -109,8 +120,14 @@ export default function ConfirmScreen() {
         </RequireAuth>
       ) : (
         // Netinkami parametrai: serveris nekviečiamas ir laikymas nekuriamas.
-        <ErrorView message={lt.confirm.invalid} />
+        <Padded>
+          <ErrorView message={lt.confirm.invalid} />
+        </Padded>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { padding: spacing.lg, flexGrow: 1 },
+});

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError, toUserMessage } from '@/api/errors';
 import { ConfirmInput, confirmHold } from '@/api/holds';
 import { CustomerReservation, PublicCar, Terms } from '@/api/types';
@@ -175,14 +175,16 @@ export function ConfirmView({
 
   if (phase === 'gone') {
     return (
-      <View style={styles.expired} testID="hold-expired">
-        <CountdownRing remainingMs={0} totalMs={hold.totalMs} />
-        <Text style={typography.heading} accessibilityRole="alert">
-          {lt.confirm.expiredTitle}
-        </Text>
-        <Text style={styles.expiredText}>{lt.confirm.expiredMessage}</Text>
-        <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} testID="expired-choose-again" />
-      </View>
+      <ScrollView contentContainerStyle={styles.padded}>
+        <View style={styles.expired} testID="hold-expired">
+          <CountdownRing remainingMs={0} totalMs={hold.totalMs} />
+          <Text style={typography.heading} accessibilityRole="alert">
+            {lt.confirm.expiredTitle}
+          </Text>
+          <Text style={styles.expiredText}>{lt.confirm.expiredMessage}</Text>
+          <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} testID="expired-choose-again" />
+        </View>
+      </ScrollView>
     );
   }
   if (hold.status === 'creating') {
@@ -190,133 +192,154 @@ export function ConfirmView({
   }
   if (hold.status === 'error') {
     return (
-      <View testID="hold-error">
-        <ErrorView message={toUserMessage(hold.error)} onRetry={hold.retry} />
-        <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} variant="secondary" testID="hold-choose-again" />
-      </View>
+      <ScrollView contentContainerStyle={styles.padded}>
+        <View testID="hold-error">
+          <ErrorView message={toUserMessage(hold.error)} onRetry={hold.retry} />
+          <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} variant="secondary" testID="hold-choose-again" />
+        </View>
+      </ScrollView>
     );
   }
   // Vietinis laikas baigėsi, o išsiųsto prašymo nėra – rezervacija tikrai nesukurta.
   if (hold.status === 'expired' && phase === 'idle') {
     return (
-      <View style={styles.expired} testID="hold-expired">
-        <CountdownRing remainingMs={0} totalMs={hold.totalMs} />
-        <Text style={typography.heading} accessibilityRole="alert">
-          {lt.confirm.expiredTitle}
-        </Text>
-        <Text style={styles.expiredText}>{lt.confirm.expiredMessage}</Text>
-        <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} testID="expired-choose-again" />
-      </View>
+      <ScrollView contentContainerStyle={styles.padded}>
+        <View style={styles.expired} testID="hold-expired">
+          <CountdownRing remainingMs={0} totalMs={hold.totalMs} />
+          <Text style={typography.heading} accessibilityRole="alert">
+            {lt.confirm.expiredTitle}
+          </Text>
+          <Text style={styles.expiredText}>{lt.confirm.expiredMessage}</Text>
+          <Button label={lt.confirm.chooseAgain} onPress={onChooseAgain} testID="expired-choose-again" />
+        </View>
+      </ScrollView>
     );
   }
 
+  // Informacija (laikmatis, santrauka, kaina, sąlygos) slenka, o sutikimas ir patvirtinimo mygtukas
+  // visada matomi ekrano apačioje, todėl patvirtinti galima nenuslinkus iki galo.
   return (
-    <View testID="confirm-view">
-      <CountdownRing remainingMs={hold.remainingMs} totalMs={hold.totalMs} />
+    <View style={styles.page} testID="confirm-view">
+      <ScrollView contentContainerStyle={styles.padded} testID="confirm-scroll">
+        <CountdownRing remainingMs={hold.remainingMs} totalMs={hold.totalMs} />
 
-      <Card style={styles.summary}>
+        <Card style={styles.summary}>
+          <Text style={styles.cardTitle} accessibilityRole="header">
+            {lt.confirm.summary}
+          </Text>
+          <Text style={typography.bodyStrong}>
+            {car.marke} {car.modelis}
+          </Text>
+          <SummaryRow label={lt.confirm.period} value={formatDateRange(draft.from, draft.to)} />
+          <SummaryRow
+            label={lt.confirm.pickup}
+            value={lt.confirm.pickupValue(car.lokacija?.pavadinimas ?? '', draft.pickupHour)}
+          />
+          <SummaryRow label={lt.confirm.returnBy} value={lt.confirm.returnValue(formatDateLong(draft.to), returnByHour)} />
+        </Card>
+
+        <PriceBreakdown state={price} />
+        {price.status === 'error' ? (
+          <Button
+            label={lt.common.retry}
+            onPress={() => setQuoteRefresh((count) => count + 1)}
+            variant="secondary"
+            testID="price-retry"
+          />
+        ) : null}
+
         <Text style={styles.cardTitle} accessibilityRole="header">
-          {lt.confirm.summary}
+          {lt.confirm.termsTitle}
         </Text>
-        <Text style={typography.bodyStrong}>
-          {car.marke} {car.modelis}
-        </Text>
-        <SummaryRow label={lt.confirm.period} value={formatDateRange(draft.from, draft.to)} />
-        <SummaryRow
-          label={lt.confirm.pickup}
-          value={lt.confirm.pickupValue(car.lokacija?.pavadinimas ?? '', draft.pickupHour)}
-        />
-        <SummaryRow label={lt.confirm.returnBy} value={lt.confirm.returnValue(formatDateLong(draft.to), returnByHour)} />
-      </Card>
-
-      <PriceBreakdown state={price} />
-      {price.status === 'error' ? (
-        <Button
-          label={lt.common.retry}
-          onPress={() => setQuoteRefresh((count) => count + 1)}
-          variant="secondary"
-          testID="price-retry"
-        />
-      ) : null}
-
-      <Text style={styles.cardTitle} accessibilityRole="header">
-        {lt.confirm.termsTitle}
-      </Text>
-      <TermsSections sections={terms.skyriai} />
-      {termsError ? (
-        <View testID="terms-error">
-          <Text style={styles.error} accessibilityRole="alert">
-            {toUserMessage(termsError)}
-          </Text>
-          <Button label={lt.common.retry} onPress={onReloadTerms} variant="secondary" testID="terms-retry" />
-        </View>
-      ) : null}
-
-      {resultUnknown ? (
-        <View testID="confirm-unknown">
-          <Text style={styles.error} accessibilityRole="alert" testID="confirm-error">
-            {submitError ?? lt.confirm.unknownResult}
-          </Text>
-          <Button
-            label={lt.confirm.checkResult}
-            onPress={handleCheckResult}
-            loading={phase === 'checking'}
-            variant="accent"
-            testID="confirm-check"
-          />
-        </View>
-      ) : (
-        <>
-          <Pressable
-            onPress={() => setConsent(accepted || !quote ? null : { version: terms.versija, total: quote.viso })}
-            disabled={!quote}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: accepted, disabled: !quote }}
-            accessibilityLabel={lt.confirm.accept}
-            style={[styles.accept, accepted && styles.acceptChecked]}
-            testID="accept-terms"
-          >
-            <View style={[styles.box, accepted && styles.boxChecked]}>{accepted ? <Text style={styles.tick}>✓</Text> : null}</View>
-            <Text style={styles.acceptText}>{lt.confirm.accept}</Text>
-          </Pressable>
-
-          {conflictChanged ? (
-            <Text style={styles.error} accessibilityRole="alert" testID="confirm-error">
-              {lt.confirm.conflictChanged}
+        <TermsSections sections={terms.skyriai} />
+        {termsError ? (
+          <View testID="terms-error">
+            <Text style={styles.error} accessibilityRole="alert">
+              {toUserMessage(termsError)}
             </Text>
-          ) : null}
-          {!conflictChanged && submitError ? (
+            <Button label={lt.common.retry} onPress={onReloadTerms} variant="secondary" testID="terms-retry" />
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <View style={styles.footer} testID="confirm-footer">
+        {resultUnknown ? (
+          <View testID="confirm-unknown">
             <Text style={styles.error} accessibilityRole="alert" testID="confirm-error">
-              {submitError}
+              {submitError ?? lt.confirm.unknownResult}
             </Text>
-          ) : null}
-          {conflictPersists ? (
             <Button
-              label={lt.confirm.chooseAgain}
-              onPress={onChooseAgain}
-              variant="secondary"
-              testID="conflict-choose-again"
-              style={styles.chooseAgain}
+              label={lt.confirm.checkResult}
+              onPress={handleCheckResult}
+              loading={phase === 'checking'}
+              variant="accent"
+              testID="confirm-check"
             />
-          ) : null}
+          </View>
+        ) : (
+          <>
+            <Pressable
+              onPress={() => setConsent(accepted || !quote ? null : { version: terms.versija, total: quote.viso })}
+              disabled={!quote}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: accepted, disabled: !quote }}
+              accessibilityLabel={lt.confirm.accept}
+              style={[styles.accept, accepted && styles.acceptChecked]}
+              testID="accept-terms"
+            >
+              <View style={[styles.box, accepted && styles.boxChecked]}>{accepted ? <Text style={styles.tick}>✓</Text> : null}</View>
+              <Text style={styles.acceptText}>{lt.confirm.accept}</Text>
+            </Pressable>
 
-          <Button
-            label={lt.confirm.submit}
-            accessibilityHint={lt.confirm.submitHint}
-            onPress={handleConfirm}
-            disabled={!accepted || conflictBlocks || hold.status !== 'active'}
-            loading={phase === 'sending'}
-            variant="accent"
-            icon="checkmark"
-            testID="confirm-submit"
-          />
-        </>
-      )}
+            {conflictChanged ? (
+              <Text style={styles.error} accessibilityRole="alert" testID="confirm-error">
+                {lt.confirm.conflictChanged}
+              </Text>
+            ) : null}
+            {!conflictChanged && submitError ? (
+              <Text style={styles.error} accessibilityRole="alert" testID="confirm-error">
+                {submitError}
+              </Text>
+            ) : null}
+            {conflictPersists ? (
+              <Button
+                label={lt.confirm.chooseAgain}
+                onPress={onChooseAgain}
+                variant="secondary"
+                testID="conflict-choose-again"
+                style={styles.chooseAgain}
+              />
+            ) : null}
+
+            <Button
+              label={lt.confirm.submit}
+              accessibilityHint={lt.confirm.submitHint}
+              onPress={handleConfirm}
+              disabled={!accepted || conflictBlocks || hold.status !== 'active'}
+              loading={phase === 'sending'}
+              variant="accent"
+              icon="checkmark"
+              testID="confirm-submit"
+            />
+          </>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
+  padded: { padding: spacing.lg, flexGrow: 1 },
+  // Prisegta apatinė juosta su sutikimu ir patvirtinimu.
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.surfaceAlt,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   summary: { marginTop: spacing.lg },
   cardTitle: { ...typography.heading, marginBottom: spacing.sm },
   row: { marginTop: spacing.sm },
