@@ -8,11 +8,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B121F",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B121F"
-    },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -22,7 +17,7 @@
     "android": {
       "package": "lt.autorent.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#0B121F",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -33,6 +28,15 @@
       "expo-router",
       "expo-asset",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B121F"
+        }
+      ],
       [
         "expo-location",
         {
