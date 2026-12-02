@@ -39,7 +39,7 @@ export default function OrdersPage() {
     saveOrder,
     handleDelete,
     orderEditFields,
-    createOrderFields,
+    orderFields,
     cars,
     initialEmployeeId,
   } = useOrdersData();
@@ -164,7 +164,7 @@ export default function OrdersPage() {
           initial={{
             darbuotojo_id: initialEmployeeId ?? undefined,
           }}
-          fields={createOrderFields}
+          fields={orderFields}
           onCreate={async (data) => {
             try {
               await saveOrder(null, data);

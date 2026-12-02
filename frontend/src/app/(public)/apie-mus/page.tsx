@@ -39,8 +39,7 @@ export default function AboutPage() {
             kelionei per visą šalį.
           </p>
           <p>
-            Tinklą ir automobilių pasirinkimą plečiame nuolat, o grįžtantiems klientams - lojalumo programa su
-            nuolaidomis ir visa nuomų istorija vienoje paskyroje.
+            Tinklą ir automobilių pasirinkimą plečiame nuolat, o grįžtantiems klientams - visa nuomų istorija vienoje paskyroje.
           </p>
         </div>
 

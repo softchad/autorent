@@ -1,5 +1,5 @@
 # Užsakymų "formos" - OrderCreate/OrderUpdate apibrėžia, kokius laukus PRIIMAME, OrderOut - kokius GRĄŽINAME.
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from datetime import date
 from typing import List, Dict, Optional
 
@@ -44,9 +44,9 @@ class OrderBase(BaseModel):
         return self
 
 
-# "nuolaidos_kodas" NEgali būti OrderBase dalis - jis NIEKADA nesaugomas Uzsakymai lentelėje (žr. order.py endpoint'ą), tik VIENKARTINIS nurodymas, kiek atimti iš bendra_kaina kūrimo metu. "rezervacijos_id" TAIP PAT NĖRA Uzsakymai lentelės stulpelis - jis nurodo, KURIĄ rezervaciją šis užsakymas PAVERČIA realia nuoma (žr. order.py create_order), kad TOS PAČIOS rezervacijos nebeliktų blokuojamos kaip "kito" booking'o.
 class OrderCreate(OrderBase):
-    nuolaidos_kodas: Optional[str] = None
+    model_config = ConfigDict(extra="forbid")
+
     rezervacijos_id: Optional[int] = None
 
 

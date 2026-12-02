@@ -1,5 +1,4 @@
 # Užsakymų CRUD endpointai - darbuotojų pusėje realiai sukuriamas/nuomojamas automobilis (ne tas pats, kas kliento SAVITARNOS rezervacija customer.py faile).
-from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -10,7 +9,7 @@ from app.models.order import Order
 from app.models.employee import Employee
 from app.models.location import Location
 from app.models.reservation import Reservation
-from app.services import availability_service, discount_code_service, reservation_service  # availability_service.lock_car_row - naudojamas žemiau, prieš tikrinant laisvumą
+from app.services import availability_service, reservation_service  # availability_service.lock_car_row - naudojamas žemiau, prieš tikrinant laisvumą
 from app.api.deps import get_current_user
 from app.api.permissions import require_perm, Perm
 
@@ -62,7 +61,7 @@ def create_order(order: schemas.OrderCreate, db: Session = Depends(get_db)):
     if car.dabartine_vieta_id != order.paemimo_vietos_id and order.uzsakymo_busena != "atšaukta":
         raise HTTPException(status_code=409, detail="Automobilis šiuo metu yra kitoje vietoje - atnaujinkite paėmimo vietą.")
 
-    # "rezervacijos_id" PASIRENKAMAS - PAVERČIA konkrečią rezervaciją realia nuoma (žr. schemas/order.py komentarą). Užrakinama ČIA PAT (dar PRIEŠ konflikto patikras žemiau), kad rezervacija NEBŪTŲ "exclude'inta" iš patikros, jei ji realiai priklauso KITAM klientui/automobiliui, nei šis kuriamas užsakymas - tai apsaugotų nuo klaidingo susiejimo, kuris tyliai "atrakintų" SVETIMos rezervacijos blokuojamas datas.
+    # Rezervacija užrakinama prieš išimant ją iš užimtumo patikros.
     converting_reservation = None
     if order.rezervacijos_id is not None:
         converting_reservation = (
@@ -104,21 +103,8 @@ def create_order(order: schemas.OrderCreate, db: Session = Depends(get_db)):
         ):
             raise HTTPException(status_code=409, detail="Klientas jau turi kitą rezervuotą automobilį tomis dienomis.")
 
-    # "nuolaidos_kodas" PASIRENKAMAS - jei nurodytas, kodas PRIVALO priklausyti TAM kliento_id (ne bet kuriam) ir būti dar nepanaudotas; verte_eur atimama iš bendra_kaina (apatinė riba 0, kad nuolaida netaptų priedu). "code.panaudojimo_data" priskiriama ČIA, bet COMMIT'inama TIK KARTU su naujo užsakymo įrašymu žemiau (viena transakcija) - jei Order įrašymas nepavyktų, kodo panaudojimas automatiškai atšaukiamas KARTU su juo, ne lieka sunaudotas be jokio užsakymo.
-    # Nuolaidos kodas sunaudojamas tik ne atšauktam užsakymui: atšauktas įrašas nesuteikia aktyvios nuomos, todėl klientas išlaiko teisę panaudoti kodą.
-    taikyta_nuolaida_eur = 0.0
     base_rate = Decimal(str(order.bendra_kaina)) / Decimal(max(1, (order.grazinimo_data - order.nuomos_data).days))
-    if order.nuolaidos_kodas and order.uzsakymo_busena != "atšaukta":
-        code = discount_code_service.find_valid_code(db, order.nuolaidos_kodas, order.kliento_id)
-        if not code:
-            raise HTTPException(status_code=400, detail="Nuolaidos kodas negalioja arba jau panaudotas.")
-        taikyta_nuolaida_eur = float(code.verte_eur)
-        order.bendra_kaina = max(0.0, float(order.bendra_kaina) - taikyta_nuolaida_eur)
-        code.panaudojimo_data = datetime.now(timezone.utc)
-
-    # "exclude={"nuolaidos_kodas", "rezervacijos_id"}" - ABU šie laukai egzistuoja TIK OrderCreate schemoje (vienkartiniai nurodymai), Uzsakymai lentelė/Order modelis jų NETURI, tad Order(**order.dict()) kitaip mestų klaidą dėl nežinomo argumento.
-    # "taikyta_nuolaida_eur" UŽFIKSUOJAMA ČIA (sukūrimo metu) ir NIEKADA nebekinta per update_order - žr. to endpoint'o kainos pertaikymo komentarą, kodėl tai būtina, kad pratęsimas/sutrumpinimas NEpaverstų fiksuoto €X kodo procentine nuolaida.
-    created = Order(**order.dict(exclude={"nuolaidos_kodas", "rezervacijos_id"}), taikyta_nuolaida_eur=taikyta_nuolaida_eur, bazine_kaina_parai=base_rate)
+    created = Order(**order.model_dump(exclude={"rezervacijos_id"}), bazine_kaina_parai=base_rate)
     db.add(created)
     if converting_reservation:
         # "atšaukta" ČIA reiškia "pakeista realiu užsakymu", NE "klientas atšaukė" - rezervacija ir užsakymas yra DVI atskiros lentelės/eilutės, ir be šio žingsnio KONVERTUOTA rezervacija toliau blokuotų busimus booking'us kaip "kitas", nesusijęs įrašas . COMMIT'inama VIENA transakcija KARTU su naujo užsakymo įrašymu - jei Order įrašymas nepavyktų, rezervacijos būsena NEpasikeistų.
@@ -153,7 +139,7 @@ def update_order(uzsakymo_id: int, order_update: schemas.OrderUpdate, db: Sessio
     order = db.query(Order).filter(Order.uzsakymo_id == uzsakymo_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Užsakymas nerastas")
-    # "užbaigta" - GALUTINĖ būsena; be šio patikrinimo PUT galėtų "atgaivinti" jau baigtą nuomą atgal į aktyvią (pvz. uzsakymo_busena="vykdoma"), o nuo to priklauso IR sąskaitos/automobilio statusas, IR lojalumo programos užbaigtų nuomų skaičiavimas (žr. customer_loyalty.py) - baigtas užsakymas turi likti nepakeičiamas.
+    # "užbaigta" - GALUTINĖ būsena; be šio patikrinimo PUT galėtų "atgaivinti" jau baigtą nuomą atgal į aktyvią (pvz. uzsakymo_busena="vykdoma"), o nuo to priklauso sąskaitos ir automobilio būsena.
     if order.uzsakymo_busena == "užbaigta":
         raise HTTPException(status_code=409, detail="Baigto užsakymo keisti negalima.")
 

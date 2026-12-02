@@ -19,7 +19,7 @@ class Order(Base):
     bendra_kaina = Column(Numeric(10, 2), nullable=False)
     uzsakymo_busena = Column(String(50), nullable=False)
     turi_papildomas_paslaugas = Column(Boolean, nullable=False, default=False)
-    # FIKSUOTA (ne procentinė) nuolaidos kodo sumą, PRITAIKYTĄ sukūrimo metu - NEKINTA per visą užsakymo gyvavimą, net kai trukmė VĖLIAU pratęsiama/sutrumpinama (žr. update_order), kad pratęsimas NEpaverstų fiksuoto €X kodo PROCENTINE nuolaida (žr.  pavyzdį). "nullable=False, default=0" - užsakymas BE kodo tiesiog turi 0, ne NULL, kad aritmetika (bendra_kaina + taikyta_nuolaida_eur) žemiau visada veiktų be papildomo None patikrinimo.
+    # Anksčiau pritaikyta fiksuota nuolaida išsaugoma perskaičiuojant nuomos kainą.
     taikyta_nuolaida_eur = Column(Numeric(10, 2), nullable=False, default=0)
     # Užsakymo bazinis paros įkainis išsaugomas prieš nuolaidą, kad net nulinės galutinės sumos nuomą būtų galima teisingai pratęsti.
     bazine_kaina_parai = Column(Numeric(18, 8), nullable=True)

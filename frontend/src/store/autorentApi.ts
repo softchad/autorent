@@ -231,14 +231,6 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v1/clients/${queryArg.klientoId}/orders`,
       }),
     }),
-    getClientDiscountCodes: build.query<
-      GetClientDiscountCodesApiResponse,
-      GetClientDiscountCodesApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v1/clients/${queryArg.klientoId}/discount-codes`,
-      }),
-    }),
     getStaffConversations: build.query<
       GetStaffConversationsApiResponse,
       GetStaffConversationsApiArg
@@ -314,16 +306,6 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.seenRequest,
       }),
     }),
-    issueSupportDiscountCode: build.mutation<
-      IssueSupportDiscountCodeApiResponse,
-      IssueSupportDiscountCodeApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v1/support/conversations/${queryArg.pokalbioId}/discount-code`,
-        method: "POST",
-        body: queryArg.generateDiscountCodeRequest,
-      }),
-    }),
     getAllInvoices: build.query<
       GetAllInvoicesApiResponse,
       GetAllInvoicesApiArg
@@ -352,6 +334,16 @@ const injectedRtkApi = api.injectEndpoints({
     geoCode: build.mutation<GeoCodeApiResponse, GeoCodeApiArg>({
       query: (queryArg) => ({
         url: `/api/v1/geocode`,
+        method: "POST",
+        body: queryArg.geocodeRequest,
+      }),
+    }),
+    publicGeocodeApiV1PublicGeocodePost: build.mutation<
+      PublicGeocodeApiV1PublicGeocodePostApiResponse,
+      PublicGeocodeApiV1PublicGeocodePostApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/public/geocode`,
         method: "POST",
         body: queryArg.geocodeRequest,
       }),
@@ -390,6 +382,58 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/v1/public/cars/${queryArg.automobilioId}/busy-dates`,
       }),
+    }),
+    getServerTime: build.query<GetServerTimeApiResponse, GetServerTimeApiArg>({
+      query: () => ({ url: `/api/v1/public/server-time` }),
+    }),
+    getPublicLocations: build.query<
+      GetPublicLocationsApiResponse,
+      GetPublicLocationsApiArg
+    >({
+      query: () => ({ url: `/api/v1/public/locations` }),
+    }),
+    getRentalInfo: build.query<GetRentalInfoApiResponse, GetRentalInfoApiArg>({
+      query: () => ({ url: `/api/v1/public/rental-info` }),
+    }),
+    getBookingRules: build.query<
+      GetBookingRulesApiResponse,
+      GetBookingRulesApiArg
+    >({
+      query: () => ({ url: `/api/v1/public/booking-rules` }),
+    }),
+    getPublicCarCalendar: build.query<
+      GetPublicCarCalendarApiResponse,
+      GetPublicCarCalendarApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/public/cars/${queryArg.automobilioId}/calendar`,
+        params: {
+          metai: queryArg.metai,
+          menuo: queryArg.menuo,
+        },
+      }),
+    }),
+    getPublicExtras: build.query<
+      GetPublicExtrasApiResponse,
+      GetPublicExtrasApiArg
+    >({
+      query: () => ({ url: `/api/v1/public/extras` }),
+    }),
+    getPublicQuote: build.mutation<
+      GetPublicQuoteApiResponse,
+      GetPublicQuoteApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/public/quote`,
+        method: "POST",
+        body: queryArg.quoteRequest,
+      }),
+    }),
+    getPublicTerms: build.query<
+      GetPublicTermsApiResponse,
+      GetPublicTermsApiArg
+    >({
+      query: () => ({ url: `/api/v1/public/terms` }),
     }),
     customerRegister: build.mutation<
       CustomerRegisterApiResponse,
@@ -440,26 +484,23 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.customerReservationCreate,
       }),
     }),
-    getCustomerLoyaltyStatus: build.query<
-      GetCustomerLoyaltyStatusApiResponse,
-      GetCustomerLoyaltyStatusApiArg
-    >({
-      query: () => ({ url: `/api/v1/customer/loyalty` }),
-    }),
-    redeemCustomerLoyaltyReward: build.mutation<
-      RedeemCustomerLoyaltyRewardApiResponse,
-      RedeemCustomerLoyaltyRewardApiArg
+    getCustomerReservation: build.query<
+      GetCustomerReservationApiResponse,
+      GetCustomerReservationApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v1/customer/loyalty/rewards/${queryArg.atlygioId}/redeem`,
-        method: "POST",
+        url: `/api/v1/customer/reservations/${queryArg.rezervacijosId}`,
       }),
     }),
-    getCustomerDiscountCodes: build.query<
-      GetCustomerDiscountCodesApiResponse,
-      GetCustomerDiscountCodesApiArg
+    cancelCustomerReservation: build.mutation<
+      CancelCustomerReservationApiResponse,
+      CancelCustomerReservationApiArg
     >({
-      query: () => ({ url: `/api/v1/customer/discount-codes` }),
+      query: (queryArg) => ({
+        url: `/api/v1/customer/reservations/${queryArg.rezervacijosId}/cancel`,
+        method: "POST",
+        body: queryArg.cancelRequest,
+      }),
     }),
     getCustomerConversations: build.query<
       GetCustomerConversationsApiResponse,
@@ -503,6 +544,46 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v1/customer/support/conversations/${queryArg.pokalbioId}/seen`,
         method: "POST",
         body: queryArg.seenRequest,
+      }),
+    }),
+    createCustomerHold: build.mutation<
+      CreateCustomerHoldApiResponse,
+      CreateCustomerHoldApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/customer/holds`,
+        method: "POST",
+        body: queryArg.holdCreate,
+      }),
+    }),
+    getCustomerHold: build.query<
+      GetCustomerHoldApiResponse,
+      GetCustomerHoldApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/customer/holds/${queryArg.laikymoId}`,
+      }),
+    }),
+    releaseCustomerHold: build.mutation<
+      ReleaseCustomerHoldApiResponse,
+      ReleaseCustomerHoldApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/customer/holds/${queryArg.laikymoId}`,
+        method: "DELETE",
+      }),
+    }),
+    confirmCustomerHold: build.mutation<
+      ConfirmCustomerHoldApiResponse,
+      ConfirmCustomerHoldApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/customer/holds/${queryArg.laikymoId}/confirm`,
+        method: "POST",
+        body: queryArg.holdConfirmRequest,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
   }),
@@ -653,11 +734,6 @@ export type GetClientOrderApiResponse =
 export type GetClientOrderApiArg = {
   klientoId: number;
 };
-export type GetClientDiscountCodesApiResponse =
-  /** status 200 Successful Response */ DiscountCodeOut[];
-export type GetClientDiscountCodesApiArg = {
-  klientoId: number;
-};
 export type GetStaffConversationsApiResponse =
   /** status 200 Successful Response */ StaffConversationSummaryOut[];
 export type GetStaffConversationsApiArg = {
@@ -703,12 +779,6 @@ export type MarkStaffConversationSeenApiArg = {
   pokalbioId: number;
   seenRequest: SeenRequest;
 };
-export type IssueSupportDiscountCodeApiResponse =
-  /** status 200 Successful Response */ DiscountCodeOut;
-export type IssueSupportDiscountCodeApiArg = {
-  pokalbioId: number;
-  generateDiscountCodeRequest: GenerateDiscountCodeRequest;
-};
 export type GetAllInvoicesApiResponse =
   /** status 200 Successful Response */ InvoiceOut[];
 export type GetAllInvoicesApiArg = void;
@@ -725,6 +795,11 @@ export type DeleteInvoiceApiArg = {
 export type GeoCodeApiResponse =
   /** status 200 Successful Response */ GeocodeResponse;
 export type GeoCodeApiArg = {
+  geocodeRequest: GeocodeRequest;
+};
+export type PublicGeocodeApiV1PublicGeocodePostApiResponse =
+  /** status 200 Successful Response */ GeocodeResponse;
+export type PublicGeocodeApiV1PublicGeocodePostApiArg = {
   geocodeRequest: GeocodeRequest;
 };
 export type GetPublicCarsApiResponse =
@@ -754,6 +829,36 @@ export type GetPublicCarBusyDatesApiResponse =
 export type GetPublicCarBusyDatesApiArg = {
   automobilioId: number;
 };
+export type GetServerTimeApiResponse =
+  /** status 200 Successful Response */ ServerTimeOut;
+export type GetServerTimeApiArg = void;
+export type GetPublicLocationsApiResponse =
+  /** status 200 Successful Response */ LocationOut[];
+export type GetPublicLocationsApiArg = void;
+export type GetRentalInfoApiResponse =
+  /** status 200 Successful Response */ RentalInfoOut;
+export type GetRentalInfoApiArg = void;
+export type GetBookingRulesApiResponse =
+  /** status 200 Successful Response */ BookingRulesOut;
+export type GetBookingRulesApiArg = void;
+export type GetPublicCarCalendarApiResponse =
+  /** status 200 Successful Response */ CarCalendarOut;
+export type GetPublicCarCalendarApiArg = {
+  automobilioId: number;
+  metai: number;
+  menuo: number;
+};
+export type GetPublicExtrasApiResponse =
+  /** status 200 Successful Response */ ExtraOut[];
+export type GetPublicExtrasApiArg = void;
+export type GetPublicQuoteApiResponse =
+  /** status 200 Successful Response */ QuoteOut;
+export type GetPublicQuoteApiArg = {
+  quoteRequest: QuoteRequest;
+};
+export type GetPublicTermsApiResponse =
+  /** status 200 Successful Response */ TermsOut;
+export type GetPublicTermsApiArg = void;
 export type CustomerRegisterApiResponse =
   /** status 200 Successful Response */ CustomerTokenResponse;
 export type CustomerRegisterApiArg = {
@@ -780,17 +885,17 @@ export type CreateCustomerReservationApiResponse =
 export type CreateCustomerReservationApiArg = {
   customerReservationCreate: CustomerReservationCreate;
 };
-export type GetCustomerLoyaltyStatusApiResponse =
-  /** status 200 Successful Response */ LoyaltyStatusOut;
-export type GetCustomerLoyaltyStatusApiArg = void;
-export type RedeemCustomerLoyaltyRewardApiResponse =
-  /** status 200 Successful Response */ RedeemRewardOut;
-export type RedeemCustomerLoyaltyRewardApiArg = {
-  atlygioId: number;
+export type GetCustomerReservationApiResponse =
+  /** status 200 Successful Response */ CustomerReservationOut;
+export type GetCustomerReservationApiArg = {
+  rezervacijosId: number;
 };
-export type GetCustomerDiscountCodesApiResponse =
-  /** status 200 Successful Response */ DiscountCodeOut[];
-export type GetCustomerDiscountCodesApiArg = void;
+export type CancelCustomerReservationApiResponse =
+  /** status 200 Successful Response */ CustomerReservationOut;
+export type CancelCustomerReservationApiArg = {
+  rezervacijosId: number;
+  cancelRequest: CancelRequest;
+};
 export type GetCustomerConversationsApiResponse =
   /** status 200 Successful Response */ ConversationSummaryOut[];
 export type GetCustomerConversationsApiArg = void;
@@ -815,6 +920,27 @@ export type MarkCustomerConversationSeenApiResponse =
 export type MarkCustomerConversationSeenApiArg = {
   pokalbioId: number;
   seenRequest: SeenRequest;
+};
+export type CreateCustomerHoldApiResponse =
+  /** status 201 Successful Response */ HoldOut;
+export type CreateCustomerHoldApiArg = {
+  holdCreate: HoldCreate;
+};
+export type GetCustomerHoldApiResponse =
+  /** status 200 Successful Response */ HoldOut;
+export type GetCustomerHoldApiArg = {
+  laikymoId: number;
+};
+export type ReleaseCustomerHoldApiResponse = unknown;
+export type ReleaseCustomerHoldApiArg = {
+  laikymoId: number;
+};
+export type ConfirmCustomerHoldApiResponse =
+  /** status 200 Successful Response */ CustomerReservationOut;
+export type ConfirmCustomerHoldApiArg = {
+  laikymoId: number;
+  "Idempotency-Key"?: string;
+  holdConfirmRequest: HoldConfirmRequest;
 };
 export type TokenResponse = {
   access_token: string;
@@ -1027,7 +1153,7 @@ export type OrderCreate = {
   bendra_kaina: number;
   uzsakymo_busena: string;
   turi_papildomas_paslaugas: boolean;
-  nuolaidos_kodas?: string | null;
+  rezervacijos_id?: number | null;
 };
 export type OrderUpdate = {
   uzsakymo_busena?: string | null;
@@ -1134,19 +1260,6 @@ export type ResolveRequest = {
 export type SeenRequest = {
   zinutes_id: number;
 };
-export type DiscountCodeOut = {
-  kodo_id: number;
-  kodas: string;
-  verte_eur: number;
-  kilme: string;
-  pastaba?: string | null;
-  sukurimo_data?: string | null;
-  panaudojimo_data?: string | null;
-};
-export type GenerateDiscountCodeRequest = {
-  verte_eur: number;
-  priezastis: string;
-};
 export type InvoiceOut = {
   order_id: number;
   total: number;
@@ -1192,6 +1305,74 @@ export type PublicCarOut = {
   lokacija: LocationOut | null;
   laisvas_pasirinktu_laikotarpiu?: boolean | null;
 };
+export type ServerTimeOut = {
+  server_time: string;
+};
+export type TermsSectionOut = {
+  kodas: string;
+  pavadinimas: string;
+  punktai: string[];
+};
+export type RentalInfoOut = {
+  draudimo_isskaita_eur: number;
+  skyriai: TermsSectionOut[];
+};
+export type BookingRulesOut = {
+  siandien: string;
+  min_paru: number;
+  max_paru: number;
+  grazinimas_iki_val: number;
+  paemimas_nuo_val: number;
+  paemimas_iki_val: number;
+  siandien_paemimas_nuo_val: number | null;
+};
+export type CalendarDayOut = {
+  data: string;
+  busena: string;
+  galima_pradeti: boolean;
+  galima_baigti: boolean;
+};
+export type CarCalendarOut = {
+  automobilio_id: number;
+  metai: number;
+  menuo: number;
+  siandien: string;
+  dienos: CalendarDayOut[];
+};
+export type ExtraOut = {
+  kodas: string;
+  pavadinimas: string;
+  aprasymas: string;
+  kaina_parai: number;
+};
+export type QuoteLineOut = {
+  kodas: string;
+  pavadinimas: string;
+  kaina_parai: number;
+  suma: number;
+};
+export type QuoteOut = {
+  automobilio_id: number;
+  date_from: string;
+  date_to: string;
+  paru_skaicius: number;
+  kaina_parai: number;
+  nuomos_suma: number;
+  paslaugos: QuoteLineOut[];
+  paslaugu_suma: number;
+  viso: number;
+  laisvas: boolean;
+};
+export type QuoteRequest = {
+  automobilio_id: number;
+  date_from: string;
+  date_to: string;
+  paslaugos?: string[];
+};
+export type TermsOut = {
+  versija: string;
+  skyriai: TermsSectionOut[];
+};
 export type CustomerTokenResponse = {
   access_token: string;
   token_type?: string;
@@ -1235,6 +1416,17 @@ export type CustomerProfileUpdate = {
   gimimo_data?: string | null;
   dabartinis_slaptazodis?: string | null;
 };
+export type ReservationExtraOut = {
+  kodas: string;
+  pavadinimas: string;
+  kaina_parai: number;
+  suma: number;
+};
+export type CancellationPreviewOut = {
+  nemokamai: boolean;
+  mokestis: number;
+  nemokamai_iki: string;
+};
 export type CustomerReservationOut = {
   rezervacijos_id: number;
   automobilio_id: number;
@@ -1246,35 +1438,22 @@ export type CustomerReservationOut = {
   dienu_skaicius: number;
   kaina_parai: number;
   viso_kaina: number;
+  paemimo_valanda?: number | null;
+  salygu_versija?: string | null;
+  paslaugos?: ReservationExtraOut[];
+  etapas?: string;
+  veiksmai?: string[];
+  atsaukimas?: CancellationPreviewOut | null;
+  atsaukimo_tipas?: string | null;
+  atsaukimo_mokestis?: number | null;
 };
 export type CustomerReservationCreate = {
   automobilio_id: number;
   date_from: string;
   date_to: string;
 };
-export type LoyaltyRewardOut = {
-  atlygio_id: number;
-  etapo_numeris: number;
-  busena: string;
-  verte_eur: number;
-  sukurimo_data?: string | null;
-  panaudojimo_data?: string | null;
-};
-export type LoyaltyStatusOut = {
-  uzbaigtu_nuomu_skaicius: number;
-  progresas_dabartiniame_etape: number;
-  etapo_dydis: number;
-  atlygio_verte_eur: number;
-  atlygiai: LoyaltyRewardOut[];
-};
-export type RedeemRewardOut = {
-  atlygio_id: number;
-  etapo_numeris: number;
-  busena: string;
-  verte_eur: number;
-  sukurimo_data?: string | null;
-  panaudojimo_data?: string | null;
-  kodas: string;
+export type CancelRequest = {
+  tiketinas_mokestis: number;
 };
 export type ConversationSummaryOut = {
   pokalbio_id: number;
@@ -1312,6 +1491,28 @@ export type ConversationCreate = {
 export type MessageCreate = {
   tekstas: string;
 };
+export type HoldOut = {
+  laikymo_id: number;
+  automobilio_id: number;
+  pradzia: string;
+  pabaiga: string;
+  busena: string;
+  galioja_iki: string;
+  serverio_laikas: string;
+  liko_sekundziu: number;
+};
+export type HoldCreate = {
+  automobilio_id: number;
+  date_from: string;
+  date_to: string;
+};
+export type HoldConfirmRequest = {
+  paslaugos?: string[];
+  paemimo_valanda: number;
+  salygu_versija: string;
+  sutinku_su_salygomis: boolean;
+  tiketina_kaina?: number | null;
+};
 export const {
   useGithubLoginQuery,
   useGithubCallbackQuery,
@@ -1347,7 +1548,6 @@ export const {
   useUpdateClientMutation,
   useDeleteClientMutation,
   useGetClientOrderQuery,
-  useGetClientDiscountCodesQuery,
   useGetStaffConversationsQuery,
   useGetStaffConversationQuery,
   useClaimStaffConversationMutation,
@@ -1356,26 +1556,37 @@ export const {
   useAddStaffNoteMutation,
   useResolveStaffConversationMutation,
   useMarkStaffConversationSeenMutation,
-  useIssueSupportDiscountCodeMutation,
   useGetAllInvoicesQuery,
   useCreateInvoiceMutation,
   useDeleteInvoiceMutation,
   useGeoCodeMutation,
+  usePublicGeocodeApiV1PublicGeocodePostMutation,
   useGetPublicCarsQuery,
   useGetPublicCarQuery,
   useGetPublicCarBusyDatesQuery,
+  useGetServerTimeQuery,
+  useGetPublicLocationsQuery,
+  useGetRentalInfoQuery,
+  useGetBookingRulesQuery,
+  useGetPublicCarCalendarQuery,
+  useGetPublicExtrasQuery,
+  useGetPublicQuoteMutation,
+  useGetPublicTermsQuery,
   useCustomerRegisterMutation,
   useCustomerLoginMutation,
   useCustomerMeQuery,
   useUpdateCustomerProfileMutation,
   useGetCustomerReservationsQuery,
   useCreateCustomerReservationMutation,
-  useGetCustomerLoyaltyStatusQuery,
-  useRedeemCustomerLoyaltyRewardMutation,
-  useGetCustomerDiscountCodesQuery,
+  useGetCustomerReservationQuery,
+  useCancelCustomerReservationMutation,
   useGetCustomerConversationsQuery,
   useCreateCustomerConversationMutation,
   useGetCustomerConversationQuery,
   useAddCustomerMessageMutation,
   useMarkCustomerConversationSeenMutation,
+  useCreateCustomerHoldMutation,
+  useGetCustomerHoldQuery,
+  useReleaseCustomerHoldMutation,
+  useConfirmCustomerHoldMutation,
 } = injectedRtkApi;

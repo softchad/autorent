@@ -15,7 +15,7 @@ const sections = [
   },
   {
     title: "2. Kam naudojame duomenis",
-    body: "Duomenys naudojami rezervacijoms sudaryti ir vykdyti, kliento paskyrai valdyti, lojalumo programos progresui skaičiuoti ir susisiekti su klientu dėl jo rezervacijos.",
+    body: "Duomenys naudojami rezervacijoms sudaryti ir vykdyti, kliento paskyrai valdyti ir susisiekti su klientu dėl jo rezervacijos.",
   },
   {
     title: "3. Duomenų saugojimas",

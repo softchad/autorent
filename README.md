@@ -2,7 +2,7 @@
 
 Automobilių nuomos sistema su vieša svetaine, darbuotojų portalu ir mobiliąja programėle. Visos trys sąsajos naudoja bendrą FastAPI API ir MySQL duomenų bazę.
 
-Svetainėje klientas gali ieškoti automobilio, sukurti rezervaciją ir naudotis lojalumo programa. Programėlėje įgyvendintas rezervavimas su užimtumo kalendoriumi, laikinu automobilio laikymu, papildomomis paslaugomis ir sąlygų priėmimu. Darbuotojų portalas skirtas nuomos, klientų, automobilių ir aptarnavimo valdymui.
+Svetainėje klientas gali ieškoti automobilio ir sukurti rezervaciją. Programėlėje įgyvendintas rezervavimas su užimtumo kalendoriumi, laikinu automobilio laikymu, papildomomis paslaugomis ir sąlygų priėmimu. Darbuotojų portalas skirtas nuomos, klientų, automobilių ir aptarnavimo valdymui.
 
 ## Ekrano vaizdai
 
@@ -20,7 +20,7 @@ Svetainėje klientas gali ieškoti automobilio, sukurti rezervaciją ir naudotis
 
 | Viešas katalogas | Kliento paskyra |
 |---|---|
-| ![Svetainės automobilių katalogas](docs/ekrano_nuotraukos/04_automobiliu_katalogas.png) | ![Kliento paskyra ir lojalumo programa](docs/ekrano_nuotraukos/06_kliento_paskyra.png) |
+| ![Svetainės automobilių katalogas](docs/ekrano_nuotraukos/04_automobiliu_katalogas.png) | ![Kliento paskyra](docs/ekrano_nuotraukos/06_kliento_paskyra.png) |
 | Darbuotojų informacinis skydelis | Rezervacijų valdymas |
 | ![Darbuotojų informacinis skydelis](docs/ekrano_nuotraukos/14_informacinis_skydelis.png) | ![Rezervacijų valdymas](docs/ekrano_nuotraukos/17_rezervaciju_valdymas.png) |
 
@@ -30,9 +30,9 @@ Svetainėje klientas gali ieškoti automobilio, sukurti rezervaciją ir naudotis
 
 | Dalis | Pagrindinės funkcijos |
 |---|---|
-| **Vieša svetainė** | Automobilių paieška, filtrai, žemėlapis, laisvumo tikrinimas, rezervacijos kūrimas, kliento profilis, lojalumo atlygiai ir pagalbos pokalbiai. |
+| **Vieša svetainė** | Automobilių paieška, filtrai, žemėlapis, laisvumo tikrinimas, rezervacijos kūrimas, kliento profilis ir pagalbos pokalbiai. |
 | **Mobilioji programėlė** | Registracija ir prisijungimas, katalogas, paėmimo vieta, užimtumo kalendorius, paslaugos, kainos pasiūlymas, laikymas su laikmačiu, rezervacijos patvirtinimas, istorija, laiko juosta, atšaukimas ir žinutės. |
-| **Darbuotojų portalas** | Automobiliai, klientai, darbuotojai, rezervacijų patvirtinimas, pavertimas užsakymu, nuomos būsenos, sąskaitų PDF, nuolaidų kodai ir pagalbos pokalbių tvarkymas. |
+| **Darbuotojų portalas** | Automobiliai, klientai, darbuotojai, rezervacijų patvirtinimas, pavertimas užsakymu, nuomos būsenos, sąskaitų PDF ir pagalbos pokalbių tvarkymas. |
 | **Backend** | Autentifikacija, vaidmenų teisės, užimtumo tikrinimas, rezervavimo taisyklės, kainos skaičiavimas, sąlygų versijos, pakartotinių patvirtinimų atpažinimas ir duomenų saugojimas. |
 
 ### Rezervavimas programėlėje
@@ -49,7 +49,7 @@ Atšaukimo galimybę nustato serveris pagal rezervacijos etapą ir paėmimo laik
 ### Dabartinės ribos
 
 - Svetainė naudoja paprastesnį rezervavimo srautą: laikymai, papildomos paslaugos, sąlygų priėmimas ir savarankiškas atšaukimas joje neprijungti.
-- Lojalumo programa ir Google / GitHub prisijungimas veikia svetainėje, bet programėlėje neprijungti.
+- Prisijungti per „Google“ ir „GitHub“ galima tik svetainėje.
 - Darbuotojų portalas dar nerodo rezervacijos paslaugų detalizacijos. Užsakymo suma apima užfiksuotas paslaugų kainas, tačiau atskiros paslaugų eilutės į užsakymą neperkeliamos.
 - Nuomos sąlygų atšaukimo tekstas dar nurodo kreiptis į padalinį; jį reikia suderinti su programėlėje veikiančiu nemokamu atšaukimu.
 - Android ekranai tikrinti emuliatoriuje. Tai nėra iOS veikimo ar tikro MySQL lygiagretumo patvirtinimas.

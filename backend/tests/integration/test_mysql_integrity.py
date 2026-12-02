@@ -7,14 +7,13 @@ from threading import Event, Barrier
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
 from app.models import Car, Client, Employee, Location, Order, Reservation
 from app.models.invoice import Invoice
-from app.models.loyalty_reward import LoyaltyReward
-from app.services import availability_service, discount_code_service
+from app.services import availability_service
 from app.api.endpoints.employee import _lock_administrators
 from app.api.endpoints.order import update_order
 from app.schemas.order import OrderUpdate
@@ -99,28 +98,6 @@ def test_administrator_locks_preserve_one_admin(mysql_engine):
         assert sum(pool.map(demote, (1, 2))) == 1
     with Session(mysql_engine) as db:
         assert db.query(Employee).filter_by(pareigos="Administratorius").count() == 1
-
-
-# Patikrina, kad po kodo kolizijos išlieka to paties sandorio žymė: pilnas rollback ją prarastų kartu su atlygio užraktu.
-def test_coupon_collision_preserves_outer_transaction(mysql_engine, records, monkeypatch):
-    with Session(mysql_engine) as db:
-        discount_code_service.issue_code(db, 1, 10, "lojalumas", None)
-        db.add(LoyaltyReward(kliento_id=1, etapo_numeris=1))
-        db.commit()
-        existing = db.execute(text("SELECT kodas FROM Nuolaidos_Kodai LIMIT 1")).scalar()
-        values = iter([existing, "AUTORENT987654"])
-        monkeypatch.setattr(discount_code_service, "generate_unique_code", lambda _db: next(values))
-        reward = db.query(LoyaltyReward).with_for_update().first()
-        client = db.get(Client, 1)
-        client.vardas = "Preserved"
-        code = discount_code_service.issue_code(db, 1, 10, "lojalumas", None)
-        with Session(mysql_engine) as competitor:
-            with pytest.raises(OperationalError) as locked:
-                competitor.query(LoyaltyReward).filter_by(atlygio_id=reward.atlygio_id).with_for_update(nowait=True).first()
-            assert locked.value.orig.args[0] == 3572
-        db.commit()
-        assert code.kodas == "AUTORENT987654"
-        assert db.get(Client, 1).vardas == "Preserved"
 
 
 # Duomenų bazė pati privalo atmesti antrą to paties užsakymo sąskaitą, net jeigu abu prašymai praeitų išankstinę patikrą.

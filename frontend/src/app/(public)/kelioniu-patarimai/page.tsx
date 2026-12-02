@@ -38,13 +38,11 @@ const articles = [
   },
 ];
 
-// Statiniai praktiniai patarimai - vienas iš jų ("lojalumo programa artina prie nuolaidos") nuoroda į TIKRĄ, veikiančią kliento paskyros funkciją (žr. AccountClient.tsx), ne pažadą ateičiai.
 const tips = [
   "Rezervuok bent 3-5 dienas iš anksto. Dažniausiai paklausiausi automobiliai išnuomojami pirmieji, ypač savaitgaliais ir švenčių metu.",
   "Prieš pasirašydamas sutartį patikrink kuro lygį ir esamus paviršiaus pažeidimus. Nufotografuok automobilį iš visų pusių.",
   "Pasirink paėmimo vietą arčiau savo maršruto pradžios, taip sutaupysi laiko ir nervų atvykimo dieną.",
   "Ilgesnei nei savaitės nuomai dažniausiai apsimoka dyzelinis arba hibridinis variantas dėl mažesnių kuro sąnaudų.",
-  "Pasidomėk lojalumo programa: kiekviena užbaigta nuoma artina prie nuolaidos kitai kelionei.",
   "Grąžinimo metu padaryk keletą nuotraukų, tai apsaugo abi puses kilus neaiškumams dėl automobilio būklės.",
   "Patikrink, ar kaina apima antrą vairuotoją, jei kelionėje vairuos ne vienas žmogus.",
   "Planuodamas kelionę į kitą miestą, iš anksto pasidomėk, kuriuose padaliniuose galima grąžinti automobilį.",

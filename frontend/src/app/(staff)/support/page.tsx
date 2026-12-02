@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiSend, FiLock, FiCheckCircle, FiInbox, FiRepeat, FiTag } from "react-icons/fi";
+import { FiSend, FiLock, FiCheckCircle, FiInbox, FiRepeat } from "react-icons/fi";
 import {
   useStaffConversationList,
   useStaffConversation,
   QueueFilter,
 } from "@/hooks/useStaffSupport";
-import { useGetCurrentUserQuery, useGetAllEmployeesQuery, useIssueSupportDiscountCodeMutation } from "@/store/autorentApi";
-import { formatApiError } from "@/utils/formatApiError";
+import { useGetCurrentUserQuery, useGetAllEmployeesQuery } from "@/store/autorentApi";
 
 // Tas pats SUPPORT_ROLES/MANAGER_ROLES rinkinys kaip backend staff_support.py -
 // tik UI lygmeniu (realus apribojimas visada tikrinamas serveryje per require_support_manager).
@@ -77,11 +76,6 @@ export default function SupportPage() {
   const [reassignTarget, setReassignTarget] = useState<string>("");
   const [busy, setBusy] = useState(false);
 
-  const [issueDiscountCode] = useIssueSupportDiscountCodeMutation();
-  const [showDiscountForm, setShowDiscountForm] = useState(false);
-  const [discountValue, setDiscountValue] = useState("");
-  const [discountReason, setDiscountReason] = useState("");
-  const [discountError, setDiscountError] = useState<string | null>(null);
 
   // Priklauso IR nuo pokalbio_id, ne tik žinučių skaičiaus - be pokalbio_id, persijungus iš vieno pokalbio į KITĄ su TOKIU PAT žinučių skaičiumi, šis effect'as nepersileistų (skaičius liktų "tas pats"), tad naujo pokalbio paskutinė žinutė niekada nebūtų pažymėta kaip matyta.
   useEffect(() => {
@@ -100,10 +94,6 @@ export default function SupportPage() {
     setShowResolve(false);
     setShowReassign(false);
     setReassignTarget("");
-    setShowDiscountForm(false);
-    setDiscountValue("");
-    setDiscountReason("");
-    setDiscountError(null);
   };
 
   // "claim" (žr. useStaffSupport.ts) PATI atnaujina "actionError", bet NE sąrašą kairėje - refreshList() čia BŪTINAS, kitaip "Nepriskirta" žyma sąraše liktų sena iki kito 20s polling ciklo.
@@ -129,30 +119,6 @@ export default function SupportPage() {
       refreshList();
     } catch {
       // klaida rodoma per actionError
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Sugeneruoja nuolaidos kodą TAM pokalbio klientui ir IŠ KARTO įrašo jį į atsakymo laukelį (ne išsiunčia automatiškai) - darbuotojas pats peržiūri/papildo žinutę prieš paspaudžiant "Siųsti", tad klientas kodą sužino IR per pokalbį, IR vėliau savo paskyroje.
-  const handleIssueDiscount = async () => {
-    if (!conversation) return;
-    const verte = Number(discountValue);
-    if (!verte || verte <= 0 || !discountReason.trim()) return;
-    setBusy(true);
-    setDiscountError(null);
-    try {
-      const result = await issueDiscountCode({
-        pokalbioId: conversation.pokalbio_id,
-        generateDiscountCodeRequest: { verte_eur: verte, priezastis: discountReason.trim() },
-      }).unwrap();
-      setMode("reply");
-      setText((t) => `${t ? t + "\n" : ""}Suteikėme Jums ${result.verte_eur} € nuolaidos kodą: ${result.kodas}. Jį galėsite panaudoti kito užsakymo metu.`);
-      setShowDiscountForm(false);
-      setDiscountValue("");
-      setDiscountReason("");
-    } catch (e) {
-      setDiscountError(formatApiError(e, "Nepavyko sugeneruoti kodo"));
     } finally {
       setBusy(false);
     }
@@ -316,42 +282,8 @@ export default function SupportPage() {
                       <FiRepeat /> Perduoti
                     </button>
                   )}
-                  <button
-                    onClick={() => setShowDiscountForm((v) => !v)}
-                    title="Išduoti nuolaidos kodą klientui"
-                    className="flex items-center gap-1.5 rounded-lg border border-[#1C2B3A] bg-[#1A2238] hover:bg-[#1E2A47] text-[#F7F7F7] text-xs font-semibold px-3 py-1.5 transition"
-                  >
-                    <FiTag /> Nuolaidos kodas
-                  </button>
                 </div>
               </div>
-              {showDiscountForm && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-[#1C2B3A] bg-[#0E0B1F] p-2">
-                  <input
-                    type="number"
-                    min="1"
-                    step="0.5"
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(e.target.value)}
-                    placeholder="€ vertė"
-                    className="w-24 rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-2 py-1.5 text-xs text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
-                  />
-                  <input
-                    value={discountReason}
-                    onChange={(e) => setDiscountReason(e.target.value)}
-                    placeholder="Priežastis (klientas jos nemato)"
-                    className="min-w-[200px] flex-1 rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-2 py-1.5 text-xs text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
-                  />
-                  <button
-                    onClick={handleIssueDiscount}
-                    disabled={busy || !discountValue || !discountReason.trim()}
-                    className="rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
-                  >
-                    Generuoti
-                  </button>
-                  {discountError && <p className="w-full text-xs text-red-400">{discountError}</p>}
-                </div>
-              )}
               {conversation.sprendimo_santrauka && (
                 <p className="mt-2 rounded-lg border border-emerald-700/30 bg-emerald-900/20 p-2 text-xs text-emerald-300">
                   Sprendimas: {conversation.sprendimo_santrauka}

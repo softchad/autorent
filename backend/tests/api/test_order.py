@@ -1,7 +1,6 @@
 import pytest
 from uuid import uuid4
-from app.models import Location
-from app.models.discount_code import DiscountCode
+from app.models import Location, Order
 
 
 # Location(1) BŪTINA, kad automobilis (dabartine_vieta_id NOT NULL) galėtų egzistuoti - API neturi vietos KŪRIMO endpoint'o, tad vieta įterpiama TIESIAI per db_session.
@@ -98,6 +97,24 @@ def test_create_order(client, auth_headers, prepared_order):
     assert order["uzsakymo_busena"] == data["uzsakymo_busena"]
     assert "links" in order
     client.delete(f"/api/v1/orders/{order['uzsakymo_id']}", headers=auth_headers)
+
+
+# Pašalinto lauko atmetimas apsaugo nuo užsakymo sukūrimo visa kaina iš senos portalo versijos.
+def test_create_order_rejects_removed_field(client, auth_headers, prepared_order):
+    data = {
+        "kliento_id": prepared_order["client_id"],
+        "automobilio_id": prepared_order["car_id"],
+        "darbuotojo_id": prepared_order["emp_id"],
+        "nuomos_data": "2024-07-01", "grazinimo_data": "2024-07-03",
+        "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
+        "bendra_kaina": 350, "uzsakymo_busena": "patvirtinta",
+        "turi_papildomas_paslaugas": False,
+        "nuolaidos_kodas": "AUTORENT123456",
+    }
+    resp = client.post("/api/v1/orders/", json=data, headers=auth_headers)
+    assert resp.status_code == 422, resp.json()
+    assert resp.json()["detail"][0]["type"] == "extra_forbidden"
+    assert resp.json()["detail"][0]["loc"] == ["body", "nuolaidos_kodas"]
 
 
 # Trūkstamas PRIVALOMAS laukas (automobilio_id) - Pydantic šį atmeta PRIEŠ pasiekiant endpoint'o kodą, tad VISADA 422, ne kitas klaidos kodas.
@@ -247,47 +264,6 @@ def test_delete_order_not_found(client, auth_headers):
     resp = client.delete("/api/v1/orders/999999", headers=auth_headers)
     assert resp.status_code == 404
     assert resp.json()["detail"] == "Užsakymas nerastas"
-
-
-# Galiojantis, TAM klientui priklausantis nuolaidos kodas turi TIKSLIAI sumažinti bendra_kaina ir pažymėti kodą panaudotu - ne tik priimti jį be poveikio.
-def test_create_order_with_valid_discount_code_reduces_price(client, auth_headers, prepared_order, db_session):
-    code = DiscountCode(
-        kodas=f"AUTORENT{uuid4().hex[:6].upper()}", kliento_id=prepared_order["client_id"],
-        verte_eur=15.0, kilme="aptarnavimas",
-    )
-    db_session.add(code)
-    db_session.commit()
-
-    data = {
-        "kliento_id": prepared_order["client_id"], "automobilio_id": prepared_order["car_id"],
-        "darbuotojo_id": prepared_order["emp_id"],
-        "nuomos_data": "2024-09-01", "grazinimo_data": "2024-09-03",
-        "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
-        "bendra_kaina": 100, "uzsakymo_busena": "patvirtinta", "turi_papildomas_paslaugas": False,
-        "nuolaidos_kodas": code.kodas,
-    }
-    resp = client.post("/api/v1/orders/", json=data, headers=auth_headers)
-    assert resp.status_code == 200, resp.text
-    order = resp.json()
-    assert order["bendra_kaina"] == 85.0
-
-    db_session.refresh(code)
-    assert code.panaudojimo_data is not None
-    client.delete(f"/api/v1/orders/{order['uzsakymo_id']}", headers=auth_headers)
-
-
-# Neegzistuojantis/svetimas/jau panaudotas kodas turi grąžinti aiškų 400 PRIEŠ įrašant užsakymą - ne tyliai ignoruoti nuolaidą, kad darbuotojas nepagalvotų, jog ji pritaikyta, kai realiai ne.
-def test_create_order_with_invalid_discount_code_rejected(client, auth_headers, prepared_order):
-    data = {
-        "kliento_id": prepared_order["client_id"], "automobilio_id": prepared_order["car_id"],
-        "darbuotojo_id": prepared_order["emp_id"],
-        "nuomos_data": "2024-09-10", "grazinimo_data": "2024-09-12",
-        "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
-        "bendra_kaina": 100, "uzsakymo_busena": "patvirtinta", "turi_papildomas_paslaugas": False,
-        "nuolaidos_kodas": "AUTORENT999999",
-    }
-    resp = client.post("/api/v1/orders/", json=data, headers=auth_headers)
-    assert resp.status_code == 400
 
 
 # "Rezervavimas" lentelėje JAU yra aktyvi (patvirtinta) rezervacija tam pačiam automobiliui/datoms - naujas UŽSAKYMAS tomis pačiomis dienomis turi būti atmestas, net jei Uzsakymai lentelėje pačioje nieko nėra (žr. availability_service.car_has_conflict - tikrina ABI lenteles, ne tik Uzsakymai).
@@ -657,7 +633,7 @@ def test_update_order_adjusts_price_on_date_extension(client, auth_headers, prep
     assert other_resp.status_code == 200, other_resp.json()
     other_id = other_resp.json()["uzsakymo_id"]
 
-    # Pratęsiame nuo 2 dienų (03-01..03-03) iki 5 dienų (03-01..03-06) - kaina skaičiuojama PROPORCINGAI pagal ESAMĄ (ne automobilio dabartinę) parų normą: 100.0 / 2 * 5 = 250.0. Tai (ne "+ dienos * dabartinė automobilio kaina") - kad bet koks sukūrimo metu pritaikytas nuolaidos kodas liktų proporcingai įskaičiuotas, net jei automobilio kaina_parai per tą laiką pasikeistų.
+    # Pratęsus nuomą nuo dviejų iki penkių dienų, taikomas užsakyme išsaugotas 50 EUR paros įkainis.
     resp = client.put(
         f"/api/v1/orders/{other_id}",
         json={"grazinimo_data": "2024-03-06"},
@@ -781,13 +757,6 @@ def test_create_order_rejects_mismatched_reservation_link(client, auth_headers, 
 
 # Pratęsus nuomą iš dviejų dienų po 50 EUR iki trijų, iš 150 EUR bazinės kainos turi būti atimta ta pati fiksuota 20 EUR nuolaida: galutinė suma 130 EUR.
 def test_update_order_extension_reapplies_fixed_discount_once_not_proportionally(client, auth_headers, prepared_order, db_session):
-    code = DiscountCode(
-        kodas=f"EXT{uuid4().hex[:6].upper()}", verte_eur=20.0, kilme="aptarnavimas",
-        kliento_id=prepared_order["client_id"], panaudojimo_data=None,
-    )
-    db_session.add(code)
-    db_session.commit()
-
     order_resp = client.post(
         "/api/v1/orders/",
         json={
@@ -796,13 +765,23 @@ def test_update_order_extension_reapplies_fixed_discount_once_not_proportionally
             "nuomos_data": "2025-10-01", "grazinimo_data": "2025-10-03",
             "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
             "bendra_kaina": 100.0, "uzsakymo_busena": "patvirtinta", "turi_papildomas_paslaugas": False,
-            "nuolaidos_kodas": code.kodas,
         },
         headers=auth_headers,
     )
     assert order_resp.status_code == 200, order_resp.json()
-    assert float(order_resp.json()["bendra_kaina"]) == 80.0
     order_id = order_resp.json()["uzsakymo_id"]
+    order = db_session.get(Order, order_id)
+    order.taikyta_nuolaida_eur = 20
+    order.bendra_kaina = 80
+    db_session.commit()
+
+    unchanged = client.put(
+        f"/api/v1/orders/{order_id}",
+        json={"turi_papildomas_paslaugas": True},
+        headers=auth_headers,
+    )
+    assert unchanged.status_code == 200, unchanged.json()
+    assert unchanged.json()["bendra_kaina"] == 80
 
     extend_resp = client.put(
         f"/api/v1/orders/{order_id}",
@@ -811,6 +790,8 @@ def test_update_order_extension_reapplies_fixed_discount_once_not_proportionally
     )
     assert extend_resp.status_code == 200, extend_resp.json()
     assert float(extend_resp.json()["bendra_kaina"]) == pytest.approx(130.0)
+    db_session.refresh(order)
+    assert order.taikyta_nuolaida_eur == 20
 
     client.delete(f"/api/v1/orders/{order_id}", headers=auth_headers)
 
@@ -869,34 +850,6 @@ def test_completing_order_moves_car_to_return_location(client, auth_headers, pre
     assert car.dabartine_vieta_id == 2
 
 
-# Atšaukto užsakymo sukūrimas neturi sunaudoti nuolaidos kodo, nes toks užsakymas nesuteikia klientui aktyvios nuomos.
-def test_create_order_cancelled_does_not_consume_discount_code(client, auth_headers, prepared_order, db_session):
-    code = DiscountCode(
-        kodas=f"CANC{uuid4().hex[:6].upper()}", verte_eur=20.0, kilme="aptarnavimas",
-        kliento_id=prepared_order["client_id"], panaudojimo_data=None,
-    )
-    db_session.add(code)
-    db_session.commit()
-
-    resp = client.post(
-        "/api/v1/orders/",
-        json={
-            "kliento_id": prepared_order["client_id"], "automobilio_id": prepared_order["car_id"],
-            "darbuotojo_id": prepared_order["emp_id"],
-            "nuomos_data": "2025-09-20", "grazinimo_data": "2025-09-22",
-            "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
-            "bendra_kaina": 80.0, "uzsakymo_busena": "atšaukta", "turi_papildomas_paslaugas": False,
-            "nuolaidos_kodas": code.kodas,
-        },
-        headers=auth_headers,
-    )
-    assert resp.status_code == 200, resp.json()
-    assert float(resp.json()["bendra_kaina"]) == 80.0
-
-    db_session.refresh(code)
-    assert code.panaudojimo_data is None
-
-
 # Šio modulio bendra transakcija netinka kliento anonimizavimo klaidos keliui, nes endpointo rollback panaikintų ir kitų testų paruoštus įrašus; tokiam bandymui reikalinga atskira sesija.
 
 
@@ -937,8 +890,6 @@ def test_reservation_conversion_preserves_quote_and_rejects_unsafe_states(client
 
 
 def test_zero_total_discounted_order_cannot_be_repriced_from_lost_gross(client, auth_headers, prepared_order, db_session):
-    from app.models.order import Order
-
     order = db_session.get(Order, prepared_order["order_id"])
     order.bendra_kaina = 0
     order.bazine_kaina_parai = None
@@ -954,8 +905,6 @@ def test_zero_total_discounted_order_cannot_be_repriced_from_lost_gross(client, 
 
 # Išsaugotas bazinis tarifas leidžia pratęsti visiškai nuolaida padengtą nuomą nepaverčiant fiksuotos nuolaidos procentine.
 def test_zero_total_with_saved_rate_can_be_extended(client, auth_headers, prepared_order, db_session):
-    from app.models.order import Order
-
     order = db_session.get(Order, prepared_order["order_id"])
     order.bendra_kaina = 0
     order.bazine_kaina_parai = 5

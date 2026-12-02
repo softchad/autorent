@@ -159,7 +159,7 @@ CREATE TABLE `Pokalbio_Pastabos` (
   `sukurimo_data` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Lojalumo_Atlygiai — kliento uždirbti atlygiai už kas 5 užbaigtas nuomas; etapo_numeris = kiek penketukų nuomų jau uždirbta (1, 2, 3...), unikalu kiekvienam klientui - taip vienas etapas negali sukurti dviejų atlygių net jei būsena perskaičiuojama pakartotinai (žr. backend customer_loyalty.py).
+-- Istoriniai lojalumo atlygiai.
 CREATE TABLE `Lojalumo_Atlygiai` (
   `atlygio_id`      INTEGER      PRIMARY KEY AUTO_INCREMENT,
   `kliento_id`      INTEGER      NOT NULL,
@@ -170,7 +170,7 @@ CREATE TABLE `Lojalumo_Atlygiai` (
   UNIQUE (`kliento_id`, `etapo_numeris`)
 );
 
--- Nuolaidos_Kodai — "AUTORENT" + 6 skaitmenys formato kodai, išduoti klientui arba automatiškai per lojalumo programą (kilme='lojalumas'), arba darbuotojo ranka sprendžiant aptarnavimo problemą (kilme='aptarnavimas'); žr. backend discount_code_service.py.
+-- Istoriniai klientams išduoti nuolaidos kodai.
 CREATE TABLE `Nuolaidos_Kodai` (
   `kodo_id`           INTEGER       PRIMARY KEY AUTO_INCREMENT,
   `kodas`             VARCHAR(20)   NOT NULL UNIQUE,

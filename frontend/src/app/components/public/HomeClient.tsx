@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  FiAward,
   FiTruck,
   FiMapPin,
   FiTag,
   FiClock,
   FiDollarSign,
   FiZap,
-  FiThumbsUp,
   FiCalendar,
 } from "react-icons/fi";
 import PublicHeader from "@/app/components/public/PublicHeader";
@@ -122,11 +120,6 @@ const whyUs = [
     title: "Greita rezervacija",
     desc: "Nuo paieškos iki patvirtinimo prabėga vos kelios minutės, be popierizmo ir eilių.",
   },
-  {
-    icon: FiThumbsUp,
-    title: "Lojalumo programa",
-    desc: "Kiekviena užbaigta nuoma artina prie atlygio - progresą sekti gali savo paskyroje.",
-  },
 ];
 
 // Rankomis suvesta AutoRent parko kainų nuotrauka, suderinta su realiomis DB kainomis 2026-09 - NE live užklausa, tad keičiantis parkui reikės atnaujinti rankomis.
@@ -183,7 +176,7 @@ const faqs = [
   },
   {
     q: "Ar reikalinga išankstinė registracija?",
-    a: "Naršyti automobilius, filtruoti pagal tipą ir pamatyti orientacines kainas gali visiškai be registracijos. Rezervacijos patvirtinimui internetu, nuomų istorijai ir lojalumo progresui reikės nemokamos kliento paskyros.",
+    a: "Naršyti automobilius, filtruoti pagal tipą ir pamatyti orientacines kainas gali visiškai be registracijos. Rezervacijos patvirtinimui internetu ir nuomų istorijai reikės nemokamos kliento paskyros.",
   },
   {
     q: "Kokie dokumentai reikalingi atsiimant automobilį?",
@@ -292,7 +285,7 @@ export default function HomeClient() {
           </div>
           <p className="mt-6 text-center text-sm text-[#8899AA] max-w-2xl mx-auto">
             AutoRent leidžia palyginti kainas, kėbulo tipus ir kuro rūšis internetu, be registracijos ir be paslėptų
-            mokesčių. Rezervacijos patvirtinimas internetu, nuomų istorija ir lojalumo progreso sekimas pasiekiami
+            mokesčių. Rezervacijos patvirtinimas internetu ir nuomų istorija pasiekiami
             susikūrus nemokamą paskyrą.
           </p>
         </section>
@@ -384,7 +377,7 @@ export default function HomeClient() {
               <div className="order-1 lg:order-2">
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] mb-3">Kodėl rinktis AutoRent</h2>
                 <p className="text-[#8899AA] mb-8 max-w-lg">
-                  Šeši dalykai, kurie skiria patogią automobilio nuomą nuo įprastos.
+                  Patogios automobilio nuomos privalumai.
                 </p>
                 <ul className="space-y-5">
                   {whyUs.map((w) => (
@@ -492,26 +485,6 @@ export default function HomeClient() {
                 valueLabel="Automobilių skaičius"
               />
             </div>
-          </div>
-        </section>
-
-        {/* Lojalumo programos anonsas */}
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row items-center gap-8">
-            <FiAward className="text-5xl text-[#4BAFD4] shrink-0" />
-            <div className="flex-1">
-              <h3 className="text-xl font-bold text-[#F7F7F7] mb-2">Lojalumo programa</h3>
-              <p className="text-sm text-[#8899AA] leading-relaxed max-w-2xl">
-                Kiekviena užbaigta nuoma priartina prie atlygio. Sek savo kelią profilyje ir pasinaudok atlygiu
-                kitai nuomai. Kuo daugiau keliauji su AutoRent, tuo daugiau sutaupai.
-              </p>
-            </div>
-            <Link
-              href="/paskyra"
-              className="shrink-0 bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition whitespace-nowrap"
-            >
-              Prisijungti / Registruotis
-            </Link>
           </div>
         </section>
 

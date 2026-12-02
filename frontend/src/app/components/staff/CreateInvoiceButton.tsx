@@ -47,7 +47,7 @@ export default function CreateInvoiceButton({
     setOpen(true);
   };
 
-  // Pasirinkus užsakymą, suma IŠ KARTO užpildoma jo bendra_kaina - staff gali ją PATS pakoreguoti žemiau (pvz. nuolaida), tai tik patogus pradinis pasiūlymas, ne fiksuota reikšmė.
+  // Pasirinkus užsakymą, suma IŠ KARTO užpildoma jo bendra_kaina - staff gali ją PATS pakoreguoti žemiau, tai tik patogus pradinis pasiūlymas, ne fiksuota reikšmė.
   const handleSelectOrder = (id: number) => {
     setOrderId(id);
     const order = availableOrders.find((o) => o.uzsakymo_id === id);

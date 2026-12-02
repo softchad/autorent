@@ -61,7 +61,7 @@ def get_current_user(
     return user
 
 
-# Patvirtina, kad užklausą atlieka PRISIJUNGĘS KLIENTAS (ne darbuotojas) - naudojamas customer.py/customer_auth.py/customer_support.py/customer_loyalty.py endpointuose. Tas pats id+versijos principas kaip get_current_user aukščiau.
+# Patvirtina, kad užklausą atlieka PRISIJUNGĘS KLIENTAS (ne darbuotojas) - naudojamas customer.py/customer_auth.py/customer_support.py endpointuose. Tas pats id+versijos principas kaip get_current_user aukščiau.
 def get_current_customer(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),

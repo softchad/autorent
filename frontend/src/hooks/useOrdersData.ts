@@ -214,13 +214,6 @@ export function useOrdersData() {
     f.name && FROZEN_AFTER_CREATE.has(f.name as string) ? { ...f, readonly: true } : f
   );
 
-  // "nuolaidos_kodas" egzistuoja TIK OrderCreate schemoje (žr. backend schemas/order.py) - NIEKADA OrderOut, tad šis laukas tyčia NEgali patekti į orderFields/orderEditFields aukščiau (kitaip jis "pasirodytų" ir redaguojant ESAMĄ užsakymą, kur backend'as jį tyliai ignoruotų - klaidinga UI, žr. onCreate/saveOrder žemiau).
-  type OrderCreateFields = OrderOut & { nuolaidos_kodas?: string };
-  const createOrderFields: FieldConfig<OrderCreateFields>[] = [
-    ...(orderFields as FieldConfig<OrderCreateFields>[]),
-    { name: "nuolaidos_kodas", label: "Nuolaidos kodas (nebūtina)", type: "text" },
-  ];
-
   return {
     filtered,
     isLoading:
@@ -238,7 +231,6 @@ export function useOrdersData() {
     handleDelete,
     orderFields,
     orderEditFields,
-    createOrderFields,
     refetchOrders,
     cars,
     initialEmployeeId,

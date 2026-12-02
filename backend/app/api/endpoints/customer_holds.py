@@ -68,13 +68,13 @@ def confirm_hold(
     payload: HoldConfirmRequest,
     request: Request,
     response: Response,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str = Header(default="", alias="Idempotency-Key"),
     db: Session = Depends(get_db),
     current_customer: Client = Depends(get_current_customer),
 ):
     try:
         reservation, car, replayed = reservation_service.confirm_hold(
-            db, current_customer, laikymo_id, idempotency_key or "",
+            db, current_customer, laikymo_id, idempotency_key,
             payload.paslaugos, payload.paemimo_valanda, payload.salygu_versija, payload.sutinku_su_salygomis, payload.tiketina_kaina,
         )
     except reservation_service.ReservationError as error:

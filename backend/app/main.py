@@ -19,7 +19,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logging.getLogger("httpx").setLevel(logging.WARNING)
 from app.api.endpoints import (
     auth, employee, car, reservation, order, geocode, client, invoice, public,
-    customer_auth, customer, customer_loyalty, customer_support, staff_support, discount_code,
+    customer_auth, customer, customer_support, staff_support,
     customer_holds,
 )
 
@@ -86,8 +86,6 @@ app.include_router(geocode.public_router, prefix="/api/v1", tags=["Public"])
 app.include_router(public.router,        prefix="/api/v1", tags=["Public"])
 app.include_router(customer_auth.router, prefix="/api/v1", tags=["Customer Auth"])
 app.include_router(customer.router,      prefix="/api/v1", tags=["Customer"])
-app.include_router(customer_loyalty.router, prefix="/api/v1", tags=["Customer Loyalty"])
-app.include_router(discount_code.router, prefix="/api/v1", tags=["Customer Loyalty"])
 app.include_router(customer_support.router, prefix="/api/v1", tags=["Customer Support"])
 app.include_router(customer_holds.router, prefix="/api/v1")
 
