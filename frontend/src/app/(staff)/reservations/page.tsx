@@ -125,11 +125,11 @@ export default function ReservationsPage() {
     },
   ];
 
-  // 409 reiškia konkretų, žinomą konfliktą (automobilis užimtas) - IR čia, IR onCreate žemiau gali jį gauti, tad žinutė parenkama ta pati, nekartojant patikros kodo du kartus.
+  // Užimtumo žinutė rodoma tik kai 409 atsakyme nėra serverio paaiškinimo.
   const conflictAwareErrorMessage = (err: unknown, fallback: string): string => {
     const e = err as { status?: number; response?: { status?: number } };
     const status = e.status ?? e.response?.status;
-    return status === 409 ? "Automobilis šiuo laikotarpiu jau rezervuotas." : formatApiError(err, fallback);
+    return formatApiError(err, status === 409 ? "Automobilis šiuo laikotarpiu jau rezervuotas." : fallback);
   };
 
   // META (ne alert) - EntityModal.commit() (žr. EntityModal.tsx) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.

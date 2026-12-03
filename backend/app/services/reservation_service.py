@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -100,18 +102,33 @@ def create_customer_reservation(
 
 # Rezervacijos kaina iš užfiksuotų tarifų – ta pati formulė kaip kainos pasiūlyme.
 def reservation_quote(db: Session, reservation: Reservation, car: Car) -> pricing_service.Quote:
+    return reservation_quotes(db, [(reservation, car)])[reservation.rezervacijos_id]
+
+
+# Sąrašui visų rezervacijų paslaugų tarifai nuskaitomi viena užklausa.
+def reservation_quotes(db: Session, reservations: Sequence[tuple[Reservation, Car]]) -> dict[int, pricing_service.Quote]:
+    if not reservations:
+        return {}
+
+    ids = [reservation.rezervacijos_id for reservation, _ in reservations]
+    extras = defaultdict(list)
     rows = (
         db.query(Extra, ReservationExtra)
         .join(ReservationExtra, ReservationExtra.paslaugos_id == Extra.paslaugos_id)
-        .filter(ReservationExtra.rezervacijos_id == reservation.rezervacijos_id)
+        .filter(ReservationExtra.rezervacijos_id.in_(ids))
         .order_by(Extra.paslaugos_id)
-        .all()
     )
-    extras = [pricing_service.ExtraPrice(extra.kodas, extra.pavadinimas, link.kaina_parai) for extra, link in rows]
-    days = (reservation.rezervacijos_pabaiga - reservation.rezervacijos_pradzia).days
-    # Senos rezervacijos neturi užfiksuoto tarifo – joms imama dabartinė automobilio kaina (esamas elgesys).
-    rate = reservation.kaina_parai if reservation.kaina_parai is not None else car.kaina_parai
-    return pricing_service.calculate(rate, days, extras)
+    for extra, link in rows:
+        extras[link.rezervacijos_id].append(pricing_service.ExtraPrice(extra.kodas, extra.pavadinimas, link.kaina_parai))
+
+    quotes = {}
+    for reservation, car in reservations:
+        reservation_id = reservation.rezervacijos_id
+        days = (reservation.rezervacijos_pabaiga - reservation.rezervacijos_pradzia).days
+        # Senoms rezervacijoms be užfiksuoto tarifo taikoma dabartinė automobilio kaina.
+        rate = reservation.kaina_parai if reservation.kaina_parai is not None else car.kaina_parai
+        quotes[reservation_id] = pricing_service.calculate(rate, days, extras[reservation_id])
+    return quotes
 
 
 def request_hash(laikymo_id: int, extra_codes: list[str], pickup_hour: int, terms_version: str, expected_total: float | None = None) -> str:

@@ -1,7 +1,9 @@
 # Rezervacijų "formos" - ReservationCreate/ReservationUpdate apibrėžia, kokius laukus PRIIMAME, ReservationOut/ReservationSummary - kokius GRĄŽINAME.
 from pydantic import BaseModel, field_validator, model_validator
-from datetime import date
+from datetime import date, datetime
 from typing import List, Dict, Optional
+
+from app.schemas.customer_reservation import ReservationExtraOut
 
 # Turi atitikti database/schema.sql ENUM reikšmes TIKSLIAI.
 VALID_BUSENA = {"patvirtinta", "atšaukta", "laukia"}
@@ -54,19 +56,23 @@ class ReservationUpdate(BaseModel):
 
 class ReservationOut(ReservationBase):
     rezervacijos_id: int
+    paemimo_valanda: int | None
+    paslaugos: list[ReservationExtraOut]
+    kaina_parai: float
+    dienu_skaicius: int
+    viso_kaina: float
+    salygu_versija: str | None
+    salygos_priimtos: datetime | None
+    etapas: str
+    atsaukimo_tipas: str | None
+    atsaukta: datetime | None
+    atsaukimo_mokestis: float | None
     links: List[Dict]
 
 
-# Skirtingai nuo ReservationOut - šitas papildo AUTOMOBILIO ir KLIENTO vardus (JOIN repozitorijoje, žr. get_latest_reservations_with_details) - naudojamas darbuotojų dashboard'o "naujausios rezervacijos" sąrašui.
-class ReservationSummary(BaseModel):
-    rezervacijos_id: int
-    kliento_id: int
-    automobilio_id: int
-    rezervacijos_pradzia: date
-    rezervacijos_pabaiga: date
-    busena: str
+# Skydelyje prie rezervacijos rodomi automobilio ir kliento vardai.
+class ReservationSummary(ReservationOut):
     marke: str
     modelis: str
     vardas: str
     pavarde: str
-    links: List[Dict]

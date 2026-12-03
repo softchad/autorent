@@ -13,7 +13,7 @@ from utils.hateoas import generate_links  # naudojama create/update žemiau (pri
 from app.api.deps import get_current_user
 from app.api.permissions import require_perm, Perm
 
-from app.services import clock
+from app.services import booking_rules, clock, pricing_service, reservation_lifecycle, reservation_service
 
 router = APIRouter(
     prefix="/reservations",
@@ -30,59 +30,76 @@ def _reservation_links(res) -> list[dict]:
     ]
 
 
-# Grąžina N NAUJAUSIŲ rezervacijų su automobilio/kliento info (JOIN repozitorijoje) - naudojama dashboard'o "pastarosios rezervacijos" sąrašui, ne pilnam katalogui.
+# Visoms darbuotojų peržiūroms taikoma ta pati kainodara ir etapo taisyklės.
+def _reservation_out(
+    reservation: Reservation, quote: pricing_service.Quote, links: list[dict],
+) -> dict:
+    stage = reservation_lifecycle.stage_of(
+        reservation.busena, reservation.rezervacijos_pradzia, reservation.rezervacijos_pabaiga,
+        reservation.atsaukimo_tipas, booking_rules.today_vilnius(),
+    )
+    return {
+        **reservation.__dict__,
+        "kaina_parai": quote.kaina_parai,
+        "dienu_skaicius": quote.paru_skaicius,
+        "viso_kaina": quote.viso,
+        "paslaugos": quote.paslaugos,
+        "etapas": stage,
+        "links": links,
+    }
+
+
+# Skydelio suvestinėje kartu rodomi automobilio ir kliento duomenys.
 @router.get("/latest", response_model=list[schemas.ReservationSummary],
             operation_id="getLatestReservations", dependencies=[Depends(require_perm(Perm.VIEW))])
 def get_latest_reservations(db: Session = Depends(get_db), limit: int = 5):
-    # Grąžina N naujausių rezervacijų KARTU su automobilio ir kliento info (JOIN) - naudojama rodyti, su kokiu automobiliu/klientu susijusi kiekviena, be atskiros užklausos kiekvienai eilutei.
-    results = (
-        db.query(
-            Reservation.rezervacijos_id,
-            Reservation.kliento_id,
-            Reservation.automobilio_id,
-            Reservation.rezervacijos_pradzia,
-            Reservation.rezervacijos_pabaiga,
-            Reservation.busena,
-            Car.marke,
-            Car.modelis,
-            Client.vardas,
-            Client.pavarde,
-        )
+    rows = (
+        db.query(Reservation, Car, Client.vardas, Client.pavarde)
         .join(Car, Reservation.automobilio_id == Car.automobilio_id)
         .join(Client, Reservation.kliento_id == Client.kliento_id)
-        # Atšauktos NEĖINA į "limit" - kitaip, jei kelios iš NAUJAUSIŲ būtų atšauktos, dashboard'as gautų MAŽIAU nei "limit" įrašų, nors senesnių galiojančių rezervacijų yra daugiau.
+        # Atšauktos rezervacijos neturi užimti vietos tarp ribojamo suvestinės įrašų skaičiaus.
         .filter(Reservation.busena != "atšaukta")
         .order_by(desc(Reservation.rezervacijos_pradzia))
         .limit(limit)
         .all()
     )
-    # Laukai surenkami RANKA, ne "**r.__dict__" (kaip get_all_reservations žemiau) - "results" yra atskirų stulpelių rinkiniai iš JOIN užklausos aukščiau, ne pilni Reservation objektai, tad "__dict__" tiesiog neturėtų tų pačių laukų.
+    quotes = reservation_service.reservation_quotes(db, [(res, car) for res, car, _, _ in rows])
     return [
         {
-            "rezervacijos_id": r.rezervacijos_id,
-            "rezervacijos_pradzia": r.rezervacijos_pradzia,
-            "rezervacijos_pabaiga": r.rezervacijos_pabaiga,
-            "automobilio_id": r.automobilio_id,
-            "kliento_id": r.kliento_id,
-            "busena": r.busena,
-            "marke": r.marke,
-            "modelis": r.modelis,
-            "vardas": r.vardas,
-            "pavarde": r.pavarde,
-            "links": _reservation_links(r),
+            **_reservation_out(res, quotes[res.rezervacijos_id], _reservation_links(res)),
+            "marke": car.marke,
+            "modelis": car.modelis,
+            "vardas": vardas,
+            "pavarde": pavarde,
         }
-        for r in results
+        for res, car, vardas, pavarde in rows
     ]
 
-# Grąžina VISŲ rezervacijų sąrašą - reikalauja bent VIEW teisės.
+
+# Visas rezervacijų sąrašas skirtas darbuotojų peržiūrai.
 @router.get("/", response_model=list[schemas.ReservationOut], operation_id="getAllReservations",
             dependencies=[Depends(require_perm(Perm.VIEW))])
 def get_all_reservations(db: Session = Depends(get_db)):
-    reservations = db.query(Reservation).all()
-    return [
-        {**res.__dict__, "links": _reservation_links(res)}
-        for res in reservations
-    ]
+    rows = db.query(Reservation, Car).join(Car, Reservation.automobilio_id == Car.automobilio_id).all()
+    quotes = reservation_service.reservation_quotes(db, [(res, car) for res, car in rows])
+    return [_reservation_out(res, quotes[res.rezervacijos_id], _reservation_links(res)) for res, _ in rows]
+
+
+# Detalių peržiūroje pateikiami tie patys rezervacijos duomenys kaip sąraše.
+@router.get("/{rezervacijos_id}", response_model=schemas.ReservationOut, operation_id="getReservation",
+            dependencies=[Depends(require_perm(Perm.VIEW))])
+def get_reservation(rezervacijos_id: int, db: Session = Depends(get_db)):
+    row = (
+        db.query(Reservation, Car)
+        .join(Car, Reservation.automobilio_id == Car.automobilio_id)
+        .filter(Reservation.rezervacijos_id == rezervacijos_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Rezervacija nerasta")
+    res, car = row
+    return _reservation_out(res, reservation_service.reservation_quote(db, res, car), _reservation_links(res))
+
 
 # Naujos rezervacijos kūrimas - persidengimo patikra PRALEIDŽIAMA, jei kuriama JAU "atšaukta" būsena (atšaukta rezervacija nieko neblokuoja, tad su ja konfliktas neįmanomas iš principo).
 @router.post("/", response_model=schemas.ReservationOut, operation_id="createReservation",
@@ -113,10 +130,10 @@ def create_reservation(reservation: schemas.ReservationCreate, db: Session = Dep
     db.add(created)
     db.commit()
     db.refresh(created)
-    return {
-        **created.__dict__,
-        "links": generate_links("reservations", created.rezervacijos_id, ["delete"])
-    }
+    return _reservation_out(
+        created, reservation_service.reservation_quote(db, created, car),
+        generate_links("reservations", created.rezervacijos_id, ["delete"]),
+    )
 
 # Redaguoja esamą rezervaciją - "changes.get(lauką, existing.lauką)" visur žemiau reiškia "naudok NAUJĄ reikšmę, jei ji atsiųsta, kitaip PALIK senąją", kad patikros būtų atliekamos su GALUTINE (po pakeitimo) būsena, ne tik su tuo, kas realiai buvo atsiųsta.
 @router.put("/{rezervacijos_id}", response_model=schemas.ReservationOut, operation_id="updateReservation",
@@ -152,6 +169,16 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
     busena = changes.get("busena", existing.busena)
     if pabaiga <= pradzia:
         raise HTTPException(status_code=400, detail="Pabaigos data turi būti vėlesnė nei pradžios data")
+    was_cancelled = existing.busena == "atšaukta"
+    # Esamos atšauktos rezervacijos forma gali kartu atsiųsti nepakeistą būseną.
+    if changes.get("busena") == "atšaukta" and (not was_cancelled or changes.keys() == {"busena"}):
+        stage = reservation_lifecycle.stage_of(
+            existing.busena, existing.rezervacijos_pradzia, existing.rezervacijos_pabaiga,
+            existing.atsaukimo_tipas, booking_rules.today_vilnius(),
+        )
+        if stage not in (reservation_lifecycle.STAGE_PENDING, reservation_lifecycle.STAGE_CONFIRMED):
+            raise HTTPException(status_code=409, detail="Šios rezervacijos atšaukti nebegalima.")
+
     # Fizinė automobilio būsena (servise/remonte) - svarbu IR čia, nes "automobilio_id" GALI būti pakeistas šiuo PUT (perskiriant rezervaciją KITAM automobiliui).
     if car and car.automobilio_statusas in availability_service.NOT_BOOKABLE_STATUSES and busena != "atšaukta":
         raise HTTPException(status_code=409, detail="Šis automobilis šiuo metu neišnuomojamas (servise/remonte).")
@@ -169,7 +196,6 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
 
     if automobilio_id != existing.automobilio_id:
         existing.kaina_parai = car.kaina_parai
-    was_cancelled = existing.busena == "atšaukta"
     for field, value in changes.items():
         setattr(existing, field, value)
     if existing.busena != "atšaukta":
@@ -183,10 +209,10 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
 
     db.commit()
     db.refresh(existing)
-    return {
-        **existing.__dict__,
-        "links": generate_links("reservations", existing.rezervacijos_id, ["delete"])
-    }
+    return _reservation_out(
+        existing, reservation_service.reservation_quote(db, existing, car),
+        generate_links("reservations", existing.rezervacijos_id, ["delete"]),
+    )
 
 # Ištrina rezervaciją - reikalauja ADMIN teisės, nes tai negrįžtamas veiksmas (atšaukimui pakanka update_reservation su busena="atšaukta").
 @router.delete("/{rezervacijos_id}", operation_id="deleteReservation",
