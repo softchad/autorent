@@ -62,19 +62,16 @@ export const useReservationData = () => {
   };
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "visi" | "patvirtinta" | "laukia" | "atšaukta"
-  >("visi");
+  const [stageFilter, setStageFilter] = useState("visi");
 
-  // Paieška IR statuso filtras skaičiuojami kliento pusėje - rezervacijų sąrašas per mažas, kad reikėtų atskiro backend endpoint'o su query parametrais.
+  // Paieška ir etapo filtras veikia iš jau užkrauto rezervacijų sąrašo.
   const filtered = reservations
     .filter((r) => {
       const target =
         `${getClientName(r.kliento_id)} ${getCarName(r.automobilio_id)}`.toLowerCase();
       const matchSearch = target.includes(search.toLowerCase());
-      const busena = (r.busena ?? "").toLowerCase();
-      const matchStatus = statusFilter === "visi" || statusFilter === busena;
-      return matchSearch && matchStatus;
+      const matchStage = stageFilter === "visi" || stageFilter === r.etapas;
+      return matchSearch && matchStage;
     })
     // Naujausios viršuje - DB neturi atskiro sukūrimo laiko stulpelio, tad didžiausias "rezervacijos_id" naudojamas kaip pateikimo laiko pakaitalas; kitaip naujai pateikta rezervacija "pasimestų" tarp senų įrašų, kol pats nepaspaudi stulpelio rūšiavimo.
     .sort((a, b) => b.rezervacijos_id - a.rezervacijos_id);
@@ -132,8 +129,8 @@ export const useReservationData = () => {
     isLoading,
     search,
     setSearch,
-    statusFilter,
-    setStatusFilter,
+    stageFilter,
+    setStageFilter,
     getClientName,
     getCarName,
     cars,

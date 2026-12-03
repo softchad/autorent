@@ -6,7 +6,8 @@ import { ActionButtons } from "@/app/components/ActionButtons";
 import EntityModal from "@/app/components/staff/EntityModal";
 import LoadingScreen from "@/app/components/LoadingScreen";
 import { useReservationData } from "@/hooks/useReservationData";
-import StatusBadge from "@/app/components/StatusBadge";
+import ReservationDetails, { pickupTime, reservationMoney } from "@/app/components/staff/ReservationDetails";
+import ReservationStageBadge, { reservationStages } from "@/app/components/staff/ReservationStageBadge";
 import CreateEntityButton from "@/app/components/staff/CreateEntityButton";
 import { formatApiError } from "@/utils/formatApiError";
 import type { ReservationUpdate, OrderCreate } from "@/store/autorentApi";
@@ -36,8 +37,8 @@ export default function ReservationsPage() {
     isLoading,
     search,
     setSearch,
-    statusFilter,
-    setStatusFilter,
+    stageFilter,
+    setStageFilter,
     getClientName,
     getCarName,
     cars,
@@ -58,11 +59,21 @@ export default function ReservationsPage() {
       sortValue: (r: Rezervacija) => getCarName(r.automobilio_id),
     },
     { label: "Pradžia", accessor: "rezervacijos_pradzia" },
+    {
+      label: "Paėmimo valanda",
+      accessor: (r: Rezervacija) => pickupTime(r.paemimo_valanda),
+      sortValue: (r: Rezervacija) => r.paemimo_valanda ?? 0,
+    },
     { label: "Pabaiga", accessor: "rezervacijos_pabaiga" },
     {
-      label: "Būsena",
-      accessor: (r: Rezervacija) => <StatusBadge status={r.busena} />,
-      sortValue: (r: Rezervacija) => r.busena,
+      label: "Suma",
+      accessor: (r: Rezervacija) => reservationMoney(r.viso_kaina),
+      sortValue: (r: Rezervacija) => r.viso_kaina,
+    },
+    {
+      label: "Etapas",
+      accessor: (r: Rezervacija) => <ReservationStageBadge stage={r.etapas} />,
+      sortValue: (r: Rezervacija) => r.etapas,
     },
     {
       label: "Veiksmai",
@@ -133,9 +144,11 @@ export default function ReservationsPage() {
   };
 
   // META (ne alert) - EntityModal.commit() (žr. EntityModal.tsx) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
-  const onSave = async (updated: ReservationUpdate) => {
+  const onSave = async ({ kliento_id, automobilio_id, rezervacijos_pradzia, rezervacijos_pabaiga, busena }: ReservationUpdate) => {
     try {
-      await saveReservation(selected!.rezervacijos_id, updated);
+      await saveReservation(selected!.rezervacijos_id, {
+        kliento_id, automobilio_id, rezervacijos_pradzia, rezervacijos_pabaiga, busena,
+      });
     } catch (err) {
       throw new Error(conflictAwareErrorMessage(err, "Nepavyko išsaugoti rezervacijos. Patikrinkite įvestus duomenis."));
     }
@@ -172,18 +185,15 @@ export default function ReservationsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
+          aria-label="Rezervacijos etapas"
           className="border p-2 rounded"
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(
-              e.target.value as "visi" | "patvirtinta" | "laukia" | "atšaukta"
-            )
-          }
+          value={stageFilter}
+          onChange={(e) => setStageFilter(e.target.value)}
         >
-          <option value="visi">Visos</option>
-          <option value="patvirtinta">Patvirtintos</option>
-          <option value="laukia">Laukiančios</option>
-          <option value="atšaukta">Atšauktos</option>
+          <option value="visi">Visi etapai</option>
+          {Array.from(reservationStages, ([stage, { label }]) => (
+            <option key={stage} value={stage}>{label}</option>
+          ))}
         </select>
       </div>
 
@@ -206,6 +216,7 @@ export default function ReservationsPage() {
           }}
           onSave={onSave}
           startInEdit={editMode}
+          renderDetails={(r) => <ReservationDetails reservation={r} />}
           renderExtra={(r) => {
             const car = cars.find((c) => c.automobilio_id === r.automobilio_id);
             if (!car) return null;

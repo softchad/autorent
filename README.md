@@ -50,7 +50,7 @@ Atšaukimo galimybę nustato serveris pagal rezervacijos etapą ir paėmimo laik
 
 - Svetainė naudoja paprastesnį rezervavimo srautą: laikymai, papildomos paslaugos, sąlygų priėmimas ir savarankiškas atšaukimas joje neprijungti.
 - Prisijungti per „Google“ ir „GitHub“ galima tik svetainėje.
-- Darbuotojų portalas dar nerodo rezervacijos paslaugų detalizacijos. Užsakymo suma apima užfiksuotas paslaugų kainas, tačiau atskiros paslaugų eilutės į užsakymą neperkeliamos.
+- Užsakymo suma apima užfiksuotas paslaugų kainas, tačiau atskiros paslaugų eilutės į užsakymą neperkeliamos.
 - Nuomos sąlygų atšaukimo tekstas dar nurodo kreiptis į padalinį; jį reikia suderinti su programėlėje veikiančiu nemokamu atšaukimu.
 - Android ekranai tikrinti emuliatoriuje. Tai nėra iOS veikimo ar tikro MySQL lygiagretumo patvirtinimas.
 

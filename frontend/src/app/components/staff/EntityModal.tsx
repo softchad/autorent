@@ -39,6 +39,7 @@ export interface EntityModalProps<T extends Record<string, any>> {
   // Papildomas, VISIŠKAI nebūtinas turinys redagavimo rėžime (pvz. pasirinkto
   // automobilio foto/kaina/vieta) - niekam, kas šito nenaudoja, poveikio nėra.
   renderExtra?: (form: T) => React.ReactNode;
+  renderDetails?: (entity: T) => React.ReactNode;
 }
 
 // Vienas BENDRAS modalas peržiūrai IR redagavimui (žr. "isEditing" žemiau) - naudojamas tiesiogiai KIEKVIENO sąrašo puslapio (klientai/darbuotojai/automobiliai/užsakymai/rezervacijos) "peržiūrėti"/"redaguoti" veiksmams, IR per CreateEntityButton.tsx kūrimo formoms (jis tiesiog apgaubia ŠITĄ komponentą su startInEdit=true).
@@ -54,6 +55,7 @@ export default function EntityModal<T extends Record<string, any>>({
   startInEdit = false,
   extraData,
   renderExtra,
+  renderDetails,
 }: EntityModalProps<T>) {
   const [form, setForm] = useState<T>(entity);
   const [isEditing, setIsEditing] = useState(startInEdit);
@@ -275,6 +277,7 @@ export default function EntityModal<T extends Record<string, any>>({
           isEditing ? renderFieldEdit(cfg) : renderFieldView(cfg)
         )}
       </div>
+      {!isEditing && renderDetails?.(entity)}
       {isEditing && saveError && (
         <p className="mt-3 whitespace-pre-wrap text-sm text-red-400">{saveError}</p>
       )}

@@ -11,7 +11,7 @@ import PieChartBox from "@/app/components/PieChartBox";
 import LoadingScreen from "@/app/components/LoadingScreen";
 import EntityModal, { FieldConfig } from "@/app/components/staff/EntityModal";
 import { useUpdateReservationMutation } from "@/store/autorentApi";
-import StatusBadge from "@/app/components/StatusBadge";
+import ReservationStageBadge from "@/app/components/staff/ReservationStageBadge";
 import { formatApiError } from "@/utils/formatApiError";
 import { useState } from "react";
 
@@ -73,9 +73,9 @@ export default function DashboardPage() {
     { label: "Pradžia", accessor: "rezervacijos_pradzia" },
     { label: "Pabaiga", accessor: "rezervacijos_pabaiga" },
     {
-      label: "Būsena",
-      accessor: (r: Reservation) => <StatusBadge status={r.busena} />,
-      sortValue: (r: Reservation) => r.busena,
+      label: "Etapas",
+      accessor: (r: Reservation) => <ReservationStageBadge stage={r.etapas} />,
+      sortValue: (r: Reservation) => r.etapas,
     },
     {
       label: "Veiksmai",

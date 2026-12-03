@@ -158,6 +158,14 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.reservationCreate,
       }),
     }),
+    getReservation: build.query<
+      GetReservationApiResponse,
+      GetReservationApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v1/reservations/${queryArg.rezervacijosId}`,
+      }),
+    }),
     updateReservation: build.mutation<
       UpdateReservationApiResponse,
       UpdateReservationApiArg
@@ -682,6 +690,11 @@ export type CreateReservationApiResponse =
 export type CreateReservationApiArg = {
   reservationCreate: ReservationCreate;
 };
+export type GetReservationApiResponse =
+  /** status 200 Successful Response */ ReservationOut;
+export type GetReservationApiArg = {
+  rezervacijosId: number;
+};
 export type UpdateReservationApiResponse =
   /** status 200 Successful Response */ ReservationOut;
 export type UpdateReservationApiArg = {
@@ -1086,20 +1099,37 @@ export type CarUpdate = {
   dabartine_vieta_id?: number | null;
   pastabos?: string | null;
 };
+export type ReservationExtraOut = {
+  kodas: string;
+  pavadinimas: string;
+  kaina_parai: number;
+  suma: number;
+};
 export type ReservationSummary = {
-  rezervacijos_id: number;
   kliento_id: number;
   automobilio_id: number;
   rezervacijos_pradzia: string;
   rezervacijos_pabaiga: string;
   busena: string;
+  rezervacijos_id: number;
+  paemimo_valanda: number | null;
+  paslaugos: ReservationExtraOut[];
+  kaina_parai: number;
+  dienu_skaicius: number;
+  viso_kaina: number;
+  salygu_versija: string | null;
+  salygos_priimtos: string | null;
+  etapas: string;
+  atsaukimo_tipas: string | null;
+  atsaukta: string | null;
+  atsaukimo_mokestis: number | null;
+  links: {
+    [key: string]: any;
+  }[];
   marke: string;
   modelis: string;
   vardas: string;
   pavarde: string;
-  links: {
-    [key: string]: any;
-  }[];
 };
 export type ReservationOut = {
   kliento_id: number;
@@ -1108,6 +1138,17 @@ export type ReservationOut = {
   rezervacijos_pabaiga: string;
   busena: string;
   rezervacijos_id: number;
+  paemimo_valanda: number | null;
+  paslaugos: ReservationExtraOut[];
+  kaina_parai: number;
+  dienu_skaicius: number;
+  viso_kaina: number;
+  salygu_versija: string | null;
+  salygos_priimtos: string | null;
+  etapas: string;
+  atsaukimo_tipas: string | null;
+  atsaukta: string | null;
+  atsaukimo_mokestis: number | null;
   links: {
     [key: string]: any;
   }[];
@@ -1416,12 +1457,6 @@ export type CustomerProfileUpdate = {
   gimimo_data?: string | null;
   dabartinis_slaptazodis?: string | null;
 };
-export type ReservationExtraOut = {
-  kodas: string;
-  pavadinimas: string;
-  kaina_parai: number;
-  suma: number;
-};
 export type CancellationPreviewOut = {
   nemokamai: boolean;
   mokestis: number;
@@ -1537,6 +1572,7 @@ export const {
   useGetLatestReservationsQuery,
   useGetAllReservationsQuery,
   useCreateReservationMutation,
+  useGetReservationQuery,
   useUpdateReservationMutation,
   useDeleteReservationMutation,
   useGetAllOrdersQuery,
