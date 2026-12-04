@@ -1122,6 +1122,7 @@ export type ReservationSummary = {
   etapas: string;
   atsaukimo_tipas: string | null;
   atsaukta: string | null;
+  atsaukimo_priezastis: string | null;
   atsaukimo_mokestis: number | null;
   links: {
     [key: string]: any;
@@ -1148,6 +1149,7 @@ export type ReservationOut = {
   etapas: string;
   atsaukimo_tipas: string | null;
   atsaukta: string | null;
+  atsaukimo_priezastis: string | null;
   atsaukimo_mokestis: number | null;
   links: {
     [key: string]: any;
@@ -1166,6 +1168,7 @@ export type ReservationUpdate = {
   rezervacijos_pradzia?: string | null;
   rezervacijos_pabaiga?: string | null;
   busena?: string | null;
+  atsaukimo_priezastis?: string | null;
 };
 export type OrderOut = {
   kliento_id: number;
@@ -1175,8 +1178,8 @@ export type OrderOut = {
   grazinimo_data: string;
   paemimo_vietos_id: number;
   grazinimo_vietos_id: number;
-  bendra_kaina: number;
   uzsakymo_busena: string;
+  bendra_kaina: number;
   turi_papildomas_paslaugas: boolean;
   uzsakymo_id: number;
   links: {
@@ -1191,10 +1194,10 @@ export type OrderCreate = {
   grazinimo_data: string;
   paemimo_vietos_id: number;
   grazinimo_vietos_id: number;
-  bendra_kaina: number;
   uzsakymo_busena: string;
-  turi_papildomas_paslaugas: boolean;
   rezervacijos_id?: number | null;
+  bendra_kaina?: number | null;
+  turi_papildomas_paslaugas?: boolean | null;
 };
 export type OrderUpdate = {
   uzsakymo_busena?: string | null;

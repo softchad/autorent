@@ -38,4 +38,5 @@ class Reservation(Base):
     # 'klientas' | 'darbuotojas' | 'isnuomota' (paversta užsakymu); NULL – neatšaukta arba sena rezervacija.
     atsaukimo_tipas = Column(String(20), nullable=True)
     atsaukta = Column(DateTime, nullable=True)
+    atsaukimo_priezastis = Column(String(500), nullable=True)
     atsaukimo_mokestis = Column(Numeric(10, 2), nullable=True)

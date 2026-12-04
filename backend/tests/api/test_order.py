@@ -117,6 +117,25 @@ def test_create_order_rejects_removed_field(client, auth_headers, prepared_order
     assert resp.json()["detail"][0]["loc"] == ["body", "nuolaidos_kodas"]
 
 
+def test_create_order_rejects_negative_price_in_lithuanian(client, auth_headers, prepared_order):
+    response = client.post("/api/v1/orders/", headers=auth_headers, json={
+        "kliento_id": prepared_order["client_id"],
+        "automobilio_id": prepared_order["car_id"],
+        "darbuotojo_id": prepared_order["emp_id"],
+        "nuomos_data": "2024-07-01",
+        "grazinimo_data": "2024-07-03",
+        "paemimo_vietos_id": 1,
+        "grazinimo_vietos_id": 1,
+        "bendra_kaina": -1,
+        "uzsakymo_busena": "patvirtinta",
+        "turi_papildomas_paslaugas": False,
+    })
+    assert response.status_code == 422, response.text
+    error, = response.json()["detail"]
+    assert error["loc"] == ["body", "bendra_kaina"]
+    assert "Bendra kaina negali būti neigiama" in error["msg"]
+
+
 # Trūkstamas PRIVALOMAS laukas (automobilio_id) - Pydantic šį atmeta PRIEŠ pasiekiant endpoint'o kodą, tad VISADA 422, ne kitas klaidos kodas.
 def test_create_order_missing_required(client, auth_headers, prepared_order):
     data = {

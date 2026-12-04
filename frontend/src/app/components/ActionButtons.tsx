@@ -1,10 +1,11 @@
 import { ReactNode } from "react";
-import { FiEye, FiEdit2, FiMail, FiTrash2 } from "react-icons/fi";
+import { FiEye, FiEdit2, FiMail, FiTrash2, FiXCircle } from "react-icons/fi";
 
 type ActionButtonsProps = {
   onView?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onCancel?: () => void;
   onExtra?: () => void;
   show?: { view?: boolean; edit?: boolean; delete?: boolean; extra?: boolean };
   extraLabel?: string;
@@ -16,6 +17,7 @@ export function ActionButtons({
   onView,
   onEdit,
   onDelete,
+  onCancel,
   onExtra,
   show = { view: true, edit: true, delete: true },
   extraLabel = "Veiksmas",
@@ -37,6 +39,11 @@ export function ActionButtons({
       {show.extra && (
         <button onClick={onExtra} title={extraLabel} className={`${btn} hover:bg-purple-900/30 hover:text-purple-400`}>
           {extraIcon}
+        </button>
+      )}
+      {onCancel && (
+        <button onClick={onCancel} title="Atšaukti" className={`${btn} hover:bg-rose-900/30 hover:text-rose-400`}>
+          <FiXCircle className="text-base" />
         </button>
       )}
       {show.delete && (

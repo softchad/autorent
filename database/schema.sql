@@ -354,3 +354,7 @@ ALTER TABLE `Rezervavimas`
 
 -- Kliento rezervacijų sąrašui (programėlės „Mano rezervacijos“): filtras pagal klientą, rikiavimas pagal pradžią.
 CREATE INDEX `idx_rezervavimas_klientas_pradzia` ON `Rezervavimas` (`kliento_id`, `rezervacijos_pradzia`);
+
+-- Darbuotojo įrašyta atšaukimo priežastis matoma tik darbuotojų portale.
+ALTER TABLE `Rezervavimas`
+  ADD COLUMN `atsaukimo_priezastis` VARCHAR(500) NULL;

@@ -68,14 +68,13 @@ def _approved_reservation(client, auth_headers, extras: list[str], expected_tota
     return customer, car_id, reservation_id
 
 
-# Toks pat užklausos kūnas, kokį siunčia darbuotojų portalas: suma iš dabartinio automobilio tarifo, be paslaugų žymos.
-def _convert(client, db_session, auth_headers, customer, car_id, reservation_id):
+def _convert(client, db_session, auth_headers, customer, car_id, reservation_id, **legacy_fields):
     staff = db_session.query(Employee).first()
     return client.post(f"{API}/orders/", json={
         "rezervacijos_id": reservation_id, "kliento_id": customer["kliento_id"], "automobilio_id": car_id,
         "darbuotojo_id": staff.darbuotojo_id, "nuomos_data": PERIOD["date_from"], "grazinimo_data": PERIOD["date_to"],
-        "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1, "bendra_kaina": 180.0,
-        "uzsakymo_busena": "patvirtinta", "turi_papildomas_paslaugas": False,
+        "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
+        "uzsakymo_busena": "patvirtinta", **legacy_fields,
     }, headers=auth_headers)
 
 
@@ -102,7 +101,25 @@ def test_conversion_without_extras_uses_locked_car_rate(client, db_session, auth
     db_session.get(Car, car_id).kaina_parai = 60
     db_session.commit()
 
-    order = _convert(client, db_session, auth_headers, customer, car_id, reservation_id)
+    order = _convert(
+        client, db_session, auth_headers, customer, car_id, reservation_id,
+        bendra_kaina=1, turi_papildomas_paslaugas=True,
+    )
     assert order.status_code == 200, order.text
     assert order.json()["bendra_kaina"] == 180.0
+    assert order.json()["turi_papildomas_paslaugas"] is False
+
+
+def test_conversion_of_legacy_reservation_matches_server_quote(client, db_session, auth_headers):
+    customer, car_id, reservation_id = _approved_reservation(client, auth_headers, [], 180.0)
+    db_session.get(Reservation, reservation_id).kaina_parai = None
+    db_session.get(Car, car_id).kaina_parai = 60
+    db_session.commit()
+    reservation = client.get(f"{API}/reservations/{reservation_id}", headers=auth_headers)
+    assert reservation.status_code == 200, reservation.text
+    assert reservation.json()["viso_kaina"] == 240
+
+    order = _convert(client, db_session, auth_headers, customer, car_id, reservation_id)
+    assert order.status_code == 200, order.text
+    assert order.json()["bendra_kaina"] == reservation.json()["viso_kaina"]
     assert order.json()["turi_papildomas_paslaugas"] is False

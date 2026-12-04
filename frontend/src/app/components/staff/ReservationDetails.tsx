@@ -94,6 +94,12 @@ export default function ReservationDetails({ reservation }: { reservation: Reser
           <dt className="text-xs text-[#8899AA]">Atšaukimo mokestis</dt>
           <dd className="mt-1">{reservationMoney(reservation.atsaukimo_mokestis)}</dd>
         </div>
+        {reservation.atsaukimo_priezastis && (
+          <div className="sm:col-span-2">
+            <dt className="text-xs text-[#8899AA]">Atšaukimo priežastis</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">{reservation.atsaukimo_priezastis}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );

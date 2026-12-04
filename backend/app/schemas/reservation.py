@@ -1,7 +1,7 @@
 # Rezervacijų "formos" - ReservationCreate/ReservationUpdate apibrėžia, kokius laukus PRIIMAME, ReservationOut/ReservationSummary - kokius GRĄŽINAME.
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, StringConstraints, field_validator, model_validator
 from datetime import date, datetime
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Annotated
 
 from app.schemas.customer_reservation import ReservationExtraOut
 
@@ -44,6 +44,7 @@ class ReservationUpdate(BaseModel):
     rezervacijos_pradzia: Optional[date] = None
     rezervacijos_pabaiga: Optional[date] = None
     busena: Optional[str] = None
+    atsaukimo_priezastis: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)] | None = None
 
     # Leidžiamos tik tos būsenos, pagal kurias sistema sprendžia apie aktyvią nuomą ar rezervaciją.
     @field_validator("busena")
@@ -66,6 +67,7 @@ class ReservationOut(ReservationBase):
     etapas: str
     atsaukimo_tipas: str | None
     atsaukta: datetime | None
+    atsaukimo_priezastis: str | None
     atsaukimo_mokestis: float | None
     links: List[Dict]
 

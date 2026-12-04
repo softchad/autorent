@@ -143,7 +143,8 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
     if not existing:
         raise HTTPException(status_code=404, detail="Rezervacija nerasta")
 
-    changes = updated.dict(exclude_unset=True)
+    changes = updated.model_dump(exclude_unset=True)
+    reason = changes.pop("atsaukimo_priezastis", None)
     automobilio_id = changes.get("automobilio_id", existing.automobilio_id)
     pradzia = changes.get("rezervacijos_pradzia", existing.rezervacijos_pradzia)
     pabaiga = changes.get("rezervacijos_pabaiga", existing.rezervacijos_pabaiga)
@@ -170,6 +171,8 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
     if pabaiga <= pradzia:
         raise HTTPException(status_code=400, detail="Pabaigos data turi būti vėlesnė nei pradžios data")
     was_cancelled = existing.busena == "atšaukta"
+    if reason is not None and (was_cancelled or busena != "atšaukta"):
+        raise HTTPException(status_code=409, detail="Priežastį galima įrašyti tik atšaukiant rezervaciją.")
     # Esamos atšauktos rezervacijos forma gali kartu atsiųsti nepakeistą būseną.
     if changes.get("busena") == "atšaukta" and (not was_cancelled or changes.keys() == {"busena"}):
         stage = reservation_lifecycle.stage_of(
@@ -202,10 +205,12 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
         # Darbuotojas grąžino rezervaciją į aktyvią būseną – ankstesnio atšaukimo duomenys nebegalioja.
         existing.atsaukimo_tipas = None
         existing.atsaukta = None
+        existing.atsaukimo_priezastis = None
         existing.atsaukimo_mokestis = None
     elif not was_cancelled:
         existing.atsaukimo_tipas = "darbuotojas"
         existing.atsaukta = clock.utc_now_naive()
+        existing.atsaukimo_priezastis = reason
 
     db.commit()
     db.refresh(existing)

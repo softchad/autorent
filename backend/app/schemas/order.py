@@ -7,7 +7,7 @@ from typing import List, Dict, Optional
 VALID_BUSENA = {"laukiama", "patvirtinta", "vykdoma", "užbaigta", "atšaukta"}
 
 
-class OrderBase(BaseModel):
+class OrderFields(BaseModel):
     kliento_id: int
     automobilio_id: int
     darbuotojo_id: int
@@ -15,9 +15,7 @@ class OrderBase(BaseModel):
     grazinimo_data: date
     paemimo_vietos_id: int
     grazinimo_vietos_id: int
-    bendra_kaina: float
     uzsakymo_busena: str
-    turi_papildomas_paslaugas: bool
 
     # Leidžiamos tik tos būsenos, pagal kurias sistema sprendžia apie aktyvią nuomą ar rezervaciją.
     @field_validator("uzsakymo_busena")
@@ -27,27 +25,39 @@ class OrderBase(BaseModel):
             raise ValueError(f"Negalima būsena. Leistinos: {', '.join(VALID_BUSENA)}")
         return v
 
-    # Neigiama ar nulinė nuomos kaina neturi patekti į kainos skaičiavimą.
-    @field_validator("bendra_kaina")
+    @field_validator("bendra_kaina", check_fields=False)
     @classmethod
-    def validate_kaina(cls, v: float) -> float:
-        if v < 0:
+    def validate_kaina(cls, v: float | None) -> float | None:
+        if v is not None and v < 0:
             raise ValueError("Bendra kaina negali būti neigiama")
         return v
 
     # "model_validator" (ne field_validator) - nes čia reikia PALYGINTI DU laukus tarpusavyje (grazinimo_data su nuomos_data), ne patikrinti vieną atskirai.
     @model_validator(mode="after")
-    def validate_dates(self) -> "OrderBase":
+    def validate_dates(self) -> "OrderFields":
         if self.grazinimo_data and self.nuomos_data:
             if self.grazinimo_data < self.nuomos_data:
                 raise ValueError("Grąžinimo data negali būti ankstesnė nei nuomos data")
         return self
 
 
-class OrderCreate(OrderBase):
+class OrderBase(OrderFields):
+    bendra_kaina: float
+    turi_papildomas_paslaugas: bool
+
+
+class OrderCreate(OrderFields):
     model_config = ConfigDict(extra="forbid")
 
     rezervacijos_id: Optional[int] = None
+    bendra_kaina: float | None = None
+    turi_papildomas_paslaugas: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_direct_order_price(self) -> "OrderCreate":
+        if self.rezervacijos_id is None and (self.bendra_kaina is None or self.turi_papildomas_paslaugas is None):
+            raise ValueError("Kuriant užsakymą be rezervacijos reikia sumos ir papildomų paslaugų požymio.")
+        return self
 
 
 # NEgali paveldėti OrderBase - leidžia keisti TIK 3 laukus (žr. order.py endpoint'o komentarą, kodėl klientas/automobilis/kaina nekeičiami per PUT). validate_dates iš OrderBase ČIA NEPASIEKIAMA (nuomos_data nėra šios schemos lauko dalis) - tad TA PATI patikra atliekama RANKA endpoint'e (order.py), prieš priskiriant naują grazinimo_data.

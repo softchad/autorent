@@ -78,13 +78,9 @@ def create_order(order: schemas.OrderCreate, db: Session = Depends(get_db)):
         if (order.nuomos_data != converting_reservation.rezervacijos_pradzia
                 or order.grazinimo_data != converting_reservation.rezervacijos_pabaiga):
             raise HTTPException(status_code=400, detail="Užsakymo datos turi sutapti su rezervacija.")
-        # Suma skaičiuojama iš rezervacijoje užfiksuotų automobilio ir paslaugų tarifų, ne iš užklausos ar dabartinių kainų.
-        # Senai rezervacijai be užfiksuoto tarifo paliekamas ankstesnis elgesys.
-        if converting_reservation.kaina_parai is not None:
-            quote = reservation_service.reservation_quote(db, converting_reservation, car)
-            order.bendra_kaina = float(quote.viso)
-            if quote.paslaugos:
-                order.turi_papildomas_paslaugas = True
+        quote = reservation_service.reservation_quote(db, converting_reservation, car)
+        order.bendra_kaina = float(quote.viso)
+        order.turi_papildomas_paslaugas = bool(quote.paslaugos)
 
     # Automobilio fizinė būsena tikrinama nepriklausomai nuo datų: servise ar remonte esantis automobilis nerezervuojamas ir neišnuomojamas; tas pats ribojimas taikomas klientų savitarnos API.
     if car and car.automobilio_statusas in availability_service.NOT_BOOKABLE_STATUSES and order.uzsakymo_busena != "atšaukta":

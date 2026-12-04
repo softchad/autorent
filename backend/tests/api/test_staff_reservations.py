@@ -80,17 +80,33 @@ def test_staff_cancellation_is_visible_to_customer(client, db_session, auth_head
     db_session.commit()
     rid = reservation.rezervacijos_id
     url = f"{API}/reservations/{rid}"
-    response = client.put(url, json={"busena": "atšaukta"}, headers=auth_headers)
+    response = client.put(
+        url, json={"busena": "atšaukta", "atsaukimo_priezastis": "  Automobilis sugedo.  "},
+        headers=auth_headers,
+    )
     assert response.status_code == 200, response.text
     data = response.json()
     assert (data["busena"], data["etapas"], data["atsaukimo_tipas"]) == ("atšaukta", "atsaukta", "darbuotojas")
     assert data["atsaukta"] == NOW.replace(tzinfo=None).isoformat()
     assert data["atsaukimo_mokestis"] is None
+    assert data["atsaukimo_priezastis"] == "Automobilis sugedo."
 
     customer_data = client.get(f"{API}/customer/reservations/{rid}", headers=customer["headers"]).json()
     assert (customer_data["etapas"], customer_data["atsaukimo_tipas"]) == ("atsaukta", "darbuotojas")
+    assert "atsaukimo_priezastis" not in customer_data
     assert client.put(url, json={"busena": "atšaukta"}, headers=auth_headers).status_code == 409
     assert client.get(url, headers=auth_headers).json()["atsaukta"] == data["atsaukta"]
+    assert client.get(url, headers=auth_headers).json()["atsaukimo_priezastis"] == "Automobilis sugedo."
+
+
+def test_staff_cancellation_reason_requires_cancellation_and_nonblank_text(client, auth_headers, booking):
+    _, reservation = booking
+    url = f"{API}/reservations/{reservation.rezervacijos_id}"
+    assert client.put(url, headers=auth_headers, json={"atsaukimo_priezastis": "Gedimas"}).status_code == 409
+    assert client.put(
+        url, headers=auth_headers, json={"busena": "atšaukta", "atsaukimo_priezastis": "   "},
+    ).status_code == 422
+    assert client.get(url, headers=auth_headers).json()["atsaukimo_priezastis"] is None
 
 
 @pytest.mark.parametrize(("status", "reason", "today"), [
