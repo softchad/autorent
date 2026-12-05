@@ -18,13 +18,11 @@ import PublicFooter from "@/app/components/public/PublicFooter";
 import SearchForm, { SearchValue } from "@/app/components/public/SearchForm";
 import FaqItem from "@/app/components/public/FaqItem";
 import BrandLogos from "@/app/components/public/BrandLogos";
-import MapTexture from "@/app/components/public/MapTexture";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { defaultDateRange } from "@/utils/formatLt";
 import BarChartBox from "@/app/components/BarChartBox";
 import PieChartBox from "@/app/components/PieChartBox";
-import stripes from "@/assets/texture-stripes.png";
-import dotsBg from "@/assets/texture-dots.png";
+import { palette } from "@/app/theme";
 
 // Nuotraukų naudojimo teisės nepatvirtintos, todėl jos skirtos demonstracijai ir prieš viešinimą turi būti patikrintos arba pakeistos.
 // href nustatytas TIK kai kortelė realiai atitinka filtruojamą DB lauką (kebulo_tipas arba kuro_tipas) - grynai estetinės kategorijos (sportinė/prabangos klasė, dinamiškas dizainas...) tokio lauko sistemoje neturi, tad veda į bendrą sąrašą, ne į suklastotą filtrą.
@@ -223,9 +221,8 @@ export default function HomeClient() {
   const handleSearch = () => router.push(buildAutomobiliaiHref(search));
 
   return (
-    // Be overflow-x-hidden ČIA - tai laužia PublicHeader "sticky" pozicionavimą (CSS elgesys: overflow-x nustatymas protėvyje sukuria naują scroll konteinerį, kuriame sticky elementas "prilimpa" tik PRIE JO, o ne prie realaus naršyklės lango); horizontalus persiliejimas jau apsaugotas lokaliai - MapTexture ir Hero sekcija turi savo overflow-hidden.
-    <div className="relative min-h-screen bg-[#0B121F]">
-      <MapTexture />
+    // Be overflow-x-hidden ČIA - tai laužia PublicHeader "sticky" pozicionavimą (CSS elgesys: overflow-x nustatymas protėvyje sukuria naują scroll konteinerį, kuriame sticky elementas "prilimpa" tik PRIE JO, o ne prie realaus naršyklės lango); horizontalus persiliejimas jau apsaugotas lokaliai - Hero sekcija turi savo overflow-hidden.
+    <div className="relative min-h-screen bg-page">
 
       <div className="relative z-10">
       <PublicHeader searchValue={search} onSearchChange={setSearch} onSearchSubmit={handleSearch} />
@@ -242,24 +239,23 @@ export default function HomeClient() {
               priority
               className="object-cover opacity-70"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0B121F] via-[#0B121F]/85 to-[#0B121F]/40" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B121F] via-transparent to-[#0B121F]/60" />
+            <div className="absolute inset-0 bg-gradient-to-r from-page via-page/85 to-page/40" />
+            <div className="absolute inset-0 bg-gradient-to-t from-page via-transparent to-page/60" />
           </div>
 
           <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full bg-[#0F597B]/20 blur-3xl" />
           </div>
 
           <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#0F597B]/40 bg-[#0F597B]/10 px-4 py-1.5 text-xs font-medium text-[#4BAFD4] mb-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky/30 bg-sky/10 px-4 py-1.5 text-xs font-medium text-sky mb-6">
               <FiMapPin className="text-xs" />
               10 miestų Lietuvoje
             </span>
 
-            <h1 className="text-3xl sm:text-5xl font-bold text-[#F7F7F7] tracking-tight">
+            <h1 className="text-3xl sm:text-5xl font-bold text-fg tracking-tight">
               Rask automobilį savo kelionei
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-[#8899AA] max-w-xl mx-auto">
+            <p className="mt-4 text-base sm:text-lg text-muted max-w-xl mx-auto">
               Naršyk automobilius ir palygink kainas pagal kuro tipą ir kėbulo klasę - be registracijos ir be
               paslėptų mokesčių. Rezervuok internetu per kelias minutes, kai surasi tinkamą automobilį.
             </p>
@@ -270,7 +266,7 @@ export default function HomeClient() {
 
         {/* Trumpa juosta su faktais vietoj ilgų pastraipų */}
         <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-          <div className="flex flex-col divide-y divide-[#1C2B3A] sm:flex-row sm:divide-x sm:divide-y-0 rounded-2xl border border-[#1C2B3A] bg-[#0E1525]/60">
+          <div className="flex flex-col divide-y divide-line sm:flex-row sm:divide-x sm:divide-y-0 rounded-2xl border border-line bg-s1/60">
             {[
               { value: "10", label: "miestų Lietuvoje" },
               { value: "70", label: "automobilių parke" },
@@ -278,12 +274,12 @@ export default function HomeClient() {
               { value: "~5 min", label: "iki tinkamo automobilio" },
             ].map((f) => (
               <div key={f.label} className="flex-1 px-6 py-5 text-center">
-                <p className="text-2xl font-bold text-[#F7F7F7]">{f.value}</p>
-                <p className="text-xs text-[#8899AA] mt-1">{f.label}</p>
+                <p className="text-2xl font-bold text-fg">{f.value}</p>
+                <p className="text-xs text-muted mt-1">{f.label}</p>
               </div>
             ))}
           </div>
-          <p className="mt-6 text-center text-sm text-[#8899AA] max-w-2xl mx-auto">
+          <p className="mt-6 text-center text-sm text-muted max-w-2xl mx-auto">
             AutoRent leidžia palyginti kainas, kėbulo tipus ir kuro rūšis internetu, be registracijos ir be paslėptų
             mokesčių. Rezervacijos patvirtinimas internetu ir nuomų istorija pasiekiami
             susikūrus nemokamą paskyrą.
@@ -291,8 +287,8 @@ export default function HomeClient() {
         </section>
 
         {/* Automobilių markės */}
-        <section id="markes" className="border-y border-[#1C2B3A] bg-[#060A14]/60 py-10 overflow-hidden">
-          <p className="text-center text-xs uppercase tracking-widest text-[#3D4F63] mb-6">
+        <section id="markes" className="border-y border-line bg-page-deep/60 py-10 overflow-hidden">
+          <p className="text-center text-xs uppercase tracking-widest text-dim mb-6">
             Automobiliai iš populiariausių gamintojų
           </p>
           <BrandLogos />
@@ -300,10 +296,10 @@ export default function HomeClient() {
 
         {/* Automobilių tipai - nuotraukos */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">
+          <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">
             Automobilių tipai mūsų parke
           </h2>
-          <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+          <p className="text-center text-muted max-w-2xl mx-auto mb-12">
             Nuo taupių miesto automobilių iki sportinių modelių: pasirink pagal kelionės tikslą, ne tik kainą.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 auto-rows-[150px] sm:auto-rows-[190px] gap-4">
@@ -311,7 +307,7 @@ export default function HomeClient() {
               <Link
                 href={f.href}
                 key={f.title}
-                className={`group relative overflow-hidden rounded-xl border border-[#1C2B3A] hover:border-[#0F597B]/50 transition ${
+                className={`group relative overflow-hidden rounded-xl border border-line hover:border-line-strong transition ${
                   i === 0 ? "col-span-2 row-span-2" : ""
                 }`}
               >
@@ -322,49 +318,43 @@ export default function HomeClient() {
                   sizes="(max-width: 640px) 50vw, 25vw"
                   className="object-cover transition duration-500 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B121F] via-[#0B121F]/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-page via-page/40 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                  <h3 className="text-[#F7F7F7] font-semibold text-xs sm:text-sm mb-0.5 sm:mb-1">{f.title}</h3>
-                  <p className={`text-[11px] sm:text-xs text-[#C5CEDA] leading-relaxed ${i === 0 ? "" : "hidden sm:block"}`}>
+                  <h3 className="text-fg font-semibold text-xs sm:text-sm mb-0.5 sm:mb-1">{f.title}</h3>
+                  <p className={`text-[11px] sm:text-xs text-fg-soft leading-relaxed ${i === 0 ? "" : "hidden sm:block"}`}>
                     {f.desc}
                   </p>
                 </div>
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-center text-xs text-[#3D4F63]">Iliustracinės nuotraukos.</p>
+          <p className="mt-4 text-center text-xs text-dim">Iliustracinės nuotraukos.</p>
         </section>
 
         {/* Kaip veikia */}
         <section id="kaip-veikia" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">Kaip veikia</h2>
-          <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+          <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">Kaip veikia</h2>
+          <p className="text-center text-muted max-w-2xl mx-auto mb-12">
             Trys žingsniai nuo paieškos iki kelio, be nereikalingo popierizmo.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {steps.map((s, i) => (
-              <div key={s.title} className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6">
-                <div className="w-9 h-9 rounded-full bg-[#0F597B]/20 border border-[#0F597B]/30 text-[#4BAFD4] flex items-center justify-center text-sm font-semibold mb-4">
+              <div key={s.title} className="bg-s1 border border-line rounded-xl p-6">
+                <div className="w-9 h-9 rounded-full bg-sky/10 border border-sky/30 text-sky flex items-center justify-center text-sm font-semibold mb-4">
                   {i + 1}
                 </div>
-                <h3 className="text-[#F7F7F7] font-semibold mb-2">{s.title}</h3>
-                <p className="text-sm text-[#8899AA] leading-relaxed">{s.desc}</p>
+                <h3 className="text-fg font-semibold mb-2">{s.title}</h3>
+                <p className="text-sm text-muted leading-relaxed">{s.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Kodėl rinktis AutoRent */}
-        <section className="relative overflow-hidden border-y border-[#1C2B3A] bg-[#060A14]">
-          <Image
-            src={stripes}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute -left-16 bottom-0 w-56 opacity-[0.07]"
-          />
+        <section className="relative overflow-hidden border-y border-line bg-page-deep">
           <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
-              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#1C2B3A] order-2 lg:order-1">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-line order-2 lg:order-1">
                 <Image
                   src="/images/fleet/grey-sports-car.jpg"
                   alt="AutoRent automobilis"
@@ -375,19 +365,19 @@ export default function HomeClient() {
               </div>
 
               <div className="order-1 lg:order-2">
-                <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] mb-3">Kodėl rinktis AutoRent</h2>
-                <p className="text-[#8899AA] mb-8 max-w-lg">
+                <h2 className="text-2xl sm:text-3xl font-bold text-fg mb-3">Kodėl rinktis AutoRent</h2>
+                <p className="text-muted mb-8 max-w-lg">
                   Patogios automobilio nuomos privalumai.
                 </p>
                 <ul className="space-y-5">
                   {whyUs.map((w) => (
                     <li key={w.title} className="flex items-start gap-4">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F597B]/15 border border-[#0F597B]/30 text-[#4BAFD4]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky/10 border border-sky/30 text-sky">
                         <w.icon className="text-base" />
                       </span>
                       <div>
-                        <h3 className="text-[#F7F7F7] font-semibold text-sm">{w.title}</h3>
-                        <p className="text-sm text-[#8899AA] leading-relaxed">{w.desc}</p>
+                        <h3 className="text-fg font-semibold text-sm">{w.title}</h3>
+                        <p className="text-sm text-muted leading-relaxed">{w.desc}</p>
                       </div>
                     </li>
                   ))}
@@ -400,17 +390,17 @@ export default function HomeClient() {
         {/* Akcijos / pasiūlymai */}
         <section id="akcijos" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="flex items-center gap-2 justify-center mb-3">
-            <FiTag className="text-[#4BAFD4]" />
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center">Kainos pagal kuro tipą</h2>
+            <FiTag className="text-sky" />
+            <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center">Kainos pagal kuro tipą</h2>
           </div>
-          <p className="text-center text-[#8899AA] max-w-xl mx-auto mb-12">
+          <p className="text-center text-muted max-w-xl mx-auto mb-12">
             Žemiausia kaina kiekvienoje kategorijoje, pagal šiandienos AutoRent automobilių parką.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {deals.map((d) => (
               <div
                 key={d.label}
-                className="group relative overflow-hidden rounded-xl border border-[#1C2B3A] hover:border-[#0F597B]/40 hover:-translate-y-1 transition"
+                className="group relative overflow-hidden rounded-xl border border-line hover:border-line-strong hover:-translate-y-1 transition"
               >
                 <div className="relative aspect-[3/4]">
                   <Image
@@ -420,17 +410,17 @@ export default function HomeClient() {
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B121F] via-[#0B121F]/60 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-page via-page/60 to-transparent" />
                 </div>
-                <span className="absolute top-3 left-3 rounded-full bg-[#0B121F]/80 backdrop-blur px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#4BAFD4] border border-[#0F597B]/30">
+                <span className="absolute top-3 left-3 rounded-full bg-page/80 backdrop-blur px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-sky border border-sky/30">
                   {d.tag}
                 </span>
                 <div className="absolute inset-x-0 bottom-0 p-4">
-                  <h3 className="text-[#F7F7F7] font-semibold mb-1">{d.label}</h3>
-                  <p className="text-sm text-[#C5CEDA] mb-1.5">
-                    nuo <span className="text-[#F7F7F7] font-semibold">{d.from} €</span> / parai
+                  <h3 className="text-fg font-semibold mb-1">{d.label}</h3>
+                  <p className="text-sm text-fg-soft mb-1.5">
+                    nuo <span className="text-fg font-semibold">{d.from} €</span> / parai
                   </p>
-                  <p className="text-xs text-[#8899AA] leading-relaxed">{d.desc}</p>
+                  <p className="text-xs text-muted leading-relaxed">{d.desc}</p>
                 </div>
               </div>
             ))}
@@ -438,37 +428,31 @@ export default function HomeClient() {
         </section>
 
         {/* Statistika / AutoRent naujienos */}
-        <section id="statistika" className="relative overflow-hidden border-y border-[#1C2B3A] bg-[#060A14] py-16">
-          <Image
-            src={dotsBg}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute -left-14 -bottom-14 w-72 opacity-[0.12]"
-          />
+        <section id="statistika" className="relative overflow-hidden border-y border-line bg-page-deep py-16">
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">
+            <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">
               AutoRent parkas skaičiais
             </h2>
-            <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+            <p className="text-center text-muted max-w-2xl mx-auto mb-12">
               Realūs šiandienos AutoRent automobilių parko duomenys, ne rinkos vidurkiai, o tikras mūsų flotilės
               vaizdas šiai dienai. Skaičiai augs kartu su parku.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center transition hover:border-[#0F597B]/40 hover:-translate-y-0.5">
-                <FiTruck className="text-2xl text-[#4BAFD4] mx-auto mb-2" />
-                <p className="text-2xl font-bold text-[#F7F7F7]">70</p>
-                <p className="text-xs text-[#8899AA] mt-1">automobilių parke</p>
+              <div className="bg-s1 border border-line rounded-xl p-6 text-center transition hover:border-line-strong hover:-translate-y-0.5">
+                <FiTruck className="text-2xl text-sky mx-auto mb-2" />
+                <p className="text-2xl font-bold text-fg">70</p>
+                <p className="text-xs text-muted mt-1">automobilių parke</p>
               </div>
-              <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center transition hover:border-[#0F597B]/40 hover:-translate-y-0.5">
-                <FiMapPin className="text-2xl text-[#4BAFD4] mx-auto mb-2" />
-                <p className="text-2xl font-bold text-[#F7F7F7]">10</p>
-                <p className="text-xs text-[#8899AA] mt-1">miestų Lietuvoje</p>
+              <div className="bg-s1 border border-line rounded-xl p-6 text-center transition hover:border-line-strong hover:-translate-y-0.5">
+                <FiMapPin className="text-2xl text-sky mx-auto mb-2" />
+                <p className="text-2xl font-bold text-fg">10</p>
+                <p className="text-xs text-muted mt-1">miestų Lietuvoje</p>
               </div>
-              <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center transition hover:border-[#0F597B]/40 hover:-translate-y-0.5">
-                <FiDollarSign className="text-2xl text-[#4BAFD4] mx-auto mb-2" />
-                <p className="text-2xl font-bold text-[#F7F7F7]">30-100 €</p>
-                <p className="text-xs text-[#8899AA] mt-1">kainų intervalas / parai</p>
+              <div className="bg-s1 border border-line rounded-xl p-6 text-center transition hover:border-line-strong hover:-translate-y-0.5">
+                <FiDollarSign className="text-2xl text-sky mx-auto mb-2" />
+                <p className="text-2xl font-bold text-fg">30-100 €</p>
+                <p className="text-xs text-muted mt-1">kainų intervalas / parai</p>
               </div>
             </div>
 
@@ -477,7 +461,7 @@ export default function HomeClient() {
                 title="Vidutinė kaina pagal kuro tipą (€/parai)"
                 data={priceByFuel}
                 valueLabel="€/parai"
-                barColor="#0F597B"
+                barColor={palette.petrol}
               />
               <PieChartBox
                 title="Automobilių pasiskirstymas pagal kėbulo tipą"
@@ -490,12 +474,12 @@ export default function HomeClient() {
 
         {/* DUK */}
         <section id="duk" className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">
+          <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">
             Dažniausiai užduodami klausimai
           </h2>
-          <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+          <p className="text-center text-muted max-w-2xl mx-auto mb-12">
             Neradai atsakymo?{" "}
-            <Link href="/kontaktai" className="text-[#4BAFD4] hover:underline">
+            <Link href="/kontaktai" className="text-sky underline underline-offset-2 hover:text-fg">
               Susisiek su mumis
             </Link>
             .
@@ -510,10 +494,10 @@ export default function HomeClient() {
         {/* Vietos */}
         <section id="vietos" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="flex items-center gap-2 justify-center mb-3">
-            <FiClock className="text-[#4BAFD4]" />
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center">Kur mus rasti</h2>
+            <FiClock className="text-sky" />
+            <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center">Kur mus rasti</h2>
           </div>
-          <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+          <p className="text-center text-muted max-w-2xl mx-auto mb-12">
             Automobilius galima atsiimti ir grąžinti bet kuriame iš mūsų dešimties padalinių visoje Lietuvoje, nuo
             didžiųjų miestų iki mažesnių regioninių centrų.
           </p>
@@ -525,12 +509,12 @@ export default function HomeClient() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={loc.address}
-                className="group flex items-center gap-2 bg-[#0E1525] border border-[#1C2B3A] rounded-lg px-4 py-3 hover:border-[#0F597B]/40 hover:bg-[#0F597B]/10 transition"
+                className="group flex items-center gap-2 bg-s1 border border-line rounded-lg px-4 py-3 hover:border-line-strong hover:bg-sky/10 transition"
               >
-                <FiMapPin className="text-[#4BAFD4] shrink-0" />
+                <FiMapPin className="text-sky shrink-0" />
                 <span>
-                  <span className="block text-sm text-[#F7F7F7]">{loc.name}</span>
-                  <span className="block text-[11px] text-[#3D4F63] group-hover:text-[#8899AA] transition">
+                  <span className="block text-sm text-fg">{loc.name}</span>
+                  <span className="block text-[11px] text-dim group-hover:text-muted transition">
                     {loc.address}
                   </span>
                 </span>

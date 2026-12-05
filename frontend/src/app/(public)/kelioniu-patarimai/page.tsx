@@ -69,8 +69,8 @@ export default function KelioniuPatarimaiPage() {
   return (
     <PublicPageShell>
       <div className="mx-auto max-w-3xl px-4 pt-12 pb-4 text-center sm:px-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F7F7] mb-3">Kelionių patarimai</h1>
-        <p className="text-[#8899AA]">
+        <h1 className="text-3xl sm:text-4xl font-bold text-fg mb-3">Kelionių patarimai</h1>
+        <p className="text-muted">
           Praktiniai patarimai, miestų gidas ir naudingi straipsniai, kad kelionė su nuomotu automobiliu
           praeitų sklandžiai.
         </p>
@@ -78,42 +78,42 @@ export default function KelioniuPatarimaiPage() {
 
       {/* Patarimai */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">
+        <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">
           Naudingi patarimai nuomojantis automobilį
         </h2>
-        <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+        <p className="text-center text-muted max-w-2xl mx-auto mb-12">
           Keletas praktinių pastabų, kurios padės išvengti nemalonių netikėtumų.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {tips.map((tip) => (
-            <div key={tip} className="flex items-start gap-3 bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-5">
-              <FiCheckCircle className="text-[#4BAFD4] shrink-0 mt-0.5" />
-              <p className="text-sm text-[#8899AA] leading-relaxed">{tip}</p>
+            <div key={tip} className="flex items-start gap-3 bg-s1 border border-line rounded-xl p-5">
+              <FiCheckCircle className="text-sky shrink-0 mt-0.5" />
+              <p className="text-sm text-muted leading-relaxed">{tip}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Miestų gidas */}
-      <section className="border-y border-[#1C2B3A] bg-[#060A14] py-16">
+      <section className="border-y border-line bg-page-deep py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">
+          <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">
             Automobilių nuoma pagal miestą
           </h2>
-          <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+          <p className="text-center text-muted max-w-2xl mx-auto mb-12">
             Kiekvienas miestas turi savo ritmą: štai kur automobilis praverčia labiausiai.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {cityGuides.map((c) => (
               <div
                 key={c.city}
-                className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 transition hover:border-[#0F597B]/40 hover:-translate-y-0.5"
+                className="bg-s1 border border-line rounded-xl p-6 transition hover:border-line-strong hover:-translate-y-0.5"
               >
                 <div className="flex items-center gap-2 mb-3">
-                  <FiMapPin className="text-[#4BAFD4]" />
-                  <h3 className="text-[#F7F7F7] font-semibold">{c.city}</h3>
+                  <FiMapPin className="text-sky" />
+                  <h3 className="text-fg font-semibold">{c.city}</h3>
                 </div>
-                <p className="text-sm text-[#8899AA] leading-relaxed">{c.desc}</p>
+                <p className="text-sm text-muted leading-relaxed">{c.desc}</p>
               </div>
             ))}
           </div>
@@ -122,8 +122,8 @@ export default function KelioniuPatarimaiPage() {
 
       {/* Naujienos ir straipsniai */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] text-center mb-3">Naudinga paskaityti</h2>
-        <p className="text-center text-[#8899AA] max-w-2xl mx-auto mb-12">
+        <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center mb-3">Naudinga paskaityti</h2>
+        <p className="text-center text-muted max-w-2xl mx-auto mb-12">
           Keletas nuorodų į kitų šaltinių straipsnius apie automobilius, elektromobilius ir vairavimą Lietuvoje.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -133,7 +133,7 @@ export default function KelioniuPatarimaiPage() {
               href={a.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group overflow-hidden rounded-xl border border-[#1C2B3A] bg-[#0E1525] hover:border-[#0F597B]/40 transition"
+              className="group overflow-hidden rounded-xl border border-line bg-s1 hover:border-line-strong transition"
             >
               <div className="relative aspect-[16/10]">
                 <Image
@@ -145,12 +145,12 @@ export default function KelioniuPatarimaiPage() {
                 />
               </div>
               <div className="p-5">
-                <h3 className="text-[#F7F7F7] font-semibold text-sm mb-2 flex items-start justify-between gap-2">
+                <h3 className="text-fg font-semibold text-sm mb-2 flex items-start justify-between gap-2">
                   {a.title}
-                  <FiExternalLink className="shrink-0 text-[#3D4F63] group-hover:text-[#4BAFD4] transition mt-0.5" />
+                  <FiExternalLink className="shrink-0 text-dim group-hover:text-sky transition mt-0.5" />
                 </h3>
-                <p className="text-xs text-[#8899AA] leading-relaxed mb-3">{a.excerpt}</p>
-                <p className="text-[11px] text-[#3D4F63]">Šaltinis: {a.source}</p>
+                <p className="text-xs text-muted leading-relaxed mb-3">{a.excerpt}</p>
+                <p className="text-[11px] text-dim">Šaltinis: {a.source}</p>
               </div>
             </a>
           ))}
@@ -160,7 +160,7 @@ export default function KelioniuPatarimaiPage() {
       <div className="mx-auto max-w-3xl px-4 pb-16 text-center sm:px-6">
         <Link
           href="/automobiliai"
-          className="inline-flex items-center gap-2 bg-[#0F597B] hover:bg-[#0C4A66] text-white font-semibold py-3 px-6 rounded-lg transition"
+          className="inline-flex items-center gap-2 bg-petrol hover:bg-petrol-hover text-white font-semibold py-3 px-6 rounded-lg transition"
         >
           Naršyti automobilius
         </Link>

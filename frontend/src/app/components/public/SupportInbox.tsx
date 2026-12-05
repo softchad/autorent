@@ -121,18 +121,18 @@ export default function SupportInbox({
       <div className={`flex flex-col ${containerHeight}`}>
         <button
           onClick={() => setOpenId(null)}
-          className="mb-3 flex items-center gap-1.5 text-xs text-[#8899AA] hover:text-[#F7F7F7] transition"
+          className="mb-3 flex items-center gap-1.5 text-xs text-muted hover:text-fg transition"
         >
           <FiArrowLeft /> Visi pokalbiai
         </button>
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F7F7]">{conversation.tema}</h3>
+          <h3 className="text-sm font-semibold text-fg">{conversation.tema}</h3>
           <StatusPill busena={conversation.busena} />
         </div>
 
         {conversation.rezervacija && (
-          <p className="mb-3 text-xs text-[#707070]">
+          <p className="mb-3 text-xs text-dim">
             Susieta su: {conversation.rezervacija.marke} {conversation.rezervacija.modelis} (
             {conversation.rezervacija.rezervacijos_pradzia} - {conversation.rezervacija.rezervacijos_pabaiga})
           </p>
@@ -144,13 +144,13 @@ export default function SupportInbox({
               key={m.zinutes_id}
               className={
                 m.autoriaus_tipas === "klientas"
-                  ? "ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-[#0F597B]/20 border border-[#0F597B]/30 p-3"
-                  : "mr-auto max-w-[85%] rounded-xl rounded-tl-sm border border-[#1C2B3A] bg-[#0B121F] p-3"
+                  ? "ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-sky/10 border border-sky/30 p-3"
+                  : "mr-auto max-w-[85%] rounded-xl rounded-tl-sm border border-line bg-page p-3"
               }
             >
-              {m.autorius_vardas && <p className="mb-1 text-xs font-semibold text-[#4BAFD4]">{m.autorius_vardas}</p>}
-              <p className="whitespace-pre-wrap text-sm text-[#F7F7F7]">{m.tekstas}</p>
-              <p className="mt-1 text-[10px] text-[#707070]">{fmt(m.sukurimo_data)}</p>
+              {m.autorius_vardas && <p className="mb-1 text-xs font-semibold text-sky">{m.autorius_vardas}</p>}
+              <p className="whitespace-pre-wrap text-sm text-fg">{m.tekstas}</p>
+              <p className="mt-1 text-[10px] text-dim">{fmt(m.sukurimo_data)}</p>
             </div>
           ))}
         </div>
@@ -160,7 +160,7 @@ export default function SupportInbox({
             {conversation.sprendimo_santrauka && (
               <p className="text-xs text-emerald-300">Sprendimas: {conversation.sprendimo_santrauka}</p>
             )}
-            <p className="mt-1 text-[11px] text-[#707070]">
+            <p className="mt-1 text-[11px] text-dim">
               Jei parašysi naują žinutę, ši byla vėl bus atidaryta.
             </p>
           </div>
@@ -179,12 +179,12 @@ export default function SupportInbox({
             placeholder="Rašyk žinutę..."
             maxLength={5000}
             rows={2}
-            className="flex-1 resize-none rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
+            className="flex-1 resize-none rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg placeholder-dim focus:outline-none focus:border-sky"
           />
           <button
             onClick={handleSend}
             disabled={sending || !draft.trim()}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 transition"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 transition"
           >
             <FiSend /> {sending ? "..." : "Siųsti"}
           </button>
@@ -198,12 +198,12 @@ export default function SupportInbox({
     <div className={containerHeight}>
       <button
         onClick={() => setComposing(true)}
-        className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-semibold py-2.5 transition"
+        className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-petrol hover:bg-petrol-hover text-white text-sm font-semibold py-2.5 transition"
       >
         <FiPlus /> Naujas pokalbis
       </button>
 
-      {isLoading && <p className="text-sm text-[#8899AA]">Kraunama...</p>}
+      {isLoading && <p className="text-sm text-muted">Kraunama...</p>}
 
       {!isLoading && loadError && (
         <p className="py-4 text-center text-sm text-red-400">{loadError}</p>
@@ -211,8 +211,8 @@ export default function SupportInbox({
 
       {!isLoading && !loadError && conversations.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <FiInbox className="text-2xl text-[#3D4F63]" />
-          <p className="text-sm text-[#8899AA]">Pokalbių dar nėra.</p>
+          <FiInbox className="text-2xl text-dim" />
+          <p className="text-sm text-muted">Pokalbių dar nėra.</p>
         </div>
       )}
 
@@ -222,15 +222,15 @@ export default function SupportInbox({
             <button
               key={c.pokalbio_id}
               onClick={() => setOpenId(c.pokalbio_id)}
-              className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#1C2B3A] bg-[#0B121F] p-3.5 text-left hover:border-[#0F597B]/40 transition"
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-page p-3.5 text-left hover:border-line-strong transition"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  {c.neperskaityta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4BAFD4]" />}
-                  <p className="truncate text-sm font-semibold text-[#F7F7F7]">{c.tema}</p>
+                  {c.neperskaityta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky" />}
+                  <p className="truncate text-sm font-semibold text-fg">{c.tema}</p>
                 </div>
                 {c.paskutine_zinute && (
-                  <p className="mt-0.5 truncate text-xs text-[#8899AA]">
+                  <p className="mt-0.5 truncate text-xs text-muted">
                     {c.paskutine_zinute_autorius === "darbuotojas" ? "AutoRent: " : "Jūs: "}
                     {c.paskutine_zinute}
                   </p>
@@ -292,17 +292,17 @@ function NewConversationForm({
       <button
         type="button"
         onClick={onCancel}
-        className="flex items-center gap-1.5 text-xs text-[#8899AA] hover:text-[#F7F7F7] transition"
+        className="flex items-center gap-1.5 text-xs text-muted hover:text-fg transition"
       >
         <FiArrowLeft /> Atgal
       </button>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#8899AA]">Sritis</label>
+        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">Sritis</label>
         <select
           value={kategorija}
           onChange={(e) => setKategorija(e.target.value)}
-          className="w-full rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] focus:outline-none focus:border-[#0F597B]"
+          className="w-full rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg focus:outline-none focus:border-sky"
         >
           {KATEGORIJOS.map((k) => (
             <option key={k.value} value={k.value}>
@@ -314,13 +314,13 @@ function NewConversationForm({
 
       {reservations.length > 0 && (
         <div>
-          <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#8899AA]">
+          <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">
             Susijusi nuoma (nebūtina)
           </label>
           <select
             value={rezervacijosId}
             onChange={(e) => setRezervacijosId(e.target.value ? Number(e.target.value) : "")}
-            className="w-full rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] focus:outline-none focus:border-[#0F597B]"
+            className="w-full rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg focus:outline-none focus:border-sky"
           >
             <option value="">Nesusieta</option>
             {reservations.map((r) => (
@@ -339,7 +339,7 @@ function NewConversationForm({
         required
         minLength={3}
         maxLength={150}
-        className="w-full rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
+        className="w-full rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg placeholder-dim focus:outline-none focus:border-sky"
       />
       <textarea
         value={pranesimas}
@@ -348,7 +348,7 @@ function NewConversationForm({
         required
         maxLength={5000}
         rows={4}
-        className="w-full resize-none rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
+        className="w-full resize-none rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg placeholder-dim focus:outline-none focus:border-sky"
       />
 
       {error && <p className="text-xs text-red-400">{error}</p>}
@@ -356,7 +356,7 @@ function NewConversationForm({
       <button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-sm font-semibold py-2.5 transition"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-sm font-semibold py-2.5 transition"
       >
         <FiCheckCircle /> {submitting ? "Siunčiama..." : "Siųsti"}
       </button>

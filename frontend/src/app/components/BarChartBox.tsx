@@ -7,6 +7,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { palette } from "@/app/theme";
 
 type ChartData = {
   name: string;
@@ -26,26 +27,26 @@ export default function BarChartBox({
   title,
   data,
   height = 200,
-  barColor = "#4BAFD4",
+  barColor = palette.sky,
   valueLabel = "Kiekis",
 }: BarChartBoxProps) {
   return (
-    <div className="bg-[#0E1525] p-6 rounded shadow text-[#F7F7F7]">
-      <h2 className="text-sm font-semibold text-[#F7F7F7]  mb-4">{title}</h2>
+    <div className="bg-s1 p-6 rounded shadow text-fg">
+      <h2 className="text-sm font-semibold text-fg  mb-4">{title}</h2>
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#2D3748" />
-          <XAxis dataKey="name" stroke="#E2E8F0" />
-          <YAxis allowDecimals={false} stroke="#E2E8F0" />
+          <CartesianGrid strokeDasharray="3 3" stroke={palette.line} />
+          <XAxis dataKey="name" stroke={palette.muted} tick={{ fontSize: 12 }} />
+          <YAxis allowDecimals={false} stroke={palette.muted} tick={{ fontSize: 12 }} width={36} />
           <Tooltip
             cursor={{ fill: "rgba(255,255,255,0.06)" }}
             contentStyle={{
-              backgroundColor: "#1A2238",
-              border: "1px solid #1C2B3A",
+              backgroundColor: palette.s2,
+              border: `1px solid ${palette.line}`,
               borderRadius: "8px",
             }}
-            labelStyle={{ color: "#F7F7F7", fontWeight: 600 }}
-            itemStyle={{ color: "#8899AA" }}
+            labelStyle={{ color: palette.fg, fontWeight: 600 }}
+            itemStyle={{ color: palette.muted }}
             formatter={(value: number) => [value, valueLabel]}
           />
           <Bar dataKey="value" fill={barColor} radius={[4, 4, 0, 0]} />

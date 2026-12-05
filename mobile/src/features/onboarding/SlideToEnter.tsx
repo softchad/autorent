@@ -173,8 +173,8 @@ export function SlideToEnter({ label, accessibilityHint, onComplete, testID }: P
     >
       <Animated.Text style={[styles.label, { opacity: labelOpacity }]}>{label}</Animated.Text>
       <View style={styles.chevrons}>
-        <Ionicons name="chevron-forward" size={18} color="rgba(247, 247, 247, 0.35)" />
-        <Ionicons name="chevron-forward" size={18} color="rgba(247, 247, 247, 0.6)" />
+        <Ionicons name="chevron-forward" size={18} color="rgba(238, 241, 244, 0.35)" />
+        <Ionicons name="chevron-forward" size={18} color="rgba(238, 241, 244, 0.6)" />
         <Ionicons name="chevron-forward" size={18} color={colors.text} />
       </View>
       <Animated.View style={[styles.handle, { transform: [{ translateX: position }] }]} {...panResponder.panHandlers} testID={testID ? `${testID}-handle` : undefined}>

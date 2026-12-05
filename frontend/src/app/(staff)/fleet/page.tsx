@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 const MapComponent = dynamic(() => import("@/app/components/staff/MapComponent"), {
   ssr: false,
   loading: () => (
-    <div className="flex items-center justify-center h-[500px] mt-6 rounded-lg bg-[#0f172a] text-slate-400">
+    <div className="flex items-center justify-center h-[500px] mt-6 rounded-lg bg-s1 text-slate-400">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
         <span className="text-sm">Žemėlapis kraunamas...</span>
@@ -123,7 +123,7 @@ export default function CarsPage() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-[#F7F7F7]">Automobiliai</h1>
+        <h1 className="text-2xl font-bold text-fg">Automobiliai</h1>
         <CreateEntityButton
           buttonLabel="+ Pridėti automobilį"
           modalTitle="Naujas automobilis"
@@ -141,7 +141,7 @@ export default function CarsPage() {
         />
       </div>
 
-      <div className="flex flex-wrap gap-4 mb-6 text-[#707070]">
+      <div className="flex flex-wrap gap-4 mb-6 text-dim">
         <input
           type="text"
           value={search}

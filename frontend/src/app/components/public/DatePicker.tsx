@@ -95,13 +95,13 @@ export default function DatePicker({
       <Popover className="relative min-w-0">
         <div className="flex min-w-0 items-center gap-1">
           <PopoverButton className="flex min-w-0 items-center gap-2 text-left focus:outline-none">
-            <FiCalendar className="shrink-0 text-[#4BAFD4] text-base" />
+            <FiCalendar className="shrink-0 text-sky text-base" />
             {selected ? (
-              <span className="truncate text-sm font-medium text-[#F7F7F7]">
+              <span className="truncate text-sm font-medium text-fg">
                 {selected.getDate()} {MONTHS_SHORT[selected.getMonth()]}
               </span>
             ) : (
-              <span className="truncate text-sm text-[#707070]">{label}</span>
+              <span className="truncate text-sm text-dim">{label}</span>
             )}
           </PopoverButton>
           {selected && allowClear && (
@@ -112,7 +112,7 @@ export default function DatePicker({
                 onChange("");
               }}
               aria-label={`Išvalyti datą (${label})`}
-              className="shrink-0 rounded-full p-0.5 text-[#707070] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+              className="shrink-0 rounded-full p-0.5 text-dim hover:bg-s2 hover:text-fg transition"
             >
               <FiX className="text-sm" />
             </button>
@@ -122,7 +122,7 @@ export default function DatePicker({
         <PopoverPanel
           transition
           anchor="bottom end"
-          className="z-50 mt-2 w-[280px] rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-4 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+          className="z-50 mt-2 w-[280px] rounded-2xl border border-line bg-s1 p-4 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
         >
           {({ close }) => (
             <CalendarGrid
@@ -147,19 +147,19 @@ export default function DatePicker({
 
   return (
     <Popover className="relative">
-      <span className="block text-sm font-semibold uppercase tracking-wide text-[#8899AA] mb-2">{label}</span>
-      <span className="relative flex h-[72px] min-w-0 items-center rounded-2xl border border-[#1C2B3A] bg-[#1A2238] transition group-hover:border-[#0F597B]/50 data-[active]:border-[#0F597B]">
+      <span className="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">{label}</span>
+      <span className="relative flex h-[72px] min-w-0 items-center rounded-2xl border border-line bg-s2 transition group-hover:border-line-strong data-[active]:border-sky">
         <PopoverButton className="flex h-full min-w-0 flex-1 items-center gap-2.5 px-5 text-left focus:outline-none">
-          <FiCalendar className="shrink-0 text-[#4BAFD4] text-xl" />
+          <FiCalendar className="shrink-0 text-sky text-xl" />
           {selected ? (
             <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-lg font-semibold text-[#F7F7F7]">
+              <span className="truncate text-lg font-semibold text-fg">
                 {selected.getDate()} {MONTHS_SHORT[selected.getMonth()]}
               </span>
-              <span className="truncate text-xs text-[#707070]">{selected.getFullYear()}</span>
+              <span className="truncate text-xs text-dim">{selected.getFullYear()}</span>
             </span>
           ) : (
-            <span className="truncate text-lg text-[#3D4F63]">Pasirinkite datą</span>
+            <span className="truncate text-lg text-dim">Pasirinkite datą</span>
           )}
         </PopoverButton>
         {selected && allowClear && (
@@ -167,7 +167,7 @@ export default function DatePicker({
             type="button"
             onClick={() => onChange("")}
             aria-label={`Išvalyti datą (${label})`}
-            className="shrink-0 rounded-full p-1.5 mr-4 text-[#707070] hover:bg-[#0B121F] hover:text-[#F7F7F7] transition"
+            className="shrink-0 rounded-full p-1.5 mr-4 text-dim hover:bg-page hover:text-fg transition"
           >
             <FiX />
           </button>
@@ -177,7 +177,7 @@ export default function DatePicker({
       <PopoverPanel
         transition
         anchor="bottom start"
-        className="z-50 mt-2 w-[300px] rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-4 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+        className="z-50 mt-2 w-[300px] rounded-2xl border border-line bg-s1 p-4 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
       >
         {({ close }) => (
           <CalendarGrid
@@ -228,18 +228,18 @@ function CalendarGrid({
         <button
           type="button"
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-          className="p-1.5 rounded-lg text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+          className="p-1.5 rounded-lg text-muted hover:bg-s2 hover:text-fg transition"
           aria-label="Ankstesnis mėnuo"
         >
           <FiChevronLeft />
         </button>
-        <span className="text-sm font-semibold text-[#F7F7F7]">
+        <span className="text-sm font-semibold text-fg">
           {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
         </span>
         <button
           type="button"
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-          className="p-1.5 rounded-lg text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+          className="p-1.5 rounded-lg text-muted hover:bg-s2 hover:text-fg transition"
           aria-label="Kitas mėnuo"
         >
           <FiChevronRight />
@@ -248,7 +248,7 @@ function CalendarGrid({
 
       <div className="grid grid-cols-7 gap-1 mb-1">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="text-center text-[10px] font-semibold text-[#3D4F63] py-1">
+          <div key={w} className="text-center text-[10px] font-semibold text-dim py-1">
             {w}
           </div>
         ))}
@@ -270,9 +270,9 @@ function CalendarGrid({
                 onClick={() => onPick(day)}
                 title={isBusy ? "Užimta šią dieną" : undefined}
                 className={`aspect-square rounded-lg text-sm font-medium transition
-                  ${isBusy ? "text-rose-500/70 line-through cursor-not-allowed bg-rose-500/10" : disabled ? "text-[#2A3548] cursor-not-allowed" : "text-[#C5CEDA] hover:bg-[#1A2238]"}
-                  ${isSelected ? "bg-[#0F597B] text-white hover:bg-[#0F597B]" : ""}
-                  ${isToday && !isSelected ? "border border-[#0F597B]/60" : ""}
+                  ${isBusy ? "text-rose-500/70 line-through cursor-not-allowed bg-rose-500/10" : disabled ? "text-dim cursor-not-allowed" : "text-fg-soft hover:bg-s2"}
+                  ${isSelected ? "bg-petrol text-white hover:bg-petrol" : ""}
+                  ${isToday && !isSelected ? "border border-sky/30" : ""}
                 `}
               >
                 {day.getDate()}
@@ -283,7 +283,7 @@ function CalendarGrid({
       </div>
 
       {disabledDates && disabledDates.size > 0 && (
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[#707070]">
+        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-dim">
           <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-500/20 border border-rose-500/40" />
           Užimtos dienos
         </p>

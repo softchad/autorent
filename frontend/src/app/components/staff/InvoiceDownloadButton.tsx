@@ -36,7 +36,7 @@ export default function InvoiceDownloadButton({ invoice, orderInfo }: Props) {
     <button
       title="Atsisiųsti PDF"
       onClick={handleDownload}
-      className="p-1.5 rounded-lg transition-all text-base text-[#3D4F63] hover:bg-teal-900/30 hover:text-teal-400"
+      className="p-1.5 rounded-lg transition-all text-base text-dim hover:bg-teal-900/30 hover:text-teal-400"
       aria-label="Atsisiųsti PDF"
     >
       <FiDownload />

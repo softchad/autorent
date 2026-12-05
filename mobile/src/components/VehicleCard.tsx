@@ -37,7 +37,7 @@ export function VehicleCard({ title, subtitle, price, priceUnit, image, onPress,
       <View style={styles.image}>
         <Image source={image} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
         {/* Apačioje nuotrauka užtamsinama, kad baltas tekstas būtų įskaitomas ant bet kokios nuotraukos. */}
-        <LinearGradient colors={['rgba(11, 18, 31, 0.94)', 'rgba(11, 18, 31, 0.05)', 'rgba(11, 18, 31, 0.96)']} locations={[0.25, 0.6, 1]} style={styles.shade} />
+        <LinearGradient colors={['rgba(12, 17, 23, 0.94)', 'rgba(12, 17, 23, 0.05)', 'rgba(12, 17, 23, 0.96)']} locations={[0.25, 0.6, 1]} style={styles.shade} />
         {badge ? <View style={styles.badge}>{badge}</View> : null}
         {tag ? (
           <View style={styles.tag}>
@@ -57,7 +57,7 @@ export function VehicleCard({ title, subtitle, price, priceUnit, image, onPress,
           <View style={styles.texts}>
             <View style={styles.priceRow}>
               <Text style={styles.price}>{price}</Text>
-              <Text style={styles.priceUnit}>{priceUnit}</Text>
+              <Text style={styles.priceUnit} textBreakStrategy="simple">{priceUnit}</Text>
             </View>
           </View>
         </View>

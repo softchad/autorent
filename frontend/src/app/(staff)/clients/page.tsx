@@ -88,8 +88,8 @@ export default function ClientsPage() {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <div className="text-[#707070]">
-      <div className="flex justify-between items-center mb-6 text-[#F7F7F7]">
+    <div className="text-dim">
+      <div className="flex justify-between items-center mb-6 text-fg">
         <h1 className="text-2xl font-bold">Klientai</h1>
         <CreateEntityButton
           buttonLabel="+ Naujas klientas"

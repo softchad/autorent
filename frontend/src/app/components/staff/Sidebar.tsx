@@ -4,13 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import LogoutButton from "./LogoutButton";
-import Image from "next/image";
 import {
   FiHome, FiTruck, FiCalendar, FiClipboard,
   FiUsers, FiHelpCircle, FiFileText, FiBriefcase, FiUser,
 } from "react-icons/fi";
-import image from "@/assets/logo-full.png";
 import { useGetCurrentUserQuery } from "@/store/autorentApi";
+import { BrandLockup } from "@/app/components/BrandMark";
 
 // Tas pats rinkinys kaip backend SUPPORT_ROLES (support_service.py) - Mechanikas jame NĖRA, tad /support endpoint'ai jam VISI grąžina 403 (žr. require_support_access). "supportOnly" žemiau paslepia šį punktą tokiam vartotojui, kad jis nenueitų į puslapį, kuris tyliai parodytų klaidinantį "bylų nėra" (vietoj aiškaus "neturite teisės") - žr. useStaffSupport.ts useStaffConversationList, kuris 403 atsakymą tiesiog palieka tuščią sąrašą.
 const SUPPORT_ROLES = new Set(["Administratorius", "Vadybininkas", "Klientų aptarnavimas"]);
@@ -34,10 +33,10 @@ export default function Sidebar() {
   const visibleMenu = menu.filter((item) => !item.supportOnly || (currentUser && SUPPORT_ROLES.has(currentUser.pareigos)));
 
   return (
-    <aside className="w-60 shrink-0 bg-[#080617] border-r border-[#1C2B3A] flex flex-col min-h-screen z-10">
+    <aside className="w-60 shrink-0 bg-page border-r border-line flex flex-col min-h-screen z-10">
       {/* Logotipas */}
-      <div className="px-5 py-6 border-b border-[#1C2B3A]">
-        <Image src={image} alt="AutoRent" width={130} height={28} className="select-none" />
+      <div className="px-5 py-6 border-b border-line">
+        <BrandLockup light="orange" />
       </div>
 
       {/* Navigacija */}
@@ -51,19 +50,19 @@ export default function Sidebar() {
               className={clsx(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                 active
-                  ? "bg-[#0F597B]/20 text-[#4BAFD4] border border-[#0F597B]/30"
-                  : "text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7]"
+                  ? "bg-sky/10 text-sky border border-sky/30"
+                  : "text-muted hover:bg-s2 hover:text-fg"
               )}
             >
               <Icon
                 className={clsx(
                   "text-base shrink-0 transition-colors",
-                  active ? "text-[#4BAFD4]" : "text-[#3D4F63] group-hover:text-[#8899AA]"
+                  active ? "text-sky" : "text-dim group-hover:text-muted"
                 )}
               />
               {label}
               {active && (
-                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#4BAFD4]" />
+                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-sky" />
               )}
             </Link>
           );
@@ -71,9 +70,9 @@ export default function Sidebar() {
       </nav>
 
       {/* Poraštė */}
-      <div className="px-3 pb-4 border-t border-[#1C2B3A] pt-3">
+      <div className="px-3 pb-4 border-t border-line pt-3">
         <LogoutButton />
-        <p className="text-center text-xs text-[#3D4F63] mt-3">
+        <p className="text-center text-xs text-dim mt-3">
           © {new Date().getFullYear()} AutoRent
         </p>
       </div>

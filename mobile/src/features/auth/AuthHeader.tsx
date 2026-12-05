@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '@/theme';
-import { brandImages } from '@/theme/images';
+import { BrandMark } from '@/components/BrandMark';
 
 type Props = { title: string; subtitle: string };
 
@@ -11,7 +11,7 @@ export function AuthHeader({ title, subtitle }: Props) {
       <View style={styles.heading}>
         <Text style={styles.title} accessibilityRole="header">{title}</Text>
         <View style={styles.mark}>
-          <Image source={brandImages.logoMark} style={styles.logo} resizeMode="contain" accessible={false} />
+          <BrandMark height={17} />
         </View>
       </View>
       <Text style={styles.subtitle}>{subtitle}</Text>
@@ -24,6 +24,5 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   title: { ...typography.title, fontSize: 30, lineHeight: 38, flex: 1 },
   mark: { width: 64, height: 64, padding: spacing.sm, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.brand, backgroundColor: colors.background },
-  logo: { width: '100%', height: '100%' },
   subtitle: { ...typography.body, color: colors.textMuted },
 });

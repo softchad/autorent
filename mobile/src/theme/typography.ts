@@ -6,6 +6,7 @@ const REGULAR = fonts.regular;
 const MEDIUM = fonts.medium;
 const SEMIBOLD = fonts.semibold;
 const BOLD = fonts.bold;
+const NUMERIC = fonts.numeric;
 
 type TypographyName =
   | 'display'
@@ -80,9 +81,10 @@ export const typography: Record<TypographyName, TextStyle> = {
     lineHeight: 22,
   },
   price: {
-    fontFamily: BOLD,
-    fontSize: 22,
+    fontFamily: NUMERIC,
+    fontSize: 24,
     lineHeight: 28,
+    fontVariant: ['tabular-nums'],
     color: colors.text,
   },
 };

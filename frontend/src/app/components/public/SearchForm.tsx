@@ -41,12 +41,12 @@ export default function SearchForm({
     return (
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-2 lg:gap-5 bg-[#1A2238] border border-[#1C2B3A] rounded-2xl lg:rounded-full px-3 lg:pl-6 lg:pr-1.5 py-1.5 shadow-lg"
+        className="flex flex-wrap items-center gap-2 lg:gap-5 bg-s2 border border-line rounded-2xl lg:rounded-full px-3 lg:pl-6 lg:pr-1.5 py-1.5 shadow-lg"
       >
         <LocationSearch value={value.location} onChange={(v) => set({ location: v })} placeholder="Vieta" compact />
-        <div className="h-5 w-px bg-[#1C2B3A] shrink-0" />
+        <div className="h-5 w-px bg-line shrink-0" />
         <DatePicker label="Nuo" value={value.dateFrom} onChange={setDateFrom} compact allowClear={false} />
-        <div className="h-5 w-px bg-[#1C2B3A] shrink-0" />
+        <div className="h-5 w-px bg-line shrink-0" />
         <DatePicker
           label="Iki"
           value={value.dateTo}
@@ -58,7 +58,7 @@ export default function SearchForm({
         <button
           type="submit"
           aria-label="Ieškoti"
-          className="shrink-0 bg-[#FF7A1A] hover:bg-[#FF8C3D] text-[#0B121F] p-2.5 rounded-full transition"
+          className="shrink-0 bg-accent hover:bg-accent-hover text-page p-2.5 rounded-full transition"
         >
           <FiSearch className="text-sm" />
         </button>
@@ -69,11 +69,11 @@ export default function SearchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="group mt-10 mx-auto max-w-5xl rounded-[32px] border-2 border-[#0F597B]/50 bg-[#0E1525]/95 backdrop-blur p-4 shadow-[0_0_0_1px_rgba(15,89,123,0.2),0_40px_100px_-20px_rgba(0,0,0,0.75)] sm:p-6 text-left"
+      className="group mt-10 mx-auto max-w-5xl rounded-[32px] border border-line-strong bg-s1/95 backdrop-blur p-4 shadow-[0_0_0_1px_rgba(0,0,0,0.2),0_40px_100px_-20px_rgba(0,0,0,0.75)] sm:p-6 text-left"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.3fr_1fr_1fr_auto] sm:items-end">
         <label className="block min-w-0">
-          <span className="block text-sm font-semibold uppercase tracking-wide text-[#8899AA] mb-2">
+          <span className="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">
             Paėmimo vieta
           </span>
           <LocationSearch
@@ -98,7 +98,7 @@ export default function SearchForm({
 
         <button
           type="submit"
-          className="flex h-[72px] items-center justify-center gap-2 rounded-2xl bg-[#FF7A1A] px-8 text-lg font-bold text-[#0B121F] shadow-[0_10px_30px_-8px_rgba(255,122,26,0.6)] transition hover:-translate-y-0.5 hover:bg-[#FF8C3D] hover:shadow-[0_14px_36px_-8px_rgba(255,122,26,0.75)]"
+          className="flex h-[72px] items-center justify-center gap-2 rounded-2xl bg-accent px-8 text-lg font-bold text-page shadow-[0_10px_30px_-8px_rgba(255,122,26,0.6)] transition hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_14px_36px_-8px_rgba(255,122,26,0.75)]"
         >
           <FiSearch className="text-xl" />
           Ieškoti

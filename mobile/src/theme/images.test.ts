@@ -40,7 +40,7 @@ describe('getCarPhoto', () => {
 });
 
 describe('tipografija', () => {
-  it('visi stiliai naudoja Lexend šriftą', () => {
+  it('visi stiliai naudoja projekto šriftus', () => {
     const families = Object.values(fonts) as string[];
 
     for (const style of Object.values(typography)) {

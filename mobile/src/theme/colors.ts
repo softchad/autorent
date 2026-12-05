@@ -1,52 +1,52 @@
-// AutoRent spalvos: tamsūs fonai, mėlyna ir oranžiniai akcentai.
+// AutoRent spalvos: neutralūs grafito fonai, žydra pasirinkimui ir oranžinė pagrindiniams veiksmams.
 export const colors = {
-  background: '#0B121F',
-  surfaceAlt: '#0E1525',
-  surface: '#102435',
-  surfaceRaised: '#142B3D',
-  neutralSoft: '#17364A',
+  background: '#0C1117',
+  surfaceAlt: '#121920',
+  surface: '#18212A',
+  surfaceRaised: '#212C37',
+  neutralSoft: '#26313C',
 
   // Skiriamosios linijos ir ryškesni kontūrai.
-  border: '#1C2B3A',
-  borderStrong: '#2B4A60',
+  border: '#26313C',
+  borderStrong: '#3A4856',
 
-  text: '#F7F7F7',
-  textMuted: '#8FA2BF',
+  text: '#EEF1F4',
+  textMuted: '#8C99A8',
 
   // Prekės ženklo mėlyna.
   brand: '#0F597B',
   brandPressed: '#0C4863',
-  textOnBrand: '#F7F7F7',
+  textOnBrand: '#EEF1F4',
 
   // Žydra tekstui, piktogramoms ir pasirinkimui.
   primary: '#5CC8F0',
   primaryPressed: '#8AD8F5',
-  primarySoft: '#123A52',
-  textOnPrimary: '#0B121F',
+  primarySoft: '#14313F',
+  textOnPrimary: '#0C1117',
 
   // Oranžinė pagrindiniams veiksmams.
   accent: '#FF7A1A',
   accentHighlight: '#FF831E',
   accentPressed: '#FF8C3D',
-  textOnAccent: '#0B121F',
+  textOnAccent: '#1A0D02',
 
   success: '#4ADE80',
-  successSoft: '#11362A',
+  successSoft: '#12301F',
   warning: '#FBBF24',
   warningSoft: '#3A2D0E',
-  danger: '#FF8080',
-  dangerSoft: '#3F1B24',
+  danger: '#FF6B6B',
+  dangerSoft: '#3D1C22',
 } as const;
 
 export type ColorName = keyof typeof colors;
 
 // Permatomi sluoksniai. Jų kontrastas priklausys ir nuo turinio po jais.
 export const overlays = {
-  scrim: 'rgba(7, 11, 20, 0.72)',
-  glass: 'rgba(10, 35, 52, 0.86)',
-  glassLight: 'rgba(247, 247, 247, 0.10)',
-  glassBorder: 'rgba(247, 247, 247, 0.16)',
-  gridLine: 'rgba(143, 162, 191, 0.07)',
+  scrim: 'rgba(8, 11, 15, 0.72)',
+  glass: 'rgba(18, 25, 32, 0.92)',
+  glassLight: 'rgba(238, 241, 244, 0.10)',
+  glassBorder: 'rgba(238, 241, 244, 0.16)',
+  gridLine: 'rgba(140, 153, 168, 0.07)',
 } as const;
 
 // Numatomos teksto ir fono poros, kurių kontrastą tikrina testas.

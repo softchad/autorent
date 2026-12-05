@@ -56,7 +56,7 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 text-white">
-      <section className="bg-[#0E1525] p-6 rounded-xl shadow-xl">
+      <section className="bg-s1 p-6 rounded-xl shadow-xl">
         <h2 className="text-lg font-semibold mb-4 text-white">
           Darbuotojo informacija
         </h2>
@@ -92,7 +92,7 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section className="bg-[#0E1525] p-6 rounded-xl shadow-xl">
+      <section className="bg-s1 p-6 rounded-xl shadow-xl">
         <h2 className="text-lg font-semibold mb-4 text-white">
           Sesijos informacija
         </h2>
@@ -109,7 +109,7 @@ export default function ProfilePage() {
       </section>
 
       {/* Slaptažodžio keitimo forma rodoma prisijungusiems darbuotojams; /change-password API tikrina dabartinį slaptažodį ir grąžina aiškią klaidą paskyrai, prisijungiančiai tik per OAuth. */}
-      <section className="bg-[#0E1525] p-6 rounded-xl shadow-xl">
+      <section className="bg-s1 p-6 rounded-xl shadow-xl">
         <h2 className="text-lg font-semibold mb-4 text-white">
           Keisti slaptažodį
         </h2>
@@ -122,25 +122,25 @@ export default function ProfilePage() {
             placeholder="Dabartinis slaptažodis"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
-            className="border border-gray-700 bg-[#1E2B45] text-white p-2 rounded"
+            className="border border-gray-700 bg-s3 text-white p-2 rounded"
           />
           <input
             type="password"
             placeholder="Naujas slaptažodis"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="border border-gray-700 bg-[#1E2B45] text-white p-2 rounded"
+            className="border border-gray-700 bg-s3 text-white p-2 rounded"
           />
           <input
             type="password"
             placeholder="Pakartokite naują slaptažodį"
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
-            className="border border-gray-700 bg-[#1E2B45] text-white p-2 rounded"
+            className="border border-gray-700 bg-s3 text-white p-2 rounded"
           />
           <button
             type="submit"
-            className="bg-[#0F597B] text-white py-2 rounded hover:bg-[#0C374D] disabled:opacity-60"
+            className="bg-petrol text-white py-2 rounded hover:bg-petrol-hover disabled:opacity-60"
             disabled={isChanging}
           >
             {isChanging ? "Keičiama..." : "Išsaugoti pakeitimus"}

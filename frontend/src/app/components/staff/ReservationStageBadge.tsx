@@ -1,9 +1,9 @@
 const tones = {
-  warning: "bg-[#3A2D0E] text-[#FBBF24]",
-  success: "bg-[#11362A] text-[#4ADE80]",
-  info: "bg-[#123A52] text-[#5CC8F0]",
-  neutral: "bg-[#17364A] text-[#8FA2BF]",
-  danger: "bg-[#3F1B24] text-[#FF8080]",
+  warning: "bg-warn-soft text-warn",
+  success: "bg-ok-soft text-ok",
+  info: "bg-sky-soft text-sky",
+  neutral: "bg-s3 text-muted",
+  danger: "bg-bad-soft text-bad",
 };
 
 export const reservationStages = new Map([

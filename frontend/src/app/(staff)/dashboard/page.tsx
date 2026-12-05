@@ -114,35 +114,35 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6 text-[#F7F7F7] ">Dashboard</h1>
+      <h1 className="text-2xl font-bold mb-6 text-fg ">Dashboard</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
         <StatCard
-          color="bg-[#163858]"
+          color="bg-s3"
           title="Laisvi automobiliai"
           value={laisvi}
           icon={<FiTruck />}
         />
         <StatCard
-          color="bg-[#3D3F5A]"
+          color="bg-s3"
           title="Servise esantys automobiliai"
           value={servise}
           icon={<FiTool />}
         />
         <StatCard
-          color="bg-[#5B2C3A]"
+          color="bg-bad-soft"
           title="Nebaigtų nuomų sąskaitos"
           value={neapmoketosSaskaitos}
           icon={<FiCreditCard />}
         />
         <StatCard
-          color="bg-[#533D52]"
+          color="bg-s3"
           title="Neatsakytos užklausos"
           value={neatsakytosUzklausos}
           icon={<FiAlertCircle />}
         />
         <StatCard
-          color="bg-[#12344D]"
+          color="bg-s3"
           title="Grąžinimai šiandien"
           value={siandienGrazinimai}
           icon={<FiCornerDownLeft />}
@@ -154,18 +154,18 @@ export default function DashboardPage() {
         <PieChartBox title="Automobilių statusai" data={pieData} valueLabel="Automobilių skaičius" />
       </div>
 
-      <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-5 mb-8">
+      <div className="rounded-2xl border border-line bg-s1 p-5 mb-8">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-[#F7F7F7]">Naujausios pagalbos užklausos</h2>
-          <Link href="/support" className="text-sm text-[#4BAFD4] hover:underline">
+          <h2 className="text-lg font-bold text-fg">Naujausios pagalbos užklausos</h2>
+          <Link href="/support" className="text-sm text-sky hover:underline">
             Visos užklausos
           </Link>
         </div>
 
         {latestSupportRequests.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <FiInbox className="text-2xl text-[#3D4F63]" />
-            <p className="text-sm text-[#8899AA]">Neatsakytų užklausų nėra.</p>
+            <FiInbox className="text-2xl text-dim" />
+            <p className="text-sm text-muted">Neatsakytų užklausų nėra.</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -173,13 +173,13 @@ export default function DashboardPage() {
               <Link
                 key={p.pokalbio_id}
                 href="/support"
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#1C2B3A] bg-[#0E0B1F] p-3 transition hover:border-[#0F597B]/40"
+                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-page p-3 transition hover:border-line-strong"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#F7F7F7]">{p.kliento_vardas}</p>
-                  <p className="truncate text-xs text-[#8899AA]">{p.tema}</p>
+                  <p className="truncate text-sm font-semibold text-fg">{p.kliento_vardas}</p>
+                  <p className="truncate text-xs text-muted">{p.tema}</p>
                 </div>
-                <span className="shrink-0 text-xs text-[#707070]">
+                <span className="shrink-0 text-xs text-dim">
                   {new Date(p.atnaujinimo_data).toLocaleString("lt-LT", { dateStyle: "short", timeStyle: "short" })}
                 </span>
               </Link>
@@ -189,7 +189,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="bg-gray">
-        <h2 className="text-lg font-bold mb-4 text-[#F7F7F7] ">
+        <h2 className="text-lg font-bold mb-4 text-fg ">
           Naujausios rezervacijos
         </h2>
         <DataTable<Reservation>

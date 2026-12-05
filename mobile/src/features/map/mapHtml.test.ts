@@ -165,7 +165,7 @@ describe('buildMapHtml', () => {
     expect(html).toContain('invert(100%)');
     expect(html).toContain("attributionControl.setPosition('topright')");
     expect(html).toContain('OpenStreetMap contributors');
-    expect(html).toContain('background: #0B121F');
+    expect(html).toContain('background: #0C1117');
   });
 
   it('be kliento vietos ir maršruto nieko papildomo nebraižo', () => {

@@ -3,10 +3,11 @@
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { LOCATIONS } from "@/utils/locations";
+import { palette } from "@/app/theme";
 
 // translate(-50%,-100%), kad žymeklio GALAS, ne centras, rodytų į koordinatę.
 function priceIcon(minPrice: number, active: boolean) {
-  const color = active ? "#FF7A1A" : "#0F597B";
+  const color = active ? palette.accent : palette.petrol;
   const carSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M5 11.5L6.3 7.6C6.6 6.6 7.6 6 8.6 6h6.8c1 0 2 .6 2.3 1.6L19 11.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="3.5" y="11.5" width="17" height="5.5" rx="2" stroke="white" stroke-width="1.8"/>

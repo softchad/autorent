@@ -3,7 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { lt } from '@/i18n/lt';
-import { colors, typography } from '@/theme';
+import { colors, fonts, typography } from '@/theme';
 import { formatCountdown } from '@/utils/format';
 import { remainingSeconds, TimerPhase, timerPhase, timerProgress } from './holdTimer';
 
@@ -89,6 +89,6 @@ export function CountdownRing({ remainingMs, totalMs, size = 160 }: Props) {
 const styles = StyleSheet.create({
   wrapper: { alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   svg: { position: 'absolute' },
-  time: { ...typography.title, fontVariant: ['tabular-nums'] },
+  time: { ...typography.title, fontFamily: fonts.numeric, fontVariant: ['tabular-nums'] },
   caption: { ...typography.caption, textAlign: 'center', maxWidth: 110 },
 });

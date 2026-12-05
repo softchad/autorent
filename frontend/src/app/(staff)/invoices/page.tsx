@@ -93,7 +93,7 @@ export default function InvoicesPage() {
               const order = orders.find((o) => o.uzsakymo_id === s.order_id);
               if (order) setOrderModalOrder(order);
             }}
-            className="p-1.5 rounded-lg transition-all text-base text-[#3D4F63] hover:bg-purple-900/30 hover:text-purple-400"
+            className="p-1.5 rounded-lg transition-all text-base text-dim hover:bg-purple-900/30 hover:text-purple-400"
             aria-label="Užsakymo informacija"
           >
             <FiClipboard />
@@ -114,7 +114,7 @@ export default function InvoicesPage() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-[#F7F7F7]">Sąskaitos</h1>
+        <h1 className="text-2xl font-bold text-fg">Sąskaitos</h1>
         <CreateInvoiceButton
           orders={orders}
           invoices={invoices}
@@ -126,7 +126,7 @@ export default function InvoicesPage() {
         />
       </div>
 
-      <div className="flex flex-wrap gap-4 mb-6 text-[#707070]">
+      <div className="flex flex-wrap gap-4 mb-6 text-dim">
         <input
           type="text"
           placeholder="Ieškoti pagal klientą ar sąskaitos nr."

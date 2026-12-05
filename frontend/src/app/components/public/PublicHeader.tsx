@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import {
   FiMenu,
@@ -19,11 +18,11 @@ import {
 } from "react-icons/fi";
 import { FaRoad } from "react-icons/fa6";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import logo from "@/assets/logo-full.png";
 import SearchForm, { SearchValue } from "./SearchForm";
 import SignInModal from "./SignInModal";
 import ClientAvatar from "./ClientAvatar";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
+import { BrandLockup } from "@/app/components/BrandMark";
 
 // Tik realūs, atskiri puslapiai - jokios scroll-to-section navigacijos.
 const NAV_ITEMS = [
@@ -87,13 +86,13 @@ export default function PublicHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-[#1C2B3A] bg-[#0B121F]/85 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-page/85 backdrop-blur">
         {/* Fiksuotas h-16 aukštis išlaiko vienodą antraštės dydį tiek su paieška, tiek be jos; paieškos, logotipo ir meniu elementai telpa tame pačiame išdėstyme. */}
-        <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="flex h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setNavOpen(true)}
-              className="shrink-0 rounded-lg p-1.5 text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+              className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-s2 hover:text-fg transition"
               aria-label="Atidaryti meniu"
               aria-expanded={navOpen}
             >
@@ -101,7 +100,8 @@ export default function PublicHeader({
             </button>
 
             <Link href="/" className="shrink-0">
-              <Image src={logo} alt="AutoRent" width={130} height={15} className="select-none" />
+              <span className="sm:hidden"><BrandLockup light="sky" size={15} /></span>
+              <span className="hidden sm:inline"><BrandLockup light="sky" /></span>
             </Link>
           </div>
 
@@ -123,21 +123,22 @@ export default function PublicHeader({
 
           {customer ? (
             <Menu as="div" className="relative shrink-0">
-              <MenuButton className="flex items-center gap-2 bg-[#1A2238] hover:bg-[#1E2A47] border border-[#1C2B3A] text-[#F7F7F7] text-sm font-medium pl-2 pr-3 py-1.5 rounded-full transition focus:outline-none">
+              <MenuButton className="flex items-center gap-2 bg-s2 hover:bg-s3 border border-line text-fg text-sm font-medium pl-2 pr-3 py-1.5 rounded-full transition focus:outline-none">
                 <ClientAvatar name={customer.vardas} seed={customer.kliento_id} size={28} />
-                {customer.vardas}
-                <FiChevronDown className="text-xs text-[#8899AA]" />
+                {/* Telefone matomas tik avataras; platesniame ekrane ilgas vardas trumpinamas daugtaškiu. */}
+                <span className="sr-only sm:not-sr-only sm:inline-block sm:max-w-40 sm:truncate">{customer.vardas}</span>
+                <FiChevronDown className="text-xs text-muted" />
               </MenuButton>
               <MenuItems
                 transition
                 anchor="bottom end"
-                className="z-50 mt-2 w-56 rounded-xl border border-[#1C2B3A] bg-[#0E1525] p-1.5 shadow-2xl focus:outline-none origin-top-right transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+                className="z-50 mt-2 w-56 rounded-xl border border-line bg-s1 p-1.5 shadow-2xl focus:outline-none origin-top-right transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
               >
                 <MenuItem>
                   {({ focus }) => (
                     <Link
                       href="/paskyra"
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-[#1A2238] text-[#F7F7F7]" : "text-[#C5CEDA]"}`}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-s2 text-fg" : "text-fg-soft"}`}
                     >
                       <FiUser /> Mano paskyra
                     </Link>
@@ -147,18 +148,18 @@ export default function PublicHeader({
                   {({ focus }) => (
                     <Link
                       href="/paskyra?tab=pastas"
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-[#1A2238] text-[#F7F7F7]" : "text-[#C5CEDA]"}`}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-s2 text-fg" : "text-fg-soft"}`}
                     >
                       <FiInbox /> Mano pašto dėžutė
                     </Link>
                   )}
                 </MenuItem>
-                <div className="my-1 h-px bg-[#1C2B3A]" />
+                <div className="my-1 h-px bg-line" />
                 <MenuItem>
                   {({ focus }) => (
                     <button
                       onClick={handleLogout}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-[#1A2238] text-[#F7F7F7]" : "text-[#C5CEDA]"}`}
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-s2 text-fg" : "text-fg-soft"}`}
                     >
                       <FiLogOut /> Atsijungti
                     </button>
@@ -169,14 +170,14 @@ export default function PublicHeader({
           ) : (
             <button
               onClick={() => setSignInOpen(true)}
-              className="shrink-0 bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+              className="shrink-0 bg-petrol hover:bg-petrol-hover text-white text-sm font-medium px-4 py-2 rounded-lg transition"
             >
               Prisijungti
             </button>
           )}
         </div>
         {showCompactSearch && (
-          <div className="border-t border-[#1C2B3A] px-3 py-2 lg:hidden">
+          <div className="border-t border-line px-3 py-2 lg:hidden">
             <SearchForm value={searchValue} onChange={onSearchChange} onSubmit={onSearchSubmit} variant="compact" />
           </div>
         )}
@@ -192,26 +193,26 @@ export default function PublicHeader({
       >
         {/* z-[2000] visam overlay - Leaflet žemėlapio (naudojamo /automobiliai) vidiniai sluoksniai (markeriai/popup/kontrolės) patys siekia iki z-index:1000. */}
         <div
-          className="absolute inset-0 bg-[#000000]/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           onClick={() => setNavOpen(false)}
           aria-hidden
         />
         <nav
-          className={`relative flex h-full w-full max-w-xs flex-col bg-[#060A14] border-r border-[#1C2B3A] shadow-2xl transition-transform duration-300 ease-out ${
+          className={`relative flex h-full w-full max-w-xs flex-col bg-page-deep border-r border-line shadow-2xl transition-transform duration-300 ease-out ${
             navOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="flex items-center justify-between px-5 pt-6 pb-4">
-            <Image src={logo} alt="AutoRent" width={130} height={15} className="select-none" />
+            <BrandLockup light="sky" />
             <button
               onClick={() => setNavOpen(false)}
-              className="rounded-lg p-1.5 text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+              className="rounded-lg p-1.5 text-muted hover:bg-s2 hover:text-fg transition"
               aria-label="Uždaryti meniu"
             >
               <FiX className="text-xl" />
             </button>
           </div>
-          <div className="mx-5 h-px bg-[#1C2B3A]" />
+          <div className="mx-5 h-px bg-line" />
 
           <ul className="flex-1 space-y-1 px-3 py-4">
             {NAV_ITEMS.map(({ label, href, icon: Icon }) => (
@@ -219,20 +220,20 @@ export default function PublicHeader({
                 <Link
                   href={href}
                   onClick={() => setNavOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-[#C5CEDA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-fg-soft hover:bg-s2 hover:text-fg transition"
                 >
-                  <Icon className="shrink-0 text-lg text-[#4BAFD4]" />
+                  <Icon className="shrink-0 text-lg text-sky" />
                   {label}
                 </Link>
               </li>
             ))}
           </ul>
 
-          <div className="border-t border-[#1C2B3A] px-3 py-4">
+          <div className="border-t border-line px-3 py-4">
             <Link
               href="/login"
               onClick={() => setNavOpen(false)}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] transition"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-s2 hover:text-fg transition"
             >
               <FiBriefcase className="shrink-0 text-lg" />
               Prisijungimas darbuotojams

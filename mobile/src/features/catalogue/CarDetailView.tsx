@@ -86,7 +86,7 @@ export function CarDetailView({ car, children, backdrop, pickupExtras, statusBad
         {backdrop ?? (
           <View style={styles.fill} testID="car-photo-backdrop">
             <Image source={photo} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors />
-            <LinearGradient colors={['rgba(11, 18, 31, 0.55)', 'rgba(11, 18, 31, 0)', 'rgba(11, 18, 31, 0.9)']} locations={[0, 0.35, 1]} style={styles.photo} />
+            <LinearGradient colors={['rgba(12, 17, 23, 0.55)', 'rgba(12, 17, 23, 0)', 'rgba(12, 17, 23, 0.9)']} locations={[0, 0.35, 1]} style={styles.photo} />
           </View>
         )}
 

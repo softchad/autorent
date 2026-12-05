@@ -77,15 +77,15 @@ export default function AccountClient() {
   return (
     <PublicPageShell>
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        {isLoading && <p className="text-sm text-[#8899AA]">Kraunama...</p>}
+        {isLoading && <p className="text-sm text-muted">Kraunama...</p>}
 
         {!isLoading && !customer && (
-          <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-10 text-center">
-            <h1 className="text-xl font-bold text-[#F7F7F7] mb-2">Reikia prisijungti</h1>
-            <p className="text-sm text-[#8899AA] mb-6">
+          <div className="rounded-2xl border border-line bg-s1 p-10 text-center">
+            <h1 className="text-xl font-bold text-fg mb-2">Reikia prisijungti</h1>
+            <p className="text-sm text-muted mb-6">
               Kad pamatytum savo paskyrą, prisijunk per antraštėje esantį mygtuką &quot;Prisijungti&quot;.
             </p>
-            <Link href="/" className="text-sm text-[#4BAFD4] hover:underline">
+            <Link href="/" className="text-sm text-sky hover:underline">
               Grįžti į pradinį puslapį
             </Link>
           </div>
@@ -93,21 +93,21 @@ export default function AccountClient() {
 
         {!isLoading && customer && (
           <>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] mb-1">Mano paskyra</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-fg mb-1">Mano paskyra</h1>
             <div className="flex items-center gap-2.5 mb-6">
               <ClientAvatar name={customer.vardas} seed={customer.kliento_id} size={32} />
-              <p className="text-sm text-[#8899AA]">
+              <p className="text-sm text-muted">
                 {customer.vardas} {customer.pavarde}
               </p>
             </div>
 
-            <div className="mb-8 flex gap-1 border-b border-[#1C2B3A]">
+            <div className="mb-8 flex gap-1 border-b border-line">
               <button
                 onClick={() => setTab("profilis")}
                 className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
                   tab === "profilis"
-                    ? "border-[#0F597B] text-[#F7F7F7]"
-                    : "border-transparent text-[#8899AA] hover:text-[#F7F7F7]"
+                    ? "border-petrol text-fg"
+                    : "border-transparent text-muted hover:text-fg"
                 }`}
               >
                 <FiUser /> Profilis
@@ -116,8 +116,8 @@ export default function AccountClient() {
                 onClick={() => setTab("pastas")}
                 className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
                   tab === "pastas"
-                    ? "border-[#0F597B] text-[#F7F7F7]"
-                    : "border-transparent text-[#8899AA] hover:text-[#F7F7F7]"
+                    ? "border-petrol text-fg"
+                    : "border-transparent text-muted hover:text-fg"
                 }`}
               >
                 <FiInbox /> Pašto dėžutė
@@ -126,13 +126,13 @@ export default function AccountClient() {
 
             {tab === "profilis" && (
               <>
-                <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-6 mb-6">
+                <div className="rounded-2xl border border-line bg-s1 p-6 mb-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-semibold text-[#F7F7F7] uppercase tracking-wide">Profilis</h2>
+                    <h2 className="text-sm font-semibold text-fg uppercase tracking-wide">Profilis</h2>
                     {!editingProfile && (
                       <button
                         onClick={startEditingProfile}
-                        className="flex items-center gap-1.5 text-xs text-[#4BAFD4] hover:underline"
+                        className="flex items-center gap-1.5 text-xs text-sky hover:underline"
                       >
                         <FiEdit2 /> Redaguoti
                       </button>
@@ -160,14 +160,14 @@ export default function AccountClient() {
                         <button
                           onClick={saveProfile}
                           disabled={profileSaving}
-                          className="flex items-center gap-1.5 rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
+                          className="flex items-center gap-1.5 rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
                         >
                           <FiCheck /> {profileSaving ? "Saugoma..." : "Išsaugoti"}
                         </button>
                         <button
                           onClick={() => { setEditingProfile(false); setProfileError(null); }}
                           disabled={profileSaving}
-                          className="flex items-center gap-1.5 rounded-lg border border-[#1C2B3A] text-[#8899AA] hover:text-[#F7F7F7] text-xs font-semibold px-3 py-1.5 transition"
+                          className="flex items-center gap-1.5 rounded-lg border border-line text-muted hover:text-fg text-xs font-semibold px-3 py-1.5 transition"
                         >
                           <FiX /> Atšaukti
                         </button>
@@ -176,19 +176,19 @@ export default function AccountClient() {
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-6 mb-6">
-                  <h2 className="text-sm font-semibold text-[#F7F7F7] uppercase tracking-wide mb-4">Mano nuomos</h2>
+                <div className="rounded-2xl border border-line bg-s1 p-6 mb-6">
+                  <h2 className="text-sm font-semibold text-fg uppercase tracking-wide mb-4">Mano nuomos</h2>
 
-                  {reservationsLoading && <p className="text-sm text-[#8899AA]">Kraunama...</p>}
+                  {reservationsLoading && <p className="text-sm text-muted">Kraunama...</p>}
 
                   {!reservationsLoading && reservationsError && (
                     <p className="text-sm text-red-400">{reservationsError}</p>
                   )}
 
                   {!reservationsLoading && !reservationsError && reservations.length === 0 && (
-                    <p className="text-sm text-[#8899AA]">
+                    <p className="text-sm text-muted">
                       Rezervacijų dar nėra. Susirask automobilį{" "}
-                      <Link href="/automobiliai" className="text-[#4BAFD4] hover:underline">
+                      <Link href="/automobiliai" className="text-sky hover:underline">
                         kataloge
                       </Link>{" "}
                       ir rezervuok jo puslapyje.
@@ -200,27 +200,27 @@ export default function AccountClient() {
                       {reservations.map((r) => (
                         <div
                           key={r.rezervacijos_id}
-                          className="flex gap-3 rounded-xl border border-[#1C2B3A] bg-[#0B121F] p-4"
+                          className="flex gap-3 rounded-xl border border-line bg-page p-4"
                         >
-                          <Link href={`/automobiliai/${r.automobilio_id}`} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[#1A2238]">
+                          <Link href={`/automobiliai/${r.automobilio_id}`} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-s2">
                             <Image src={getCarPhoto({ marke: r.marke })} alt={`${r.marke} ${r.modelis}`} fill sizes="96px" className="object-cover" />
                           </Link>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-3">
-                              <Link href={`/automobiliai/${r.automobilio_id}`} className="hover:text-[#4BAFD4] transition">
-                                <p className="text-sm font-semibold text-[#F7F7F7]">
+                              <Link href={`/automobiliai/${r.automobilio_id}`} className="hover:text-sky transition">
+                                <p className="text-sm font-semibold text-fg">
                                   {r.marke} {r.modelis}
                                 </p>
                               </Link>
                               <StatusBadge status={r.busena} />
                             </div>
-                            <p className="mt-1 text-xs text-[#707070]">
+                            <p className="mt-1 text-xs text-dim">
                               {formatLt(r.rezervacijos_pradzia)} - {formatLt(r.rezervacijos_pabaiga)} &bull;{" "}
                               {r.dienu_skaicius} {r.dienu_skaicius === 1 ? "diena" : "dienos"} &bull; {r.viso_kaina} €
                             </p>
                             <button
                               onClick={() => askForHelp(r)}
-                              className="mt-2 flex items-center gap-1.5 text-xs text-[#4BAFD4] hover:underline"
+                              className="mt-2 flex items-center gap-1.5 text-xs text-sky hover:underline"
                             >
                               <FiHelpCircle /> Reikia pagalbos dėl šios nuomos
                             </button>
@@ -233,7 +233,7 @@ export default function AccountClient() {
 
                 <button
                   onClick={() => { logout(); router.push("/"); }}
-                  className="flex items-center gap-2 text-sm text-[#8899AA] hover:text-[#F7F7F7] transition"
+                  className="flex items-center gap-2 text-sm text-muted hover:text-fg transition"
                 >
                   <FiLogOut /> Atsijungti
                 </button>
@@ -241,7 +241,7 @@ export default function AccountClient() {
             )}
 
             {tab === "pastas" && (
-              <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-6">
+              <div className="rounded-2xl border border-line bg-s1 p-6">
                 <SupportInbox token={token} initialPrefill={supportPrefill} onPrefillConsumed={() => setSupportPrefill(null)} />
               </div>
             )}
@@ -266,12 +266,12 @@ function ProfileField({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs text-[#707070] mb-1">{label}</span>
+      <span className="block text-xs text-dim mb-1">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] focus:outline-none focus:border-[#0F597B]"
+        className="w-full rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg focus:outline-none focus:border-sky"
       />
     </label>
   );
@@ -281,10 +281,10 @@ function ProfileField({
 function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 shrink-0 text-[#4BAFD4]">{icon}</span>
+      <span className="mt-0.5 shrink-0 text-sky">{icon}</span>
       <div>
-        <p className="text-xs text-[#707070]">{label}</p>
-        <p className="text-sm text-[#F7F7F7]">{value}</p>
+        <p className="text-xs text-dim">{label}</p>
+        <p className="text-sm text-fg">{value}</p>
       </div>
     </div>
   );

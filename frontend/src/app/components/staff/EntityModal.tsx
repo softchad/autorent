@@ -175,7 +175,7 @@ export default function EntityModal<T extends Record<string, any>>({
       return (
         <div key={cfg.label} className="flex flex-col gap-1">
           <span className="text-xs font-medium text-gray-500">{cfg.label}</span>
-          <span className="text-sm break-all text-[#F7F7F7]">
+          <span className="text-sm break-all text-fg">
             {cfg.render(form)}
           </span>
         </div>
@@ -196,7 +196,7 @@ export default function EntityModal<T extends Record<string, any>>({
     return (
       <div key={cfg.name} className="flex flex-col gap-1">
         <span className="text-xs font-medium text-gray-500">{cfg.label}</span>
-        <span className="text-sm break-all text-[#F7F7F7]">{display}</span>
+        <span className="text-sm break-all text-fg">{display}</span>
       </div>
     );
   };
@@ -214,7 +214,7 @@ export default function EntityModal<T extends Record<string, any>>({
       value: cfg.type === "date" ? rawValue.slice(0, 10) : rawValue,
       onChange: handleChange,
       className:
-        "border border-[#1C2B3A] bg-[#1A2238] text-[#F7F7F7] px-3 py-2 rounded-lg w-full text-sm focus:outline-none focus:border-[#0F597B] focus:ring-1 focus:ring-[#0F597B]/50 placeholder-[#3D4F63] transition",
+        "border border-line bg-s2 text-fg px-3 py-2 rounded-lg w-full text-sm focus:outline-none focus:border-sky focus:ring-1 focus:ring-sky/50 placeholder-dim transition",
     } as const;
 
     let input: React.ReactElement;
@@ -263,7 +263,7 @@ export default function EntityModal<T extends Record<string, any>>({
 
     return (
       <div key={cfg.name ?? cfg.label} className="flex flex-col gap-1">
-        <label htmlFor={`entity-${String(cfg.name)}`} className="text-xs font-medium text-[#F7F7F7]">
+        <label htmlFor={`entity-${String(cfg.name)}`} className="text-xs font-medium text-fg">
           {cfg.label}
           {cfg.required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -274,7 +274,7 @@ export default function EntityModal<T extends Record<string, any>>({
 
   // Laukų tinklelis - ARBA "Redaguoti" arba "Peržiūrėti" versija per kiekvieną lauką, žr. "isEditing ? ... : ..." žemiau.
   const body = (
-    <div className="py-2 text-[#F7F7F7]">
+    <div className="py-2 text-fg">
       {isEditing && renderExtra && <div className="mb-4">{renderExtra(form)}</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {fields.map((cfg) =>
@@ -294,7 +294,7 @@ export default function EntityModal<T extends Record<string, any>>({
       {!noCancel && (
         <button
           onClick={() => { setIsEditing(false); setForm(entity); setSaveError(null); }}
-          className="px-3 py-2 rounded-lg text-sm bg-[#1A2238] border border-[#1C2B3A] text-[#8899AA] hover:text-[#F7F7F7] transition"
+          className="px-3 py-2 rounded-lg text-sm bg-s2 border border-line text-muted hover:text-fg transition"
         >
           Atšaukti
         </button>
@@ -303,7 +303,7 @@ export default function EntityModal<T extends Record<string, any>>({
         <button
           onClick={commit}
           disabled={saving}
-          className="px-4 py-2 rounded-lg text-sm bg-[#0F597B] text-white font-medium hover:bg-[#0C4A66] transition"
+          className="px-4 py-2 rounded-lg text-sm bg-petrol text-white font-medium hover:bg-petrol-hover transition"
         >
           Išsaugoti
         </button>
@@ -313,7 +313,7 @@ export default function EntityModal<T extends Record<string, any>>({
     onSave && (
       <button
         onClick={() => setIsEditing(true)}
-        className="px-4 py-2 rounded-lg text-sm bg-[#0F597B] text-white font-medium hover:bg-[#0C4A66] transition"
+        className="px-4 py-2 rounded-lg text-sm bg-petrol text-white font-medium hover:bg-petrol-hover transition"
       >
         Redaguoti
       </button>

@@ -89,7 +89,7 @@ export default function OrdersPage() {
               alert(formatApiError(err, "Klaida išrašant sąskaitą."));
             }
           }}
-          className="p-1.5 rounded-lg transition-all text-base text-[#3D4F63] hover:bg-amber-900/30 hover:text-amber-400"
+          className="p-1.5 rounded-lg transition-all text-base text-dim hover:bg-amber-900/30 hover:text-amber-400"
           aria-label={existing ? "Pergeneruoti sąskaitą" : "Išrašyti sąskaitą"}
         >
           <FiFile />
@@ -154,9 +154,9 @@ export default function OrdersPage() {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <div className="text-[#707070]">
+    <div className="text-dim">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-[#F7F7F7]">Užsakymai</h1>
+        <h1 className="text-2xl font-bold text-fg">Užsakymai</h1>
         <CreateEntityButton
           buttonLabel="+ Naujas užsakymas"
           modalTitle="Naujas užsakymas"

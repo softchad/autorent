@@ -19,7 +19,7 @@ export default function ConfirmActionModal({
   title, confirmLabel, children, onClose, onConfirm, busy,
   disabled = false, error, destructive = false,
 }: Props) {
-  const confirmStyle = destructive ? "bg-rose-700 hover:bg-rose-800" : "bg-[#0F597B] hover:bg-[#0C4A66]";
+  const confirmStyle = destructive ? "bg-rose-700 hover:bg-rose-800" : "bg-petrol hover:bg-petrol-hover";
 
   return (
     <BaseModal
@@ -28,7 +28,7 @@ export default function ConfirmActionModal({
       onClose={() => { if (!busy) onClose(); }}
       actions={
         <>
-          <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[#1C2B3A] px-3 py-2 text-[#F7F7F7] disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-line px-3 py-2 text-fg disabled:opacity-50">
             Grįžti
           </button>
           <button type="button" onClick={onConfirm} disabled={busy || disabled} className={`rounded-lg px-4 py-2 font-medium text-white disabled:opacity-50 ${confirmStyle}`}>

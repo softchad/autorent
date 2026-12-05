@@ -29,12 +29,12 @@ export default function CustomerOAuthClient() {
   }, [applyTokenFromOAuth, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B121F] px-4">
-      <p className="text-sm text-[#8899AA]">
+    <div className="flex min-h-screen items-center justify-center bg-page px-4">
+      <p className="text-sm text-muted">
         {error ? (
           <>
             Nepavyko prisijungti. Grįžkite į{" "}
-            <Link href="/" className="text-[#4BAFD4] hover:underline">
+            <Link href="/" className="text-sky hover:underline">
               pradinį puslapį
             </Link>{" "}
             ir bandykite dar kartą.

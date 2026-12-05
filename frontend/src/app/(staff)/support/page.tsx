@@ -175,11 +175,11 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-3rem)] gap-4 text-[#C5CEDA]">
+    <div className="flex h-[calc(100vh-3rem)] gap-4 text-fg-soft">
       {/* Eilė */}
-      <aside className="flex w-80 shrink-0 flex-col rounded-2xl border border-[#1C2B3A] bg-[#0E1525]">
-        <div className="border-b border-[#1C2B3A] p-3">
-          <h1 className="mb-2 text-lg font-bold text-[#F7F7F7]">Aptarnavimas</h1>
+      <aside className="flex w-80 shrink-0 flex-col rounded-2xl border border-line bg-s1">
+        <div className="border-b border-line p-3">
+          <h1 className="mb-2 text-lg font-bold text-fg">Aptarnavimas</h1>
           {(listError || detailError) && <p role="alert" className="mb-3 text-sm text-red-300">{listError || detailError} <button className="underline" onClick={() => { refreshList(); refreshDetail(); }}>Bandyti dar kartą</button></p>}
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((f) => (
@@ -187,7 +187,7 @@ export default function SupportPage() {
                 key={f.value}
                 onClick={() => setFilter(f.value)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  filter === f.value ? "bg-[#0F597B] text-white" : "bg-[#1A2238] text-[#8899AA] hover:text-[#F7F7F7]"
+                  filter === f.value ? "bg-petrol text-white" : "bg-s2 text-muted hover:text-fg"
                 }`}
               >
                 {f.label}
@@ -197,30 +197,30 @@ export default function SupportPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {isLoading && <p className="p-4 text-sm text-[#8899AA]">Kraunama...</p>}
+          {isLoading && <p className="p-4 text-sm text-muted">Kraunama...</p>}
           {!isLoading && conversations.length === 0 && (
             <div className="flex flex-col items-center gap-2 p-8 text-center">
-              <FiInbox className="text-2xl text-[#3D4F63]" />
-              <p className="text-sm text-[#8899AA]">Šioje eilėje bylų nėra.</p>
+              <FiInbox className="text-2xl text-dim" />
+              <p className="text-sm text-muted">Šioje eilėje bylų nėra.</p>
             </div>
           )}
           {conversations.map((c) => (
             <button
               key={c.pokalbio_id}
               onClick={() => handleSelect(c.pokalbio_id)}
-              className={`block w-full border-b border-[#1C2B3A] p-3 text-left transition hover:bg-[#1A2238] ${
-                selectedId === c.pokalbio_id ? "bg-[#1A2238]" : ""
+              className={`block w-full border-b border-line p-3 text-left transition hover:bg-s2 ${
+                selectedId === c.pokalbio_id ? "bg-s2" : ""
               }`}
             >
               <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-[#F7F7F7]">
-                  {c.neperskaityta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4BAFD4]" />}
+                <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-fg">
+                  {c.neperskaityta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky" />}
                   {c.kliento_vardas}
                 </span>
                 <StatusPill busena={c.busena} />
               </div>
-              <p className="truncate text-xs text-[#8899AA]">{c.tema}</p>
-              <div className="mt-1 flex items-center justify-between text-[10px] text-[#3D4F63]">
+              <p className="truncate text-xs text-muted">{c.tema}</p>
+              <div className="mt-1 flex items-center justify-between text-[10px] text-dim">
                 <span>{KATEGORIJA_LABEL[c.kategorija] ?? c.kategorija}</span>
                 <span>{c.darbuotojo_vardas ? `Priskirta: ${c.darbuotojo_vardas}` : "Nepriskirta"}</span>
               </div>
@@ -230,20 +230,20 @@ export default function SupportPage() {
       </aside>
 
       {/* Pokalbis */}
-      <section className="flex flex-1 flex-col rounded-2xl border border-[#1C2B3A] bg-[#0E1525]">
+      <section className="flex flex-1 flex-col rounded-2xl border border-line bg-s1">
         {!conversation && (
-          <div className="flex flex-1 items-center justify-center text-sm text-[#8899AA]">
+          <div className="flex flex-1 items-center justify-center text-sm text-muted">
             Pasirink bylą kairėje.
           </div>
         )}
 
         {conversation && (
           <>
-            <div className="border-b border-[#1C2B3A] p-4">
+            <div className="border-b border-line p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#F7F7F7]">{conversation.tema}</h2>
-                  <p className="text-xs text-[#8899AA]">
+                  <h2 className="text-sm font-semibold text-fg">{conversation.tema}</h2>
+                  <p className="text-xs text-muted">
                     {conversation.kliento_vardas} &bull; {KATEGORIJA_LABEL[conversation.kategorija] ?? conversation.kategorija}
                     {conversation.rezervacija && (
                       <>
@@ -260,7 +260,7 @@ export default function SupportPage() {
                     <button
                       onClick={handleClaim}
                       disabled={busy}
-                      className="rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
+                      className="rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
                     >
                       Prisiimti
                     </button>
@@ -268,7 +268,7 @@ export default function SupportPage() {
                   {conversation.busena !== "isspresta" && (
                     <button
                       onClick={() => setShowResolve((v) => !v)}
-                      className="flex items-center gap-1.5 rounded-lg border border-[#1C2B3A] bg-[#1A2238] hover:bg-[#1E2A47] text-[#F7F7F7] text-xs font-semibold px-3 py-1.5 transition"
+                      className="flex items-center gap-1.5 rounded-lg border border-line bg-s2 hover:bg-s3 text-fg text-xs font-semibold px-3 py-1.5 transition"
                     >
                       <FiCheckCircle /> Išspręsta
                     </button>
@@ -277,7 +277,7 @@ export default function SupportPage() {
                     <button
                       onClick={() => setShowReassign((v) => !v)}
                       title="Perduoti kitam darbuotojui"
-                      className="flex items-center gap-1.5 rounded-lg border border-[#1C2B3A] bg-[#1A2238] hover:bg-[#1E2A47] text-[#F7F7F7] text-xs font-semibold px-3 py-1.5 transition"
+                      className="flex items-center gap-1.5 rounded-lg border border-line bg-s2 hover:bg-s3 text-fg text-xs font-semibold px-3 py-1.5 transition"
                     >
                       <FiRepeat /> Perduoti
                     </button>
@@ -290,11 +290,11 @@ export default function SupportPage() {
                 </p>
               )}
               {showReassign && (
-                <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#1C2B3A] bg-[#0E0B1F] p-2">
+                <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-page p-2">
                   <select
                     value={reassignTarget}
                     onChange={(e) => setReassignTarget(e.target.value)}
-                    className="flex-1 rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-2 py-1.5 text-xs text-[#F7F7F7] focus:outline-none focus:border-[#0F597B]"
+                    className="flex-1 rounded-lg border border-line bg-s2 px-2 py-1.5 text-xs text-fg focus:outline-none focus:border-sky"
                   >
                     <option value="">Pasirink darbuotoją...</option>
                     {reassignOptions.map((e) => (
@@ -306,7 +306,7 @@ export default function SupportPage() {
                   <button
                     onClick={handleReassign}
                     disabled={busy || !reassignTarget}
-                    className="rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
+                    className="rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition"
                   >
                     Perduoti
                   </button>
@@ -328,13 +328,13 @@ export default function SupportPage() {
                       key={`m-${item.zinutes_id}`}
                       className={
                         item.autoriaus_tipas === "darbuotojas"
-                          ? "ml-auto max-w-[75%] rounded-xl rounded-tr-sm bg-[#0F597B]/20 border border-[#0F597B]/30 p-3"
-                          : "mr-auto max-w-[75%] rounded-xl rounded-tl-sm border border-[#1C2B3A] bg-[#0E0B1F] p-3"
+                          ? "ml-auto max-w-[75%] rounded-xl rounded-tr-sm bg-sky/10 border border-sky/30 p-3"
+                          : "mr-auto max-w-[75%] rounded-xl rounded-tl-sm border border-line bg-page p-3"
                       }
                     >
-                      <p className="mb-1 text-xs font-semibold text-[#4BAFD4]">{item.autorius_vardas}</p>
-                      <p className="whitespace-pre-wrap text-sm text-[#F7F7F7]">{item.tekstas}</p>
-                      <p className="mt-1 text-[10px] text-[#707070]">{fmt(item.sukurimo_data)}</p>
+                      <p className="mb-1 text-xs font-semibold text-sky">{item.autorius_vardas}</p>
+                      <p className="whitespace-pre-wrap text-sm text-fg">{item.tekstas}</p>
+                      <p className="mt-1 text-[10px] text-dim">{fmt(item.sukurimo_data)}</p>
                     </div>
                   ) : (
                     <div
@@ -344,22 +344,22 @@ export default function SupportPage() {
                       <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-400">
                         <FiLock /> Klientas nemato - {item.darbuotojo_vardas}
                       </p>
-                      <p className="whitespace-pre-wrap text-sm text-[#F7F7F7]">{item.tekstas}</p>
-                      <p className="mt-1 text-[10px] text-[#707070]">{fmt(item.sukurimo_data)}</p>
+                      <p className="whitespace-pre-wrap text-sm text-fg">{item.tekstas}</p>
+                      <p className="mt-1 text-[10px] text-dim">{fmt(item.sukurimo_data)}</p>
                     </div>
                   )
                 )}
             </div>
 
             {showResolve && (
-              <div className="border-t border-[#1C2B3A] bg-[#0E0B1F] p-3">
-                <p className="mb-1.5 text-xs font-semibold text-[#F7F7F7]">Sprendimo santrauka</p>
+              <div className="border-t border-line bg-page p-3">
+                <p className="mb-1.5 text-xs font-semibold text-fg">Sprendimo santrauka</p>
                 <div className="flex gap-2">
                   <input
                     value={santrauka}
                     onChange={(e) => setSantrauka(e.target.value)}
                     placeholder="Kas buvo sutarta / išspręsta?"
-                    className="flex-1 rounded-lg border border-[#1C2B3A] bg-[#1A2238] px-3 py-2 text-sm text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none focus:border-[#0F597B]"
+                    className="flex-1 rounded-lg border border-line bg-s2 px-3 py-2 text-sm text-fg placeholder-dim focus:outline-none focus:border-sky"
                   />
                   <button
                     onClick={handleResolve}
@@ -372,12 +372,12 @@ export default function SupportPage() {
               </div>
             )}
 
-            <div className="border-t border-[#1C2B3A] p-3">
+            <div className="border-t border-line p-3">
               <div className="mb-2 flex gap-1">
                 <button
                   onClick={() => setMode("reply")}
                   className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
-                    mode === "reply" ? "bg-[#0F597B] text-white" : "bg-[#1A2238] text-[#8899AA] hover:text-[#F7F7F7]"
+                    mode === "reply" ? "bg-petrol text-white" : "bg-s2 text-muted hover:text-fg"
                   }`}
                 >
                   Atsakymas klientui
@@ -385,7 +385,7 @@ export default function SupportPage() {
                 <button
                   onClick={() => setMode("note")}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
-                    mode === "note" ? "bg-amber-700 text-white" : "bg-[#1A2238] text-[#8899AA] hover:text-[#F7F7F7]"
+                    mode === "note" ? "bg-amber-700 text-white" : "bg-s2 text-muted hover:text-fg"
                   }`}
                 >
                   <FiLock /> Vidinė pastaba
@@ -397,15 +397,15 @@ export default function SupportPage() {
                   onChange={(e) => setText(e.target.value)}
                   placeholder={mode === "note" ? "Pastaba - klientas nemato..." : "Atsakymas klientui..."}
                   rows={2}
-                  className={`flex-1 resize-none rounded-lg border px-3 py-2 text-sm text-[#F7F7F7] placeholder-[#3D4F63] focus:outline-none ${
-                    mode === "note" ? "border-amber-700/40 bg-amber-900/10 focus:border-amber-600" : "border-[#1C2B3A] bg-[#1A2238] focus:border-[#0F597B]"
+                  className={`flex-1 resize-none rounded-lg border px-3 py-2 text-sm text-fg placeholder-dim focus:outline-none ${
+                    mode === "note" ? "border-amber-700/40 bg-amber-900/10 focus:border-amber-600" : "border-line bg-s2 focus:border-sky"
                   }`}
                 />
                 <div className="flex flex-col gap-1.5">
                   <button
                     onClick={handleSend}
                     disabled={busy || !text.trim()}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 transition"
+                    className="flex items-center gap-1.5 rounded-lg bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 transition"
                   >
                     <FiSend /> Siųsti
                   </button>
@@ -413,7 +413,7 @@ export default function SupportPage() {
                     <button
                       onClick={handleWaitForClient}
                       disabled={busy || !text.trim()}
-                      className="rounded-lg border border-[#1C2B3A] bg-[#1A2238] hover:bg-[#1E2A47] disabled:opacity-50 text-[#8899AA] text-xs font-medium px-4 py-1.5 transition"
+                      className="rounded-lg border border-line bg-s2 hover:bg-s3 disabled:opacity-50 text-muted text-xs font-medium px-4 py-1.5 transition"
                     >
                       Siųsti ir laukti kliento
                     </button>

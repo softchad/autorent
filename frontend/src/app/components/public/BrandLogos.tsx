@@ -66,11 +66,11 @@ function BrandBadge({ brand }: { brand: Brand }) {
     <div className="group flex shrink-0 flex-col items-center gap-2 px-2" title={brand.title}>
       <svg
         viewBox={brand.viewBox}
-        className="h-9 w-9 fill-[#8899AA] transition-colors duration-300 group-hover:fill-[#F7F7F7]"
+        className="h-9 w-9 fill-muted transition-colors duration-300 group-hover:fill-fg"
       >
         <path d={brand.path} />
       </svg>
-      <span className="text-[11px] font-medium text-[#3D4F63] transition-colors duration-300 group-hover:text-[#8899AA]">
+      <span className="text-[11px] font-medium text-dim transition-colors duration-300 group-hover:text-muted">
         {brand.title}
       </span>
     </div>

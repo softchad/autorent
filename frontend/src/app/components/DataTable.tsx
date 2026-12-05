@@ -108,10 +108,10 @@ export default function DataTable<T>({
   }, [currentPage, totalPages]);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#1C2B3A] bg-[#0E1525]">
-      <table className="min-w-full divide-y divide-[#1C2B3A]">
+    <div className="overflow-x-auto rounded-xl border border-line bg-s1">
+      <table className="min-w-full divide-y divide-line">
         <thead>
-          <tr className="bg-[#0F597B]/15">
+          <tr className="bg-s2">
             {columns.map((col, i) => {
               const sortable = isSortable(col);
               return (
@@ -119,18 +119,18 @@ export default function DataTable<T>({
                   key={i}
                   scope="col"
                   aria-sort={sortable ? (sortIndex === i ? (sortDir === "asc" ? "ascending" : "descending") : "none") : undefined}
-                  className={`px-4 py-3 text-left text-xs font-semibold text-[#4BAFD4] uppercase tracking-wider ${col.className ?? ""}`}
+                  className={`px-4 py-3 text-left text-xs font-semibold text-sky uppercase tracking-wider ${col.className ?? ""}`}
                 >
                   {sortable ? (
                     <button
                       type="button"
                       onClick={() => handleSort(i)}
-                      className="inline-flex w-full items-center gap-1 text-left uppercase tracking-wider hover:text-[#6CC4EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4BAFD4]"
+                      className="inline-flex w-full items-center gap-1 text-left uppercase tracking-wider hover:text-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky"
                     >
                       {col.label}
                       <span aria-hidden="true" className="inline-flex flex-col -space-y-1 text-[10px]">
-                        <FiChevronUp className={sortIndex === i && sortDir === "asc" ? "text-[#4BAFD4]" : "text-[#3D4F63]"} />
-                        <FiChevronDown className={sortIndex === i && sortDir === "desc" ? "text-[#4BAFD4]" : "text-[#3D4F63]"} />
+                        <FiChevronUp className={sortIndex === i && sortDir === "asc" ? "text-sky" : "text-dim"} />
+                        <FiChevronDown className={sortIndex === i && sortDir === "desc" ? "text-sky" : "text-dim"} />
                       </span>
                     </button>
                   ) : col.label}
@@ -139,10 +139,10 @@ export default function DataTable<T>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#1C2B3A]">
+        <tbody className="divide-y divide-line">
           {paginatedData.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-12 text-center text-[#3D4F63] text-sm">
+              <td colSpan={columns.length} className="px-4 py-12 text-center text-dim text-sm">
                 Įrašų nerasta
               </td>
             </tr>
@@ -150,12 +150,12 @@ export default function DataTable<T>({
             paginatedData.map((row, ri) => (
               <tr
                 key={rowKey(row)}
-                className={`transition-colors hover:bg-[#1A2238] ${ri % 2 === 1 ? "bg-[#0E1525]" : "bg-[#0a1020]"}`}
+                className={`transition-colors hover:bg-s2 ${ri % 2 === 1 ? "bg-s1" : "bg-page"}`}
               >
                 {columns.map((col, ci) => (
                   <td
                     key={ci}
-                    className={`px-4 py-3.5 text-sm text-[#C8D8E8] align-middle ${col.className ?? ""}`}
+                    className={`px-4 py-3.5 text-sm text-fg-soft align-middle ${col.className ?? ""}`}
                   >
                     {typeof col.accessor === "function"
                       ? col.accessor(row)
@@ -170,29 +170,29 @@ export default function DataTable<T>({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#1C2B3A]">
-          <span className="text-xs text-[#3D4F63]">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-line">
+          <span className="text-xs text-dim">
             {(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, data.length)} iš {data.length}
           </span>
           <div className="flex items-center gap-1">
             <button
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] disabled:opacity-30 disabled:cursor-not-allowed transition"
+              className="p-1.5 rounded-lg text-muted hover:bg-s2 hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed transition"
             >
               <FiChevronLeft />
             </button>
             {pageNumbers.map((p, i) =>
               p === "…" ? (
-                <span key={i} className="px-2 text-[#3D4F63] text-sm">…</span>
+                <span key={i} className="px-2 text-dim text-sm">…</span>
               ) : (
                 <button
                   key={i}
                   onClick={() => goToPage(p as number)}
                   className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
                     currentPage === p
-                      ? "bg-[#0F597B] text-white"
-                      : "text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7]"
+                      ? "bg-petrol text-white"
+                      : "text-muted hover:bg-s2 hover:text-fg"
                   }`}
                 >
                   {p}
@@ -202,7 +202,7 @@ export default function DataTable<T>({
             <button
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg text-[#8899AA] hover:bg-[#1A2238] hover:text-[#F7F7F7] disabled:opacity-30 disabled:cursor-not-allowed transition"
+              className="p-1.5 rounded-lg text-muted hover:bg-s2 hover:text-fg disabled:opacity-30 disabled:cursor-not-allowed transition"
             >
               <FiChevronRight />
             </button>

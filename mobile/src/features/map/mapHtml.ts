@@ -1,3 +1,5 @@
+import { colors } from '@/theme/colors';
+
 // Žemėlapis rodomas WebView viduje su Leaflet – taip pat kaip svetainėje, be API rakto.
 
 export type MapPoint = {
@@ -28,9 +30,9 @@ export const DEFAULT_TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png
 export const DEFAULT_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 
 // Spalvos sutampa su programėlės tema (theme/colors.ts): fonas, oranžinis žymeklis, žydras maršrutas.
-const MAP_BACKGROUND = '#0B121F';
-const MARKER_COLOR = '#FF7A1A';
-const ROUTE_COLOR = '#5CC8F0';
+const MAP_BACKGROUND = colors.background;
+const MARKER_COLOR = colors.accent;
+const ROUTE_COLOR = colors.primary;
 
 export function isValidCoordinate(lat: number, lng: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
@@ -121,15 +123,15 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
 <style>
   html, body, #map { height: 100%; margin: 0; background: ${MAP_BACKGROUND}; }
   .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(0.8) saturate(0.35); }
-  .pin { width: 22px; height: 22px; border-radius: 50%; background: ${MARKER_COLOR}; border: 4px solid #F7F7F7; box-shadow: 0 0 0 6px rgba(255, 122, 26, 0.28); }
-  .me { width: 16px; height: 16px; border-radius: 50%; background: ${ROUTE_COLOR}; border: 3px solid #F7F7F7; }
-  .leaflet-control-attribution { background: rgba(11, 18, 31, 0.78) !important; color: #8FA2BF !important; font-size: 10px; }
-  .leaflet-control-attribution a { color: #8FA2BF !important; }
+  .pin { width: 22px; height: 22px; border-radius: 50%; background: ${MARKER_COLOR}; border: 4px solid ${colors.text}; box-shadow: 0 0 0 6px rgba(255, 122, 26, 0.28); }
+  .me { width: 16px; height: 16px; border-radius: 50%; background: ${ROUTE_COLOR}; border: 3px solid ${colors.text}; }
+  .leaflet-control-attribution { background: rgba(12, 17, 23, 0.78) !important; color: ${colors.textMuted} !important; font-size: 10px; }
+  .leaflet-control-attribution a { color: ${colors.textMuted} !important; }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="map-error" role="status" style="display:none;position:absolute;top:72px;left:20px;right:20px;padding:12px;background:#101827;color:#F7F7F7;border-radius:12px;z-index:1000;font:14px sans-serif">Nepavyko parodyti žemėlapio. Paėmimo adresą rasite automobilio informacijoje.</div>
+<div id="map-error" role="status" style="display:none;position:absolute;top:72px;left:20px;right:20px;padding:12px;background:${colors.surface};color:${colors.text};border-radius:12px;z-index:1000;font:14px sans-serif">Nepavyko parodyti žemėlapio. Paėmimo adresą rasite automobilio informacijoje.</div>
 <script src="${cdn}/leaflet.js" integrity="${LEAFLET_JS_SRI}" crossorigin=""></script>
 <script>
   var data = ${data};

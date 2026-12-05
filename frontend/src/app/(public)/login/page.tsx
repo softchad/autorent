@@ -5,11 +5,10 @@ import { useLoginMutation } from "@/store/autorentApi";
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa";
-import logo from "@/assets/logo-mark.png";
 import { formatApiError } from "@/utils/formatApiError";
+import { BrandLockup } from "@/app/components/BrandMark";
 
 const BACKEND = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/v1`;
 
@@ -54,41 +53,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0E0B1F] flex items-center justify-center px-4">
-      {/* Fono debesiukai */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full bg-[#0F597B]/20 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-[500px] h-[500px] rounded-full bg-[#0F597B]/10 blur-3xl" />
-      </div>
-
+    <div className="min-h-screen bg-page flex items-center justify-center px-4">
       <div className="relative w-full max-w-sm">
         {/* Kortelė */}
-        <div className="bg-[#0E1525]/90 backdrop-blur border border-[#1C2B3A] rounded-2xl shadow-2xl px-8 py-10">
+        <div className="bg-s1/90 backdrop-blur border border-line rounded-2xl shadow-2xl px-8 py-10">
 
           {/* Logotipas */}
           <div className="flex justify-center mb-8">
-            <Image src={logo} alt="AutoRent" width={160} height={48} className="object-contain" />
+            <BrandLockup light="orange" size={30} stacked />
           </div>
 
-          <h2 className="text-[#F7F7F7] text-xl font-semibold text-center mb-1">Sveiki sugrįžę</h2>
-          <p className="text-[#707070] text-sm text-center mb-8">Prisijunkite prie AutoRent sistemos</p>
+          <h2 className="text-fg text-xl font-semibold text-center mb-1">Sveiki sugrįžę</h2>
+          <p className="text-dim text-sm text-center mb-8">Prisijunkite prie AutoRent sistemos</p>
 
           {/* Laukai */}
           <div className="space-y-4">
             <div>
-              <label className="block text-xs text-[#707070] mb-1.5 font-medium">El. paštas</label>
+              <label className="block text-xs text-muted mb-1.5 font-medium">El. paštas</label>
               <input
                 type="email"
                 placeholder="vardas@autorent.lt"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#0F597B] focus:ring-1 focus:ring-[#0F597B]/50 transition"
+                className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-sky focus:ring-1 focus:ring-sky/50 transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-[#707070] mb-1.5 font-medium">Slaptažodis</label>
+              <label className="block text-xs text-muted mb-1.5 font-medium">Slaptažodis</label>
               <div className="relative">
                 <input
                   type={showPass ? "text" : "password"}
@@ -96,12 +89,12 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#0F597B] focus:ring-1 focus:ring-[#0F597B]/50 transition pr-10"
+                  className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-sky focus:ring-1 focus:ring-sky/50 transition pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#3D4F63] hover:text-[#707070] text-xs transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg text-xs transition"
                 >
                   {showPass ? "Slėpti" : "Rodyti"}
                 </button>
@@ -123,7 +116,7 @@ export default function LoginPage() {
           <button
             onClick={handleLogin}
             disabled={isLoading || !email || !password}
-            className="mt-6 w-full bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-40 disabled:cursor-not-allowed text-[#F7F7F7] font-semibold py-2.5 rounded-lg transition text-sm tracking-wide"
+            className="mt-6 w-full bg-petrol hover:bg-petrol-hover disabled:opacity-40 disabled:cursor-not-allowed text-fg font-semibold py-2.5 rounded-lg transition text-sm tracking-wide"
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
@@ -138,23 +131,23 @@ export default function LoginPage() {
 
           {/* OAuth skirtukas */}
           <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-[#1C2B3A]" />
-            <span className="text-[#3D4F63] text-xs">arba</span>
-            <div className="flex-1 h-px bg-[#1C2B3A]" />
+            <div className="flex-1 h-px bg-line" />
+            <span className="text-dim text-xs">arba</span>
+            <div className="flex-1 h-px bg-line" />
           </div>
 
           {/* OAuth mygtukai */}
           <div className="flex flex-col gap-3">
             <button
               onClick={() => { window.location.href = `${BACKEND}/google/login`; }}
-              className="w-full flex items-center justify-center gap-3 bg-[#1A2238] hover:bg-[#1E2A47] border border-[#1C2B3A] hover:border-[#0F597B]/40 text-[#F7F7F7] text-sm font-medium py-2.5 rounded-lg transition"
+              className="w-full flex items-center justify-center gap-3 bg-s2 hover:bg-s3 border border-line hover:border-line-strong text-fg text-sm font-medium py-2.5 rounded-lg transition"
             >
               <FcGoogle size={18} />
               Prisijungti su Google
             </button>
             <button
               onClick={() => { window.location.href = `${BACKEND}/github/login`; }}
-              className="w-full flex items-center justify-center gap-3 bg-[#1A2238] hover:bg-[#1E2A47] border border-[#1C2B3A] hover:border-[#0F597B]/40 text-[#F7F7F7] text-sm font-medium py-2.5 rounded-lg transition"
+              className="w-full flex items-center justify-center gap-3 bg-s2 hover:bg-s3 border border-line hover:border-line-strong text-fg text-sm font-medium py-2.5 rounded-lg transition"
             >
               <FaGithub size={18} />
               Prisijungti su GitHub
@@ -162,7 +155,7 @@ export default function LoginPage() {
           </div>
 
           {/* Poraštė */}
-          <p className="text-[#3D4F63] text-xs text-center mt-6">
+          <p className="text-dim text-xs text-center mt-6">
             AutoRent © {new Date().getFullYear()}
           </p>
         </div>

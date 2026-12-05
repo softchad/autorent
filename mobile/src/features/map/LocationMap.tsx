@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     fontSize: 10,
     color: colors.textMuted,
-    backgroundColor: 'rgba(11, 18, 31, 0.78)',
+    backgroundColor: 'rgba(12, 17, 23, 0.78)',
   },
   link: { textDecorationLine: 'underline' },
 });

@@ -31,7 +31,7 @@ export default function TabsLayout() {
         tabBarStyle: [styles.bar, { bottom }],
         tabBarBackground: () => (
           <LinearGradient
-            colors={['rgba(15, 89, 123, 0.78)', 'rgba(11, 18, 31, 0.84)']}
+            colors={['rgba(18, 25, 32, 0.94)', 'rgba(12, 17, 23, 0.96)']}
             style={styles.glass}
             pointerEvents="none"
           />

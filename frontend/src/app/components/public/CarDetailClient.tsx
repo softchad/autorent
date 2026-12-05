@@ -16,7 +16,6 @@ import {
 } from "react-icons/fi";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
-import MapTexture from "./MapTexture";
 import DatePicker from "./DatePicker";
 import SignInModal from "./SignInModal";
 import StatusBadge from "@/app/components/StatusBadge";
@@ -88,9 +87,8 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
   }, [pendingReservation, customer, token]);
 
   return (
-    // Be overflow-x-hidden ČIA - tai laužia PublicHeader "sticky" pozicionavimą (CSS elgesys: overflow-x nustatymas protėvyje sukuria naują scroll konteinerį, kuriame sticky elementas "prilimpa" tik PRIE JO, o ne prie realaus naršyklės lango); horizontalus persiliejimas jau apsaugotas lokaliai - MapTexture žemiau turi savo overflow-hidden.
-    <div className="relative min-h-screen bg-[#0B121F]">
-      <MapTexture />
+    // Be overflow-x-hidden ČIA - tai laužia PublicHeader "sticky" pozicionavimą (CSS elgesys: overflow-x nustatymas protėvyje sukuria naują scroll konteinerį, kuriame sticky elementas "prilimpa" tik PRIE JO, o ne prie realaus naršyklės lango).
+    <div className="relative min-h-screen bg-page">
       <div className="relative z-10">
         <PublicHeader
           searchValue={search}
@@ -102,21 +100,21 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
             <Link
               href="/automobiliai"
-              className="mb-6 inline-flex items-center gap-1.5 text-sm text-[#8899AA] hover:text-[#F7F7F7] transition"
+              className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg transition"
             >
               <FiArrowLeft /> Visi automobiliai
             </Link>
 
             {isLoading && (
-              <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-16 text-center text-sm text-[#8899AA]">
+              <div className="rounded-2xl border border-line bg-s1 p-16 text-center text-sm text-muted">
                 Kraunama...
               </div>
             )}
 
             {!isLoading && notFound && (
-              <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-16 text-center">
-                <p className="text-sm text-[#8899AA] mb-3">Tokio automobilio nerasta.</p>
-                <Link href="/automobiliai" className="text-sm text-[#4BAFD4] hover:underline">
+              <div className="rounded-2xl border border-line bg-s1 p-16 text-center">
+                <p className="text-sm text-muted mb-3">Tokio automobilio nerasta.</p>
+                <Link href="/automobiliai" className="text-sm text-sky hover:underline">
                   Grįžti į automobilių sąrašą
                 </Link>
               </div>
@@ -129,7 +127,7 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
             {!isLoading && !notFound && car && (
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8">
                 <div>
-                  <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border border-[#1C2B3A]">
+                  <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border border-line">
                     <Image
                       src={getCarPhoto(car)}
                       alt={`${car.marke} ${car.modelis}`}
@@ -138,7 +136,7 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                       className="object-cover"
                       priority
                     />
-                    <span className="absolute left-3 top-3 rounded-full bg-[#0B121F]/80 backdrop-blur px-2.5 py-1 text-[10px] font-medium text-[#8899AA]">
+                    <span className="absolute left-3 top-3 rounded-full bg-page/80 backdrop-blur px-2.5 py-1 text-[10px] font-medium text-muted">
                       Iliustracinė nuotrauka
                     </span>
                     <div className="absolute right-3 top-3">
@@ -148,17 +146,17 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
 
                   <div className="mt-6 flex items-start justify-between gap-4">
                     <div>
-                      <h1 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7]">
+                      <h1 className="text-2xl sm:text-3xl font-bold text-fg">
                         {car.marke} {car.modelis}
                       </h1>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-[#8899AA]">
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                         <FiCalendar className="shrink-0" /> {car.metai} m. &bull; {car.spalva}
                       </p>
                     </div>
                   </div>
 
                   {!hasDateRange && (
-                    <p className="mt-3 text-sm text-[#8899AA]">
+                    <p className="mt-3 text-sm text-muted">
                       {STATUS_NOTE[car.automobilio_statusas] ?? "Būsena nenurodyta."}
                     </p>
                   )}
@@ -176,15 +174,15 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                   </div>
 
                   {car.lokacija && (
-                    <div className="mt-8 rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-5">
-                      <h2 className="text-sm font-semibold text-[#F7F7F7] mb-2">Paėmimo vieta</h2>
+                    <div className="mt-8 rounded-2xl border border-line bg-s1 p-5">
+                      <h2 className="text-sm font-semibold text-fg mb-2">Paėmimo vieta</h2>
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(car.lokacija.adresas)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-start gap-2 text-sm text-[#8899AA] hover:text-[#4BAFD4] transition"
+                        className="flex items-start gap-2 text-sm text-muted hover:text-sky transition"
                       >
-                        <FiMapPin className="mt-0.5 shrink-0 text-[#4BAFD4]" />
+                        <FiMapPin className="mt-0.5 shrink-0 text-sky" />
                         <span>
                           {car.lokacija.pavadinimas}
                           <br />
@@ -195,45 +193,45 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                   )}
                 </div>
 
-                <aside className="lg:sticky lg:top-24 lg:self-start rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-6 h-fit">
+                <aside className="lg:sticky lg:top-24 lg:self-start rounded-2xl border border-line bg-s1 p-6 h-fit">
                   {bookedReservation ? (
                     <>
                       <div className="mb-4 rounded-lg border border-emerald-700/40 bg-emerald-900/30 px-3 py-2 text-sm font-medium text-emerald-300">
                         Rezervacija pateikta - laukiama darbuotojo patvirtinimo
                       </div>
-                      <div className="space-y-2 text-sm text-[#C5CEDA] mb-4">
+                      <div className="space-y-2 text-sm text-fg-soft mb-4">
                         <div className="flex justify-between">
-                          <span className="text-[#707070]">Laikotarpis</span>
+                          <span className="text-dim">Laikotarpis</span>
                           <span>
                             {bookedReservation.rezervacijos_pradzia} - {bookedReservation.rezervacijos_pabaiga}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#707070]">Dienos</span>
+                          <span className="text-dim">Dienos</span>
                           <span>{bookedReservation.dienu_skaicius}</span>
                         </div>
-                        <div className="flex justify-between border-t border-[#1C2B3A] pt-2 font-semibold text-[#F7F7F7]">
+                        <div className="flex justify-between border-t border-line pt-2 font-semibold text-fg">
                           <span>Iš viso</span>
                           <span>{bookedReservation.viso_kaina} €</span>
                         </div>
                       </div>
                       <Link
                         href="/paskyra"
-                        className="block w-full rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] text-white text-center font-medium py-2.5 text-sm transition"
+                        className="block w-full rounded-lg bg-petrol hover:bg-petrol-hover text-white text-center font-medium py-2.5 text-sm transition"
                       >
                         Peržiūrėti Mano paskyroje
                       </Link>
                     </>
                   ) : (
                     <>
-                      <div className="flex items-baseline justify-between border-b border-[#1C2B3A] pb-4 mb-4">
-                        <span className="text-xs text-[#707070]">Kaina</span>
-                        <span className="text-2xl font-bold text-[#F7F7F7]">
-                          {car.kaina_parai} € <span className="text-xs font-normal text-[#707070]">/ parai</span>
+                      <div className="flex items-baseline justify-between border-b border-line pb-4 mb-4">
+                        <span className="text-xs text-dim">Kaina</span>
+                        <span className="text-2xl font-bold text-fg">
+                          <span className="font-num">{car.kaina_parai} €</span> <span className="text-xs font-normal text-dim">/ parai</span>
                         </span>
                       </div>
 
-                      <p className="text-sm font-semibold text-[#F7F7F7] mb-2">Pasirink nuomos laikotarpį</p>
+                      <p className="text-sm font-semibold text-fg mb-2">Pasirink nuomos laikotarpį</p>
                       <div className="grid grid-cols-2 gap-2 mb-3">
                         <DatePicker
                           label="Nuo"
@@ -282,11 +280,11 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                       )}
 
                       {hasDateRange && car.laisvas_pasirinktu_laikotarpiu && (
-                        <div className="mb-4 flex justify-between text-sm text-[#C5CEDA]">
-                          <span className="text-[#707070]">
+                        <div className="mb-4 flex justify-between text-sm text-fg-soft">
+                          <span className="text-dim">
                             {days} {days === 1 ? "diena" : "dienos"} x {car.kaina_parai} €
                           </span>
-                          <span className="font-semibold text-[#F7F7F7]">{(days * car.kaina_parai).toFixed(2)} €</span>
+                          <span className="font-semibold text-fg">{(days * car.kaina_parai).toFixed(2)} €</span>
                         </div>
                       )}
 
@@ -300,7 +298,7 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                               ? "Automobilis užimtas pasirinktu laikotarpiu"
                               : undefined
                         }
-                        className="w-full rounded-lg bg-[#0F597B] hover:bg-[#0C4A66] disabled:bg-[#0F597B]/30 disabled:text-[#8899AA] disabled:cursor-not-allowed text-white font-medium py-2.5 text-sm transition"
+                        className="w-full rounded-lg bg-petrol hover:bg-petrol-hover disabled:bg-petrol/30 disabled:text-muted disabled:cursor-not-allowed text-white font-medium py-2.5 text-sm transition"
                       >
                         {booking === "submitting"
                           ? "Rezervuojama..."
@@ -309,7 +307,7 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
                             : "Rezervuoti"}
                       </button>
                       {bookingError && <p className="mt-2 text-xs text-red-400 text-center">{bookingError}</p>}
-                      <p className="mt-3 text-xs text-[#707070] text-center">
+                      <p className="mt-3 text-xs text-dim text-center">
                         Rezervaciją peržiūrės ir patvirtins AutoRent darbuotojas.
                       </p>
                     </>
@@ -330,12 +328,12 @@ export default function CarDetailClient({ id, initialDates }: { id: number; init
 
 function Spec({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[#1C2B3A] bg-[#0E1525] p-3">
-      <div className="flex items-center gap-1.5 text-xs text-[#707070] mb-1">
+    <div className="rounded-xl border border-line bg-s1 p-3">
+      <div className="flex items-center gap-1.5 text-xs text-dim mb-1">
         {icon}
         {label}
       </div>
-      <div className="text-sm font-medium text-[#F7F7F7]">{value}</div>
+      <div className="text-sm font-medium text-fg">{value}</div>
     </div>
   );
 }

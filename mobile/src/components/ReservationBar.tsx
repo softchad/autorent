@@ -29,7 +29,7 @@ export function ReservationBar({ label, price, priceUnit, onPress, disabled, acc
     >
       <View style={styles.priceBlock}>
         <Text style={styles.price}>{price}</Text>
-        <Text style={typography.caption}>{priceUnit}</Text>
+        <Text style={typography.caption} textBreakStrategy="simple">{priceUnit}</Text>
       </View>
       <LinearGradient colors={[colors.accentHighlight, colors.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.action}>
         <Text style={styles.label}>{label}</Text>

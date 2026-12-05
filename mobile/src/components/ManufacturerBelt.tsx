@@ -67,9 +67,9 @@ export function ManufacturerBelt({ brands, selected, onSelect, allLabel }: Props
 const CIRCLE = 24;
 
 const styles = StyleSheet.create({
-  container: { marginHorizontal: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: '#0E1525' },
+  container: { marginHorizontal: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt },
   belt: { gap: spacing.xs, padding: spacing.sm },
-  item: { minHeight: Math.max(46, MIN_TOUCH_SIZE), flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent', backgroundColor: '#0E1525' },
+  item: { minHeight: Math.max(46, MIN_TOUCH_SIZE), flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.surfaceAlt },
   circle: {
     width: CIRCLE,
     height: CIRCLE,

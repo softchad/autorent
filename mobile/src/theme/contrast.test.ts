@@ -117,9 +117,9 @@ describe('paletė', () => {
     ).toBeGreaterThan(0.8);
   });
 
-  it('mėlyni fonai ir svetainės prekės ženklo akcentai', () => {
-    expect(colors.background).toBe('#0B121F');
-    expect(colors.surface).toBe('#102435');
+  it('grafito fonai ir prekės ženklo akcentai', () => {
+    expect(colors.background).toBe('#0C1117');
+    expect(colors.surface).toBe('#18212A');
     expect(colors.brand).toBe('#0F597B');
     expect(colors.accent).toBe('#FF7A1A');
     expect(colors.accentPressed).toBe('#FF8C3D');

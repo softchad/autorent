@@ -202,8 +202,8 @@ export default function ReservationsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6 text-[#707070]">
-        <h1 className="text-2xl font-bold text-[#F7F7F7]">Rezervacijos</h1>
+      <div className="flex justify-between items-center mb-6 text-dim">
+        <h1 className="text-2xl font-bold text-fg">Rezervacijos</h1>
         <CreateEntityButton
           buttonLabel="+ Nauja rezervacija"
           modalTitle="Nauja rezervacija"
@@ -222,7 +222,7 @@ export default function ReservationsPage() {
 
       {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-700/40 bg-emerald-900/20 p-3 text-emerald-300">{notice}</p>}
 
-      <div className="flex flex-wrap gap-4 mb-6 text-[#707070]">
+      <div className="flex flex-wrap gap-4 mb-6 text-dim">
         <input
           type="text"
           className="border p-2 rounded w-64"
@@ -262,9 +262,9 @@ export default function ReservationsPage() {
         >
           <p>Rezervacija #{confirmation.reservation.rezervacijos_id} · {getCarName(confirmation.reservation.automobilio_id)} · {getClientName(confirmation.reservation.kliento_id)}</p>
           {confirmation.action === "rent" && (
-            <p className="mt-2 text-[#8899AA]">Rezervacijos suma su paslaugomis {reservationMoney(confirmation.reservation.viso_kaina)}.</p>
+            <p className="mt-2 text-muted">Rezervacijos suma su paslaugomis {reservationMoney(confirmation.reservation.viso_kaina)}.</p>
           )}
-          {confirmation.action === "delete" && <p className="mt-2 text-[#8899AA]">Ištrintos rezervacijos atkurti nepavyks.</p>}
+          {confirmation.action === "delete" && <p className="mt-2 text-muted">Ištrintos rezervacijos atkurti nepavyks.</p>}
           {confirmation.action === "cancel" && (
             <label className="mt-3 block">
               <span className="font-medium">Atšaukimo priežastis</span>
@@ -275,7 +275,7 @@ export default function ReservationsPage() {
                 rows={3}
                 required
                 disabled={busy}
-                className="mt-1 block w-full rounded-lg border border-[#1C2B3A] bg-[#1A2238] p-2 text-[#F7F7F7]"
+                className="mt-1 block w-full rounded-lg border border-line bg-s2 p-2 text-fg"
               />
             </label>
           )}
@@ -301,15 +301,15 @@ export default function ReservationsPage() {
             const car = cars.find((c) => c.automobilio_id === r.automobilio_id);
             if (!car) return null;
             return (
-              <div className="flex gap-3 rounded-xl border border-[#1C2B3A] bg-[#0E0B1F] p-3">
-                <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[#1A2238]">
+              <div className="flex gap-3 rounded-xl border border-line bg-page p-3">
+                <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-s2">
                   <Image src={getCarPhoto(car)} alt={`${car.marke} ${car.modelis}`} fill sizes="96px" className="object-cover" />
                 </div>
                 <div className="min-w-0 text-sm">
-                  <p className="font-semibold text-[#F7F7F7]">{car.marke} {car.modelis} ({car.metai})</p>
-                  <p className="text-[#8899AA]">{car.kaina_parai} €/parai &bull; {car.automobilio_statusas}</p>
+                  <p className="font-semibold text-fg">{car.marke} {car.modelis} ({car.metai})</p>
+                  <p className="text-muted">{car.kaina_parai} €/parai &bull; {car.automobilio_statusas}</p>
                   {car.lokacija && (
-                    <p className="flex items-center gap-1 text-[#8899AA]">
+                    <p className="flex items-center gap-1 text-muted">
                       <FiMapPin className="shrink-0" /> {car.lokacija.pavadinimas}, {car.lokacija.miestas}
                     </p>
                   )}

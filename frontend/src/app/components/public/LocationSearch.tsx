@@ -132,48 +132,48 @@ export default function LocationSearch({
   return (
     <Combobox value={value} onChange={handleSelect} immediate>
       <div className="relative min-w-0">
-        <div className={`flex min-w-0 items-center gap-2 ${compact ? "" : "h-[72px] w-full rounded-2xl border border-[#1C2B3A] bg-[#1A2238] px-5 transition hover:border-[#0F597B]/50 data-[active]:border-[#0F597B]"}`}>
-          <FiMapPin className={`shrink-0 text-[#4BAFD4] ${compact ? "text-lg" : "text-xl"}`} />
+        <div className={`flex min-w-0 items-center gap-2 ${compact ? "" : "h-[72px] w-full rounded-2xl border border-line bg-s2 px-5 transition hover:border-line-strong data-[active]:border-sky"}`}>
+          <FiMapPin className={`shrink-0 text-sky ${compact ? "text-lg" : "text-xl"}`} />
           <ComboboxInput
             displayValue={displayValue}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={(e) => e.target.select()}
             placeholder={placeholder}
-            className={`w-full min-w-0 truncate bg-transparent focus:outline-none placeholder-[#3D4F63] ${
-              compact ? "text-sm font-medium text-[#F7F7F7]" : "text-lg font-medium text-[#F7F7F7]"
+            className={`w-full min-w-0 truncate bg-transparent focus:outline-none placeholder-dim ${
+              compact ? "text-sm font-medium text-fg" : "text-lg font-medium text-fg"
             }`}
           />
-          {searching && <FiLoader className="shrink-0 animate-spin text-[#3D4F63]" />}
+          {searching && <FiLoader className="shrink-0 animate-spin text-dim" />}
         </div>
 
         <ComboboxOptions
           transition
           anchor="bottom start"
-          className="z-50 mt-2 w-[320px] rounded-2xl border border-[#1C2B3A] bg-[#0E1525] shadow-2xl py-1 empty:hidden origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+          className="z-50 mt-2 w-[320px] rounded-2xl border border-line bg-s1 shadow-2xl py-1 empty:hidden origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
         >
           {searchError && <p className="px-4 py-2 text-xs text-red-400">{searchError}</p>}
 
-          <p className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-[#3D4F63]">
+          <p className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-dim">
             {userPoint ? "Artimiausi padaliniai" : query.trim() ? "Atitinka" : "Visi padaliniai"}
           </p>
 
           <div className="max-h-64 overflow-y-auto">
             {filtered.length === 0 && (
-              <p className="px-4 py-3 text-sm text-[#707070]">Nieko nerasta - pabandyk įvesti adresą žemiau.</p>
+              <p className="px-4 py-3 text-sm text-dim">Nieko nerasta - pabandyk įvesti adresą žemiau.</p>
             )}
             {filtered.map((l) => (
               <ComboboxOption
                 key={l.vietos_id}
                 value={l.city}
-                className="flex cursor-pointer items-start gap-2.5 px-4 py-2.5 data-[focus]:bg-[#1A2238]"
+                className="flex cursor-pointer items-start gap-2.5 px-4 py-2.5 data-[focus]:bg-s2"
               >
-                <FiMapPin className="mt-0.5 shrink-0 text-[#4BAFD4]" />
+                <FiMapPin className="mt-0.5 shrink-0 text-sky" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-[#F7F7F7]">{l.name}</span>
-                  <span className="block truncate text-xs text-[#707070]">{l.address}</span>
+                  <span className="block text-sm text-fg">{l.name}</span>
+                  <span className="block truncate text-xs text-dim">{l.address}</span>
                 </span>
                 {typeof l.distanceKm === "number" && (
-                  <span className="shrink-0 text-xs text-[#4BAFD4]">{l.distanceKm.toFixed(0)} km</span>
+                  <span className="shrink-0 text-xs text-sky">{l.distanceKm.toFixed(0)} km</span>
                 )}
               </ComboboxOption>
             ))}
@@ -182,7 +182,7 @@ export default function LocationSearch({
           {query.trim() && (
             <ComboboxOption
               value={GEOCODE_ACTION}
-              className="flex w-full items-center gap-2 border-t border-[#1C2B3A] px-4 py-2.5 text-left text-xs text-[#4BAFD4] data-[focus]:bg-[#1A2238]"
+              className="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-left text-xs text-sky data-[focus]:bg-s2"
             >
               <FiNavigation className="shrink-0" />
               Rasti artimiausią padalinį adresui &quot;{query}&quot;
@@ -202,13 +202,13 @@ export default function LocationSearch({
                   );
                 }
               }}
-              className="flex w-full items-center gap-2 border-t border-[#1C2B3A] px-4 py-2.5 text-left text-xs text-[#4BAFD4] hover:bg-[#1A2238] transition"
+              className="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-left text-xs text-sky hover:bg-s2 transition"
             >
               <FiCrosshair className="shrink-0" />
               Arčiausiai manės
             </button>
           )}
-          <div className="border-t border-[#1C2B3A] px-4 py-2 text-xs text-[#3D4F63]">
+          <div className="border-t border-line px-4 py-2 text-xs text-dim">
             Adresų paieška: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a> · Nominatim
           </div>
         </ComboboxOptions>

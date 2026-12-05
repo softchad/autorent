@@ -27,10 +27,10 @@ export default function LoadingScreen() {
           width: 64px;
           height: 64px;
           margin: 8px;
-          border: 8px solid #2E95D3;
+          border: 8px solid var(--color-sky);
           border-radius: 50%;
           animation: lds-ring 1.2s linear infinite;
-          border-color: #2E95D3 transparent transparent transparent;
+          border-color: var(--color-sky) transparent transparent transparent;
         }
         .lds-ring div:nth-child(1) {
           animation-delay: -0.45s;

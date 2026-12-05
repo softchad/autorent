@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { FaStar } from "react-icons/fa";
 import { FiUser, FiLogIn } from "react-icons/fi";
-import dots from "@/assets/texture-dots.png";
 import SignInModal from "./SignInModal";
 import SupportInbox from "./SupportInbox";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
+import { palette } from "@/app/theme";
 
 // Pirmos dvi spalvos identiškos darbuotojų dashboard StatCard komponento spalvoms, trečia papildyta tame pačiame tamsiai mėlyname/žalsvame stiliuje, kad viešas puslapis atrodytų vizualiai suderintas su vidine sistema.
-const AVATAR_COLORS = ["#163858", "#3D3F5A", "#1F4D3D"];
+const AVATAR_COLORS = [palette.s3, palette.lineStrong, palette.petrol];
 
 type Review = {
   name: string;
@@ -40,23 +39,23 @@ function initials(name: string) {
 function ReviewCard({ review, index }: { review: Review; index: number }) {
   const color = AVATAR_COLORS[index % AVATAR_COLORS.length];
   return (
-    <div className="w-full rounded-xl border border-[#1C2B3A] bg-[#0E1525] p-6">
-      <div className="flex gap-0.5 text-[#4BAFD4] mb-4">
+    <div className="w-full rounded-xl border border-line bg-s1 p-6">
+      <div className="flex gap-0.5 text-sky mb-4">
         {Array.from({ length: 5 }).map((_, i) => (
           <FaStar key={i} className="text-sm" />
         ))}
       </div>
-      <p className="text-sm text-[#C5CEDA] leading-relaxed mb-5 min-h-[4.5rem]">&ldquo;{review.quote}&rdquo;</p>
+      <p className="text-sm text-fg-soft leading-relaxed mb-5 min-h-[4.5rem]">&ldquo;{review.quote}&rdquo;</p>
       <div className="flex items-center gap-3">
         <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-[#F7F7F7]"
-          style={{ backgroundColor: review.anonymous ? "#1A2238" : color }}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-fg"
+          style={{ backgroundColor: review.anonymous ? palette.s2 : color }}
         >
-          {review.anonymous ? <FiUser className="text-[#3D4F63]" /> : initials(review.name)}
+          {review.anonymous ? <FiUser className="text-dim" /> : initials(review.name)}
         </div>
         <div>
-          <p className="text-xs font-medium text-[#F7F7F7]">{review.name}</p>
-          <p className="text-[11px] text-[#707070]">{review.city}</p>
+          <p className="text-xs font-medium text-fg">{review.name}</p>
+          <p className="text-[11px] text-dim">{review.city}</p>
         </div>
       </div>
     </div>
@@ -71,16 +70,10 @@ export default function ContactSection() {
   return (
     <>
       {/* Atsiliepimai */}
-      <section className="relative overflow-hidden border-y border-[#1C2B3A] bg-[#060A14] py-16">
-        <Image
-          src={dots}
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 w-64 opacity-20"
-        />
+      <section className="relative overflow-hidden border-y border-line bg-page-deep py-16">
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#F7F7F7] mb-2">Ką sako klientai</h2>
-          <p className="text-[#8899AA] text-sm max-w-xl">
+          <h2 className="text-2xl sm:text-3xl font-bold text-fg mb-2">Ką sako klientai</h2>
+          <p className="text-muted text-sm max-w-xl">
             Tikrų atsiliepimų dar neturime - rezervavimas internetu ir kliento paskyra bus pasiekiami kitame etape.
             Žemiau tik trys pavyzdiniai įrašai, rodantys, kaip atsiliepimai atrodys ateityje.
           </p>
@@ -90,7 +83,7 @@ export default function ContactSection() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {reviews.map((r, i) => (
               <div key={r.name} className="relative">
-                <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-[#0F597B] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                <span className="absolute -top-2.5 left-4 z-10 rounded-full bg-petrol px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                   Pavyzdys
                 </span>
                 <ReviewCard review={r} index={i} />
@@ -102,25 +95,25 @@ export default function ContactSection() {
 
       {/* Pagalba */}
       <section id="kontaktai" className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-        <div className="rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-8 sm:p-10">
-          <h3 className="text-xl font-bold text-[#F7F7F7] mb-2 text-center">Reikia pagalbos?</h3>
+        <div className="rounded-2xl border border-line bg-s1 p-8 sm:p-10">
+          <h3 className="text-xl font-bold text-fg mb-2 text-center">Reikia pagalbos?</h3>
 
           {customer ? (
             <>
-              <p className="text-sm text-[#8899AA] leading-relaxed text-center mb-6">
+              <p className="text-sm text-muted leading-relaxed text-center mb-6">
                 Parašyk mums žemiau - atsakysime čia pat, žinutę visada gali peržiūrėti savo paskyroje.
               </p>
               <SupportInbox token={token} compact />
             </>
           ) : (
             <div className="text-center">
-              <p className="text-sm text-[#8899AA] leading-relaxed max-w-sm mx-auto mb-6">
+              <p className="text-sm text-muted leading-relaxed max-w-sm mx-auto mb-6">
                 Susisiekimas veikia per kliento paskyrą - taip tavo žinutė ir atsakymas visada lieka vienoje vietoje,
                 o ne pasimeta el. pašte. Prisijunk, kad galėtum parašyti mums.
               </p>
               <button
                 onClick={() => setSignInOpen(true)}
-                className="inline-flex items-center gap-2 bg-[#0F597B] hover:bg-[#0C4A66] text-white font-semibold py-3 px-6 rounded-lg transition"
+                className="inline-flex items-center gap-2 bg-petrol hover:bg-petrol-hover text-white font-semibold py-3 px-6 rounded-lg transition"
               >
                 <FiLogIn />
                 Prisijungti ir rašyti

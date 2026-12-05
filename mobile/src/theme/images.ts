@@ -1,8 +1,6 @@
 import { ImageSourcePropType } from 'react-native';
 
 export const brandImages = {
-  logoFull: require('../../assets/brand/logo-full.png') as ImageSourcePropType,
-  logoMark: require('../../assets/brand/logo-mark.png') as ImageSourcePropType,
   onboarding: require('../../assets/brand/onboarding.jpg') as ImageSourcePropType,
 };
 

@@ -17,7 +17,7 @@ interface Props {
 }
 
 const inputClass =
-  "border border-[#1C2B3A] bg-[#1A2238] text-[#F7F7F7] px-3 py-2 rounded-lg w-full text-sm focus:outline-none focus:border-[#0F597B] focus:ring-1 focus:ring-[#0F597B]/50 transition";
+  "border border-line bg-s2 text-fg px-3 py-2 rounded-lg w-full text-sm focus:outline-none focus:border-sky focus:ring-1 focus:ring-sky/50 transition";
 
 // Mygtukas + modalas sąskaitos išrašymui - sąrašas rodo TIK užsakymus, kurie DAR NETURI sąskaitos (žr. availableOrders žemiau), kad staff negalėtų bandyti išrašyti dviejų sąskaitų tam pačiam užsakymui iš šio puslapio.
 export default function CreateInvoiceButton({
@@ -80,7 +80,7 @@ export default function CreateInvoiceButton({
   return (
     <>
       <button
-        className="bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+        className="bg-petrol hover:bg-petrol-hover text-white text-sm font-medium px-4 py-2 rounded-lg transition"
         onClick={handleOpen}
       >
         + Nauja sąskaita
@@ -95,14 +95,14 @@ export default function CreateInvoiceButton({
             <>
               <button
                 onClick={() => setOpen(false)}
-                className="px-3 py-2 rounded-lg text-sm bg-[#1A2238] border border-[#1C2B3A] text-[#8899AA] hover:text-[#F7F7F7] transition"
+                className="px-3 py-2 rounded-lg text-sm bg-s2 border border-line text-muted hover:text-fg transition"
               >
                 Atšaukti
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={isLoading || !orderId}
-                className="px-4 py-2 rounded-lg text-sm bg-[#0F597B] text-white font-medium hover:bg-[#0C4A66] transition disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm bg-petrol text-white font-medium hover:bg-petrol-hover transition disabled:opacity-50"
               >
                 Išrašyti
               </button>
@@ -111,7 +111,7 @@ export default function CreateInvoiceButton({
         >
           <div className="grid grid-cols-1 gap-4 py-2">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#F7F7F7]">
+              <label className="text-xs font-medium text-fg">
                 Užsakymas<span className="text-red-500 ml-1">*</span>
               </label>
               <select
@@ -129,14 +129,14 @@ export default function CreateInvoiceButton({
                 ))}
               </select>
               {availableOrders.length === 0 && (
-                <p className="text-xs text-[#8899AA] mt-1">
+                <p className="text-xs text-muted mt-1">
                   Visi užsakymai jau turi sąskaitas.
                 </p>
               )}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#F7F7F7]">Suma (€)</label>
+              <label className="text-xs font-medium text-fg">Suma (€)</label>
               <input
                 type="number"
                 value={total}
@@ -146,7 +146,7 @@ export default function CreateInvoiceButton({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#F7F7F7]">Sąskaitos data</label>
+              <label className="text-xs font-medium text-fg">Sąskaitos data</label>
               <input
                 type="date"
                 value={date}

@@ -17,7 +17,6 @@ import {
   FiStar,
 } from "react-icons/fi";
 import PublicHeader from "./PublicHeader";
-import MapTexture from "./MapTexture";
 import { SearchValue } from "./SearchForm";
 import { usePublicCars, PublicCar } from "@/hooks/usePublicCars";
 import { getCarPhoto } from "@/utils/carPhoto";
@@ -28,7 +27,7 @@ import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 const CarResultsMap = dynamic(() => import("./CarResultsMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center text-sm text-[#8899AA]">Kraunamas žemėlapis...</div>
+    <div className="flex h-full items-center justify-center text-sm text-muted">Kraunamas žemėlapis...</div>
   ),
 });
 
@@ -64,8 +63,8 @@ function FilterDropdown({
       <PopoverButton
         className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition ${
           count > 0
-            ? "border-[#0F597B] bg-[#0F597B]/20 text-[#4BAFD4]"
-            : "border-[#1C2B3A] bg-[#1A2238] text-[#8899AA] hover:text-[#F7F7F7]"
+            ? "border-sky bg-sky/10 text-sky"
+            : "border-line bg-s2 text-muted hover:text-fg"
         }`}
       >
         {label} {count > 0 && `(${count})`}
@@ -74,21 +73,21 @@ function FilterDropdown({
       <PopoverPanel
         transition
         anchor="bottom start"
-        className="z-50 mt-2 w-56 max-h-80 overflow-y-auto rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-3 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+        className="z-50 mt-2 w-56 max-h-80 overflow-y-auto rounded-2xl border border-line bg-s1 p-3 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
       >
         <div className="space-y-1">
           {options.map((o) => (
-            <label key={o.value} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm cursor-pointer hover:bg-[#1A2238]">
-              <span className="flex items-center gap-2 text-[#C5CEDA]">
+            <label key={o.value} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm cursor-pointer hover:bg-s2">
+              <span className="flex items-center gap-2 text-fg-soft">
                 <input
                   type="checkbox"
                   checked={selected.includes(o.value)}
                   onChange={() => onToggle(o.value)}
-                  className="h-4 w-4 rounded border-[#1C2B3A] bg-[#1A2238] accent-[#0F597B]"
+                  className="h-4 w-4 rounded border-line bg-s2 accent-petrol"
                 />
                 {o.value}
               </span>
-              <span className="text-xs text-[#3D4F63]">{o.count}</span>
+              <span className="text-xs text-dim">{o.count}</span>
             </label>
           ))}
         </div>
@@ -112,8 +111,8 @@ function SeatsFilterDropdown({
       <PopoverButton
         className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition ${
           value
-            ? "border-[#0F597B] bg-[#0F597B]/20 text-[#4BAFD4]"
-            : "border-[#1C2B3A] bg-[#1A2238] text-[#8899AA] hover:text-[#F7F7F7]"
+            ? "border-sky bg-sky/10 text-sky"
+            : "border-line bg-s2 text-muted hover:text-fg"
         }`}
       >
         Vietų sk. {value && `(${value}+)`}
@@ -122,7 +121,7 @@ function SeatsFilterDropdown({
       <PopoverPanel
         transition
         anchor="bottom start"
-        className="z-50 mt-2 w-48 rounded-2xl border border-[#1C2B3A] bg-[#0E1525] p-3 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
+        className="z-50 mt-2 w-48 rounded-2xl border border-line bg-s1 p-3 shadow-2xl origin-top transition duration-150 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[closed]:-translate-y-1"
       >
         {({ close }) => (
           <div className="space-y-1">
@@ -130,7 +129,7 @@ function SeatsFilterDropdown({
               type="button"
               onClick={() => { onChange(null); close(); }}
               className={`w-full rounded-lg px-2 py-1.5 text-left text-sm transition ${
-                !value ? "bg-[#0F597B]/20 text-[#4BAFD4]" : "text-[#C5CEDA] hover:bg-[#1A2238]"
+                !value ? "bg-sky/10 text-sky" : "text-fg-soft hover:bg-s2"
               }`}
             >
               Visos
@@ -141,7 +140,7 @@ function SeatsFilterDropdown({
                 type="button"
                 onClick={() => { onChange(n); close(); }}
                 className={`w-full rounded-lg px-2 py-1.5 text-left text-sm transition ${
-                  value === n ? "bg-[#0F597B]/20 text-[#4BAFD4]" : "text-[#C5CEDA] hover:bg-[#1A2238]"
+                  value === n ? "bg-sky/10 text-sky" : "text-fg-soft hover:bg-s2"
                 }`}
               >
                 {n}+ vietos
@@ -163,12 +162,12 @@ function ResultCard({ car, isTopPick, dateFrom, dateTo }: { car: PublicCar; isTo
       href={`/automobiliai/${car.automobilio_id}?${new URLSearchParams({ dateFrom, dateTo })}`}
       className={`group relative flex gap-3 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${
         isTopPick
-          ? "border-[#FF7A1A]/50 bg-[#1A2238] shadow-[0_0_0_1px_rgba(255,122,26,0.15),0_8px_24px_-8px_rgba(255,122,26,0.35)] hover:shadow-[0_0_0_1px_rgba(255,122,26,0.3),0_12px_32px_-8px_rgba(255,122,26,0.5)]"
-          : "border-[#1C2B3A] bg-[#0E1525] hover:border-[#0F597B]/40"
+          ? "border-accent/50 bg-s2 shadow-[0_0_0_1px_rgba(255,122,26,0.15),0_8px_24px_-8px_rgba(255,122,26,0.35)] hover:shadow-[0_0_0_1px_rgba(255,122,26,0.3),0_12px_32px_-8px_rgba(255,122,26,0.5)]"
+          : "border-line bg-s1 hover:border-line-strong"
       }`}
     >
       {isTopPick && (
-        <span className="absolute -top-2 left-3 flex items-center gap-1 rounded-full bg-[#FF7A1A] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0B121F] shadow-[0_2px_10px_rgba(255,122,26,0.6)]">
+        <span className="absolute -top-2 left-3 flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-page shadow-[0_2px_10px_rgba(255,122,26,0.6)]">
           <FiStar className="text-[10px]" /> Puikus pasiūlymas
         </span>
       )}
@@ -183,28 +182,28 @@ function ResultCard({ car, isTopPick, dateFrom, dateTo }: { car: PublicCar; isTo
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="truncate text-base font-semibold text-[#F7F7F7]">
+          <h3 className="truncate text-base font-semibold text-fg">
             {car.marke} {car.modelis}
           </h3>
-          <span className="shrink-0 text-sm text-[#707070]">{car.metai}</span>
+          <span className="shrink-0 text-sm text-dim">{car.metai}</span>
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-sm text-[#8899AA]">
+        <div className="mt-1 flex items-center gap-1.5 text-sm text-muted">
           <FiMapPin className="shrink-0" />
           <span className="truncate">{car.lokacija?.miestas ?? "Nenurodyta"}</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8899AA]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className="flex items-center gap-1">
-            <FiUsers className="text-[#4BAFD4]" /> {car.sedimos_vietos}
+            <FiUsers className="text-sky" /> {car.sedimos_vietos}
           </span>
           <span className="flex items-center gap-1">
-            <FiSettings className="text-[#4BAFD4]" /> {car["pavaru_deze"]}
+            <FiSettings className="text-sky" /> {car["pavaru_deze"]}
           </span>
           <span className="flex items-center gap-1">
-            <FiDroplet className="text-[#4BAFD4]" /> {car.kuro_tipas}
+            <FiDroplet className="text-sky" /> {car.kuro_tipas}
           </span>
         </div>
-        <p className="mt-2 text-lg font-bold text-[#F7F7F7]">
-          {car.kaina_parai} € <span className="text-xs font-normal text-[#707070]">/ parai</span>
+        <p className="mt-2 text-lg font-bold text-fg">
+          <span className="font-num">{car.kaina_parai} €</span> <span className="text-xs font-normal text-dim">/ parai</span>
         </p>
       </div>
     </Link>
@@ -385,8 +384,7 @@ export default function AutomobiliaiClient() {
     (search.dateTo !== defaultRange.dateTo ? 1 : 0);
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#0B121F] lg:h-screen lg:overflow-hidden">
-      <MapTexture />
+    <div className="relative flex min-h-screen flex-col bg-page lg:h-screen lg:overflow-hidden">
       <div className="relative z-10 flex flex-1 flex-col lg:h-full lg:min-h-0">
         <PublicHeader
           searchValue={search}
@@ -395,7 +393,7 @@ export default function AutomobiliaiClient() {
         />
 
         {/* Lokacija ir datos valdomos PublicHeader paieškoje; ši juosta keičia kainos, markės, kėbulo, kuro, vietų skaičiaus ir pavarų dėžės filtrus, pagal kuriuos atrenkamas sąrašas ir žemėlapio pasiūlymai. */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#1C2B3A] bg-[#0E1525]/80 px-4 py-2.5 backdrop-blur sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-s1/80 px-4 py-2.5 backdrop-blur sm:px-6">
           <div className="flex items-center gap-1.5">
             <input
               type="number"
@@ -403,26 +401,26 @@ export default function AutomobiliaiClient() {
               placeholder="Kaina nuo"
               value={minKaina}
               onChange={(e) => setMinKaina(e.target.value)}
-              className="w-24 bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:border-[#0F597B]"
+              className="w-28 bg-s2 border border-line text-fg placeholder-dim rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:border-sky"
             />
-            <span className="text-[#3D4F63]">-</span>
+            <span className="text-dim">-</span>
             <input
               type="number"
               min={0}
               placeholder="iki"
               value={maxKaina}
               onChange={(e) => setMaxKaina(e.target.value)}
-              className="w-20 bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:border-[#0F597B]"
+              className="w-20 bg-s2 border border-line text-fg placeholder-dim rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:border-sky"
             />
           </div>
 
-          <div className="h-6 w-px shrink-0 bg-[#1C2B3A]" />
+          <div className="h-6 w-px shrink-0 bg-line" />
 
           <FilterDropdown label="Markė" count={marke.length} options={facets.marke} selected={marke} onToggle={(v) => toggle(marke, setMarke, v)} />
           <FilterDropdown label="Kėbulas" count={kebuloTipas.length} options={facets.kebuloTipas} selected={kebuloTipas} onToggle={(v) => toggle(kebuloTipas, setKebuloTipas, v)} />
           <FilterDropdown label="Kuras" count={kuroTipas.length} options={facets.kuroTipas} selected={kuroTipas} onToggle={(v) => toggle(kuroTipas, setKuroTipas, v)} />
 
-          <div className="h-6 w-px shrink-0 bg-[#1C2B3A]" />
+          <div className="h-6 w-px shrink-0 bg-line" />
 
           <SeatsFilterDropdown value={sedimosVietos} onChange={setSedimosVietos} />
           <FilterDropdown label="Pavarų dėžė" count={pavaruDeze.length} options={facets.pavaruDeze} selected={pavaruDeze} onToggle={(v) => toggle(pavaruDeze, setPavaruDeze, v)} />
@@ -437,7 +435,7 @@ export default function AutomobiliaiClient() {
           )}
 
           <div className="ml-auto flex w-full flex-wrap items-center gap-3 lg:w-auto">
-            <p className="text-xs text-[#8899AA] lg:whitespace-nowrap">
+            <p className="text-xs text-muted lg:whitespace-nowrap">
               {isLoading
                 ? "Kraunama..."
                 : search.dateFrom && search.dateTo
@@ -447,7 +445,7 @@ export default function AutomobiliaiClient() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#0F597B]"
+              className="bg-s2 border border-line text-fg rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -475,14 +473,14 @@ export default function AutomobiliaiClient() {
             <div className="pointer-events-none absolute inset-0 z-[5] shadow-[inset_0_0_60px_30px_rgba(11,18,31,0.55)]" />
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-[#1C2B3A] p-3 lg:flex-[1] lg:border-t-0 lg:border-l">
-            {error && <div className="p-6 text-sm text-[#8899AA]">{error}</div>}
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-line p-3 lg:flex-[1] lg:border-t-0 lg:border-l">
+            {error && <div className="p-6 text-sm text-muted">{error}</div>}
 
             {!error && !isLoading && sorted.length === 0 && (
               <div className="flex flex-col items-center gap-3 p-16 text-center">
-                <FiSlash className="text-3xl text-[#3D4F63]" />
-                <p className="text-sm text-[#8899AA]">Pagal pasirinktus filtrus automobilių nerasta.</p>
-                <button onClick={clearFilters} className="text-sm text-[#4BAFD4] hover:underline">
+                <FiSlash className="text-3xl text-dim" />
+                <p className="text-sm text-muted">Pagal pasirinktus filtrus automobilių nerasta.</p>
+                <button onClick={clearFilters} className="text-sm text-sky hover:underline">
                   Išvalyti filtrus
                 </button>
               </div>

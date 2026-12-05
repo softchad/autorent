@@ -37,9 +37,9 @@ export default function LogoutButton() {
     <button
       onClick={handleLogout}
       disabled={loading}
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#8899AA] hover:bg-[#5B1E2A]/30 hover:text-red-400 transition-all disabled:opacity-50 group"
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:bg-bad-soft/30 hover:text-red-400 transition-all disabled:opacity-50 group"
     >
-      <FiLogOut className="text-base shrink-0 text-[#3D4F63] group-hover:text-red-400 transition-colors" />
+      <FiLogOut className="text-base shrink-0 text-dim group-hover:text-red-400 transition-colors" />
       {loading ? "Atsijungiama..." : "Atsijungti"}
     </button>
   );

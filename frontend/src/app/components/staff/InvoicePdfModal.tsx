@@ -43,14 +43,14 @@ export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="bg-[#0E1525] rounded-xl shadow-2xl flex flex-col w-full max-w-3xl"
+        className="bg-s1 rounded-xl shadow-2xl flex flex-col w-full max-w-3xl"
         style={{ height: "88vh" }}
       >
         {/* Lango antraštė */}
-        <div className="flex justify-between items-center px-6 py-4 border-b border-[#1C2B3A]">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-line">
           <div>
             <p className="text-xs text-gray-400 uppercase tracking-widest">Sąskaita-faktūra</p>
-            <h2 className="text-[#F7F7F7] font-semibold text-lg">
+            <h2 className="text-fg font-semibold text-lg">
               Nr. {invoice.invoice_id} &mdash;{" "}
               {invoice.client_first_name} {invoice.client_last_name}
             </h2>
@@ -60,7 +60,7 @@ export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) 
               <a
                 href={blobUrl}
                 download={`autorent-saskaita-${invoice.invoice_id}.pdf`}
-                className="bg-[#0F597B] hover:bg-[#0C374D] text-[#F7F7F7] px-4 py-2 rounded text-sm transition-colors"
+                className="bg-petrol hover:bg-petrol-hover text-fg px-4 py-2 rounded text-sm transition-colors"
               >
                 ↓ Atsisiųsti PDF
               </a>
@@ -82,7 +82,7 @@ export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) 
           ) : blobUrl ? (
             <iframe
               src={blobUrl}
-              className="w-full h-full rounded-lg border border-[#1C2B3A]"
+              className="w-full h-full rounded-lg border border-line"
               title={`Sąskaita nr. ${invoice.invoice_id}`}
             />
           ) : (

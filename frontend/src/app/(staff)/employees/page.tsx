@@ -99,9 +99,9 @@ export default function EmployeesPage() {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <div className="space-y-6 text-[#707070]">
+    <div className="space-y-6 text-dim">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-[#F7F7F7] ">Darbuotojai</h1>
+        <h1 className="text-2xl font-bold text-fg ">Darbuotojai</h1>
         {isAdmin && (
           <CreateEntityButton
             buttonLabel="+ Pridėti darbuotoją"

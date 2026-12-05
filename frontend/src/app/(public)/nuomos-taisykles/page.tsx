@@ -44,8 +44,8 @@ export default function RentalTermsPage() {
   return (
     <PublicPageShell>
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F7F7] mb-3">Nuomos taisyklės</h1>
-        <p className="text-[#8899AA] mb-10">
+        <h1 className="text-3xl sm:text-4xl font-bold text-fg mb-3">Nuomos taisyklės</h1>
+        <p className="text-muted mb-10">
           Bendra AutoRent automobilių nuomos sąlygų apžvalga. Tai informacinis santraukos puslapis, ne teisiškai
           įpareigojantis dokumentas; konkrečios sąlygos gali skirtis priklausomai nuo pasirinkto automobilio ir
           padalinio.
@@ -53,8 +53,8 @@ export default function RentalTermsPage() {
         <div className="space-y-8">
           {sections.map((s) => (
             <div key={s.title}>
-              <h2 className="text-lg font-semibold text-[#F7F7F7] mb-2">{s.title}</h2>
-              <p className="text-sm text-[#8899AA] leading-relaxed">{s.body}</p>
+              <h2 className="text-lg font-semibold text-fg mb-2">{s.title}</h2>
+              <p className="text-sm text-muted leading-relaxed">{s.body}</p>
             </div>
           ))}
         </div>

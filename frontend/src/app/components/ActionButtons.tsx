@@ -23,11 +23,11 @@ export function ActionButtons({
   extraLabel = "Veiksmas",
   extraIcon = <FiMail className="text-base" />,
 }: ActionButtonsProps) {
-  const btn = "p-1.5 rounded-lg transition-all text-[#3D4F63]";
+  const btn = "p-1.5 rounded-lg transition-all text-dim";
   return (
     <div className="flex items-center gap-0.5">
       {show.view && (
-        <button onClick={onView} title="Peržiūrėti" className={`${btn} hover:bg-[#0F597B]/20 hover:text-[#4BAFD4]`}>
+        <button onClick={onView} title="Peržiūrėti" className={`${btn} hover:bg-sky/10 hover:text-sky`}>
           <FiEye className="text-base" />
         </button>
       )}

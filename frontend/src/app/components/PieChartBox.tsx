@@ -1,4 +1,5 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { palette } from "@/app/theme";
 
 type ChartData = {
   name: string;
@@ -14,18 +15,18 @@ type PieChartBoxProps = {
   valueLabel?: string;
 };
 
-// Žiedinė diagrama bendrame tamsiame stiliuje - Recharts pagal nutylėjimą apgaubia kiekvieną skiltį baltu kraštu, tad gretimos skiltys atskiriamos VIZUALIAI net jei jų spalvos artimos, ne tik pačia spalva.
+// Skritulinė diagrama tamsiame stiliuje. Kortelės spalvos kraštas atskiria gretimas skiltis, net kai jų spalvos artimos.
 export default function PieChartBox({
   title,
   data,
   height = 200,
-  colors = ["#0F597B", "#4089AE", "#8BA5B2", "#BFDBFE"],
+  colors = [palette.sky, palette.muted, palette.fg, palette.lineStrong],
   radius = 70,
   valueLabel = "Kiekis",
 }: PieChartBoxProps) {
   return (
-    <div className="bg-[#0E1525] p-6 rounded shadow text-[#F7F7F7]">
-      <h2 className="text-sm font-semibold text-[#F7F7F7]  mb-4">{title}</h2>
+    <div className="bg-s1 p-6 rounded shadow text-fg">
+      <h2 className="text-sm font-semibold text-fg  mb-4">{title}</h2>
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
           <Pie
@@ -34,6 +35,7 @@ export default function PieChartBox({
             cx="50%"
             cy="50%"
             outerRadius={radius}
+            stroke={palette.s1}
             label
           >
             {data.map((_, i) => (
@@ -42,12 +44,12 @@ export default function PieChartBox({
           </Pie>
           <Tooltip
             contentStyle={{
-              backgroundColor: "#1A2238",
-              border: "1px solid #1C2B3A",
+              backgroundColor: palette.s2,
+              border: `1px solid ${palette.line}`,
               borderRadius: "8px",
             }}
-            labelStyle={{ color: "#F7F7F7", fontWeight: 600 }}
-            itemStyle={{ color: "#8899AA" }}
+            labelStyle={{ color: palette.fg, fontWeight: 600 }}
+            itemStyle={{ color: palette.muted }}
             formatter={(value: number, name: string) => [`${value} (${valueLabel})`, name]}
           />
         </PieChart>

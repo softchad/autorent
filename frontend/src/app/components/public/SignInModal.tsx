@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { FiX, FiBriefcase, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
-import logo from "@/assets/logo-mark.png";
 import { Dialog, DialogPanel } from "@headlessui/react";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
+import { BrandLockup } from "@/app/components/BrandMark";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -127,30 +126,30 @@ export default function SignInModal({
       }}
     >
       <DialogPanel
-        className={`relative w-full max-w-sm bg-[#0E1525] border border-[#1C2B3A] rounded-2xl shadow-2xl px-8 py-9 max-h-[90vh] overflow-y-auto transition-all duration-300 ease-out ${visible ? "translate-y-0 opacity-100" : "translate-y-16 opacity-0"}`}
+        className={`relative w-full max-w-sm bg-s1 border border-line rounded-2xl shadow-2xl px-8 py-9 max-h-[90vh] overflow-y-auto transition-all duration-300 ease-out ${visible ? "translate-y-0 opacity-100" : "translate-y-16 opacity-0"}`}
       >
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 p-1.5 rounded-lg text-[#3D4F63] hover:text-[#F7F7F7] hover:bg-[#1A2238] transition"
+          className="absolute right-4 top-4 p-1.5 rounded-lg text-dim hover:text-fg hover:bg-s2 transition"
           aria-label="Uždaryti"
         >
           <FiX className="text-lg" />
         </button>
 
         <div className="flex justify-center mb-5">
-          <Image src={logo} alt="AutoRent" width={56} height={52} className="object-contain" />
+          <BrandLockup light="sky" size={22} stacked />
         </div>
 
         {customer ? (
           <>
-            <h2 className="text-[#F7F7F7] text-lg font-semibold text-center mb-1">
+            <h2 className="text-fg text-lg font-semibold text-center mb-1">
               Sveiki, {customer.vardas}
             </h2>
-            <p className="text-[#707070] text-sm text-center mb-7">{customer.el_pastas}</p>
+            <p className="text-dim text-sm text-center mb-7">{customer.el_pastas}</p>
             <Link
               href="/paskyra"
               onClick={onClose}
-              className="w-full flex items-center justify-center gap-2 bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-semibold py-2.5 rounded-lg transition"
+              className="w-full flex items-center justify-center gap-2 bg-petrol hover:bg-petrol-hover text-white text-sm font-semibold py-2.5 rounded-lg transition"
             >
               Mano paskyra
             </Link>
@@ -159,17 +158,17 @@ export default function SignInModal({
                 logout();
                 onClose();
               }}
-              className="mt-3 w-full flex items-center justify-center gap-2 bg-[#1A2238] hover:bg-[#1E2A47] border border-[#1C2B3A] text-[#8899AA] text-sm font-medium py-2.5 rounded-lg transition"
+              className="mt-3 w-full flex items-center justify-center gap-2 bg-s2 hover:bg-s3 border border-line text-muted text-sm font-medium py-2.5 rounded-lg transition"
             >
               Atsijungti
             </button>
           </>
         ) : (
           <>
-            <h2 className="text-[#F7F7F7] text-lg font-semibold text-center mb-1">
+            <h2 className="text-fg text-lg font-semibold text-center mb-1">
               {mode === "login" ? "Prisijunkite prie AutoRent" : "Susikurkite paskyrą"}
             </h2>
-            <p className="text-[#707070] text-sm text-center mb-6">
+            <p className="text-dim text-sm text-center mb-6">
               {mode === "login"
                 ? "Peržiūrėkite savo nuomas ir tvarkykite rezervacijas."
                 : "Užtruks minutę - vėliau rezervuosite greičiau."}
@@ -184,9 +183,9 @@ export default function SignInModal({
             </button>
 
             <div className="flex items-center gap-3 my-5">
-              <div className="flex-1 h-px bg-[#1C2B3A]" />
-              <span className="text-[#3D4F63] text-xs">arba</span>
-              <div className="flex-1 h-px bg-[#1C2B3A]" />
+              <div className="flex-1 h-px bg-line" />
+              <span className="text-dim text-xs">arba</span>
+              <div className="flex-1 h-px bg-line" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3">
@@ -197,14 +196,14 @@ export default function SignInModal({
                     value={vardas}
                     onChange={(e) => setVardas(e.target.value)}
                     placeholder="Vardas"
-                    className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#0F597B]"
+                    className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-sky"
                   />
                   <input
                     required
                     value={pavarde}
                     onChange={(e) => setPavarde(e.target.value)}
                     placeholder="Pavardė"
-                    className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#0F597B]"
+                    className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-sky"
                   />
                 </div>
               )}
@@ -214,7 +213,7 @@ export default function SignInModal({
                 value={elPastas}
                 onChange={(e) => setElPastas(e.target.value)}
                 placeholder="El. paštas"
-                className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#0F597B]"
+                className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-sky"
               />
               {mode === "register" && (
                 <div className="grid grid-cols-2 gap-3">
@@ -223,14 +222,14 @@ export default function SignInModal({
                     value={telefonoNr}
                     onChange={(e) => setTelefonoNr(e.target.value)}
                     placeholder="Tel. nr."
-                    className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#0F597B]"
+                    className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-sky"
                   />
                   <input
                     required
                     type="date"
                     value={gimimoData}
                     onChange={(e) => setGimimoData(e.target.value)}
-                    className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#0F597B]"
+                    className="w-full bg-s2 border border-line text-fg rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-sky"
                   />
                 </div>
               )}
@@ -243,12 +242,12 @@ export default function SignInModal({
                   placeholder="Slaptažodis"
                   // TIK registruojantis - backend'as (customer_auth.py CustomerRegisterRequest) reikalauja 8+ simbolių NAUJAM slaptažodžiui, bet PRISIJUNGIANT turi priimti bet kokį ESAMĄ slaptažodį, kad šis laukas tyčia neblokuotų prisijungimo naršyklės validacija.
                   minLength={mode === "register" ? 8 : undefined}
-                  className="w-full bg-[#1A2238] border border-[#1C2B3A] text-[#F7F7F7] placeholder-[#3D4F63] rounded-lg px-3 py-2.5 pr-10 text-sm focus:outline-none focus:border-[#0F597B]"
+                  className="w-full bg-s2 border border-line text-fg placeholder-dim rounded-lg px-3 py-2.5 pr-10 text-sm focus:outline-none focus:border-sky"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#3D4F63] hover:text-[#8899AA] transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-dim hover:text-muted transition"
                   aria-label={showPassword ? "Slėpti slaptažodį" : "Rodyti slaptažodį"}
                 >
                   {showPassword ? <FiEyeOff /> : <FiEye />}
@@ -260,7 +259,7 @@ export default function SignInModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-[#0F597B] hover:bg-[#0C4A66] disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-lg transition"
+                className="w-full bg-petrol hover:bg-petrol-hover disabled:opacity-50 text-white text-sm font-semibold py-2.5 rounded-lg transition"
               >
                 {submitting ? "Palaukite..." : mode === "login" ? "Prisijungti" : "Registruotis"}
               </button>
@@ -271,7 +270,7 @@ export default function SignInModal({
                 setError(null);
                 setMode(mode === "login" ? "register" : "login");
               }}
-              className="mt-4 w-full text-center text-xs text-[#8899AA] hover:text-[#4BAFD4] transition"
+              className="mt-4 w-full text-center text-xs text-muted hover:text-sky transition"
             >
               {mode === "login" ? "Neturite paskyros? Registruokitės" : "Jau turite paskyrą? Prisijunkite"}
             </button>
@@ -279,14 +278,14 @@ export default function SignInModal({
         )}
 
         <div className="flex items-center gap-3 my-6">
-          <div className="flex-1 h-px bg-[#1C2B3A]" />
-          <span className="text-[#3D4F63] text-xs">arba</span>
-          <div className="flex-1 h-px bg-[#1C2B3A]" />
+          <div className="flex-1 h-px bg-line" />
+          <span className="text-dim text-xs">arba</span>
+          <div className="flex-1 h-px bg-line" />
         </div>
 
         <Link
           href="/login"
-          className="flex items-center justify-center gap-2 text-sm text-[#8899AA] hover:text-[#4BAFD4] transition"
+          className="flex items-center justify-center gap-2 text-sm text-muted hover:text-sky transition"
         >
           <FiBriefcase className="shrink-0" />
           Prisijungimas darbuotojams

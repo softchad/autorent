@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { lt } from '@/i18n/lt';
 import { colors, MIN_TOUCH_SIZE, spacing, typography } from '@/theme';
 import { brandImages } from '@/theme/images';
+import { BrandLockup } from '@/components/BrandMark';
 import { SlideToEnter } from './SlideToEnter';
 
 type Props = {
@@ -20,13 +21,13 @@ export function OnboardingScreen({ onDone }: Props) {
       <Image source={brandImages.onboarding} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors />
       {/* Viršus ir apačia užtamsinami, kad logotipas ir tekstas būtų įskaitomi. */}
       <LinearGradient
-        colors={['rgba(11, 18, 31, 0.85)', 'rgba(11, 18, 31, 0.05)', 'rgba(11, 18, 31, 0.6)', 'rgba(11, 18, 31, 0.97)']}
+        colors={['rgba(12, 17, 23, 0.85)', 'rgba(12, 17, 23, 0.05)', 'rgba(12, 17, 23, 0.6)', 'rgba(12, 17, 23, 0.97)']}
         locations={[0, 0.3, 0.62, 1]}
         style={styles.shade}
       />
       <SafeAreaView style={styles.content}>
         <View style={styles.top}>
-          <Image source={brandImages.logoFull} style={styles.logo} resizeMode="contain" accessibilityLabel={lt.common.appName} />
+          <BrandLockup />
           <Pressable
             onPress={onDone}
             accessibilityRole="button"
@@ -56,8 +57,6 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   content: { flex: 1, justifyContent: 'space-between', padding: spacing.xl },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // Logotipo failo kraštinių santykis 720:85.
-  logo: { width: 152, height: 18 },
   skip: { minHeight: MIN_TOUCH_SIZE, minWidth: MIN_TOUCH_SIZE, alignItems: 'flex-end', justifyContent: 'center' },
   skipText: { ...typography.bodyStrong, color: colors.text },
   bottom: { gap: spacing.xl, paddingBottom: spacing.sm },

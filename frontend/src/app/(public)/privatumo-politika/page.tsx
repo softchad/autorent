@@ -40,16 +40,16 @@ export default function PrivacyPolicyPage() {
   return (
     <PublicPageShell>
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F7F7] mb-3">Privatumo politika</h1>
-        <p className="text-[#8899AA] mb-10">
+        <h1 className="text-3xl sm:text-4xl font-bold text-fg mb-3">Privatumo politika</h1>
+        <p className="text-muted mb-10">
           Supaprastinta apžvalga, kaip AutoRent tvarko asmens duomenis. Sistema šiuo metu tobulinama, todėl ši
           apžvalga bus detalizuojama kartu su kliento savitarnos funkcijomis.
         </p>
         <div className="space-y-8">
           {sections.map((s) => (
             <div key={s.title}>
-              <h2 className="text-lg font-semibold text-[#F7F7F7] mb-2">{s.title}</h2>
-              <p className="text-sm text-[#8899AA] leading-relaxed">{s.body}</p>
+              <h2 className="text-lg font-semibold text-fg mb-2">{s.title}</h2>
+              <p className="text-sm text-muted leading-relaxed">{s.body}</p>
             </div>
           ))}
         </div>

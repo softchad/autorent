@@ -16,11 +16,11 @@ export default function AboutPage() {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <Image src="/images/fleet/sedan-highway.jpg" alt="" fill sizes="100vw" className="object-cover opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B121F]/60 via-[#0B121F] to-[#0B121F]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-page/60 via-page to-page" />
         </div>
         <div className="relative mx-auto max-w-3xl px-4 py-20 sm:px-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F7F7] mb-4">Apie AutoRent</h1>
-          <p className="text-[#8899AA] text-lg leading-relaxed">
+          <h1 className="text-3xl sm:text-4xl font-bold text-fg mb-4">Apie AutoRent</h1>
+          <p className="text-muted text-lg leading-relaxed">
             Norime, kad automobilio nuoma būtų tokia pat paprasta, kaip užsisakyti taksi. Be eilių, be paslėptų
             mokesčių, be nereikalingo popierizmo.
           </p>
@@ -28,7 +28,7 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <div className="space-y-6 text-[#8899AA] leading-relaxed">
+        <div className="space-y-6 text-muted leading-relaxed">
           <p>
             AutoRent pradėjome kaip nedidelę automobilių nuomos platformą - šiandien aptarnaujame dešimt miestų nuo
             Vilniaus iki Telšių, o automobilių parkas auga kiekvieną mėnesį.
@@ -44,20 +44,20 @@ export default function AboutPage() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center">
-            <FiMapPin className="text-2xl text-[#4BAFD4] mx-auto mb-3" />
-            <p className="text-sm text-[#F7F7F7] font-semibold">10 miestų</p>
-            <p className="text-xs text-[#8899AA] mt-1">visoje Lietuvoje</p>
+          <div className="bg-s1 border border-line rounded-xl p-6 text-center">
+            <FiMapPin className="text-2xl text-sky mx-auto mb-3" />
+            <p className="text-sm text-fg font-semibold">10 miestų</p>
+            <p className="text-xs text-muted mt-1">visoje Lietuvoje</p>
           </div>
-          <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center">
-            <FiTruck className="text-2xl text-[#4BAFD4] mx-auto mb-3" />
-            <p className="text-sm text-[#F7F7F7] font-semibold">Auganti flotilė</p>
-            <p className="text-xs text-[#8899AA] mt-1">nuo ekonominės iki elektromobilių</p>
+          <div className="bg-s1 border border-line rounded-xl p-6 text-center">
+            <FiTruck className="text-2xl text-sky mx-auto mb-3" />
+            <p className="text-sm text-fg font-semibold">Auganti flotilė</p>
+            <p className="text-xs text-muted mt-1">nuo ekonominės iki elektromobilių</p>
           </div>
-          <div className="bg-[#0E1525] border border-[#1C2B3A] rounded-xl p-6 text-center">
-            <FiHeart className="text-2xl text-[#4BAFD4] mx-auto mb-3" />
-            <p className="text-sm text-[#F7F7F7] font-semibold">Skaidrumas</p>
-            <p className="text-xs text-[#8899AA] mt-1">be paslėptų mokesčių</p>
+          <div className="bg-s1 border border-line rounded-xl p-6 text-center">
+            <FiHeart className="text-2xl text-sky mx-auto mb-3" />
+            <p className="text-sm text-fg font-semibold">Skaidrumas</p>
+            <p className="text-xs text-muted mt-1">be paslėptų mokesčių</p>
           </div>
         </div>
       </section>

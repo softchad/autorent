@@ -19,13 +19,13 @@ export default function BaseModal({ title, children, isOpen, onClose, actions }:
 
   return (
     <Dialog open={isOpen} onClose={() => {}} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <DialogPanel className="bg-[#0E1525] border border-[#1C2B3A] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
+      <DialogPanel className="bg-s1 border border-line rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
         {/* Lango antraštė ir aiškus uždarymo veiksmas. */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#1C2B3A] shrink-0">
-          <DialogTitle className="text-base font-semibold text-[#F7F7F7]">{title}</DialogTitle>
+        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-line shrink-0">
+          <DialogTitle className="text-base font-semibold text-fg">{title}</DialogTitle>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#3D4F63] hover:text-[#F7F7F7] hover:bg-[#1A2238] transition"
+            className="p-1.5 rounded-lg text-dim hover:text-fg hover:bg-s2 transition"
             aria-label="Uždaryti"
           >
             <FiX className="text-lg" />
@@ -33,13 +33,13 @@ export default function BaseModal({ title, children, isOpen, onClose, actions }:
         </div>
 
         {/* Turinys slenka atskirai, kad veiksmai liktų pasiekiami mažame ekrane. */}
-        <div className="overflow-y-auto px-6 py-4 flex-1 text-sm text-[#F7F7F7]">
+        <div className="overflow-y-auto px-6 py-4 flex-1 text-sm text-fg">
           {children}
         </div>
 
         {/* Veiksmai rodomi tik tada, kai langas leidžia keisti duomenis. */}
         {actions && (
-          <div className="px-6 py-4 flex items-center justify-end gap-2 border-t border-[#1C2B3A] shrink-0">
+          <div className="px-6 py-4 flex items-center justify-end gap-2 border-t border-line shrink-0">
             {actions}
           </div>
         )}

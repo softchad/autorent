@@ -32,7 +32,7 @@ function useCountUp(target: number, duration = 900) {
 export default function StatCard({
   title,
   value,
-  color = "bg-[#163858]",
+  color = "bg-s3",
   icon,
 }: StatCardProps) {
   const isNumber = typeof value === "number";
@@ -41,10 +41,10 @@ export default function StatCard({
   return (
     <div className={`${color} p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow`}>
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-sm font-medium text-[#F7F7F7]">{title}</h2>
-        {icon && <div className="text-xl text-[#F7F7F7]">{icon}</div>}
+        <h2 className="text-sm font-medium text-fg">{title}</h2>
+        {icon && <div className="text-xl text-fg">{icon}</div>}
       </div>
-      <p className="text-3xl font-bold text-[#F7F7F7]">
+      <p className="text-3xl font-bold text-fg">
         {isNumber ? counted : value}
       </p>
     </div>

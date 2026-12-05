@@ -13,8 +13,8 @@ export default function KontaktaiPage() {
   return (
     <PublicPageShell>
       <div className="mx-auto max-w-3xl px-4 pt-12 text-center sm:px-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F7F7] mb-3">Kontaktai</h1>
-        <p className="text-[#8899AA]">
+        <h1 className="text-3xl sm:text-4xl font-bold text-fg mb-3">Kontaktai</h1>
+        <p className="text-muted">
           Klausimai dėl rezervacijos ar nuomos? Parašyk mums žemiau - prisijungęs matysi atsakymą tiesiai savo
           paskyroje.
         </p>

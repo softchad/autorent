@@ -33,7 +33,7 @@ export default function CreateEntityButton<T extends Record<string, any>>({
   return (
     <>
       <button
-        className="bg-[#0F597B] hover:bg-[#0C4A66] text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+        className="bg-petrol hover:bg-petrol-hover text-white text-sm font-medium px-4 py-2 rounded-lg transition"
         onClick={() => setOpen(true)}
       >
         {buttonLabel}
