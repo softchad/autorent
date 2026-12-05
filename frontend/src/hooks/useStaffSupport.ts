@@ -53,15 +53,22 @@ export type StaffConversationDetail = StaffConversation & {
 
 export type QueueFilter = "all" | "unassigned" | "mine" | "needs_reply" | "waiting" | "resolved";
 
+// Po darbuotojo veiksmo pokalbyje sąrašai (ir "Pagalba" skaičius juostoje) persikrauna iškart, nelaukdami 20s intervalo.
+const SUPPORT_CHANGED = "autorent:support-changed";
+
 // Darbuotojų pusės aptarnavimo hook'ai - paprastas fetch, ne RTK codegen; tokenas imamas iš tos pačios Redux authSlice, kaip ir likusi darbuotojų sąsaja.
-export function useStaffConversationList(filter: QueueFilter) {
+export function useStaffConversationList(filter: QueueFilter, enabled = true) {
   const token = useAppSelector((s) => s.auth.token);
   const [conversations, setConversations] = useState<StaffConversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Intervalas, veiksmo įvykis ir „Bandyti dar kartą“ gali persidengti: pritaikomas tik naujausios užklausos rezultatas.
+  const latestRequest = useRef(0);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
-    if (!token) return;
+    if (!token || !enabled) return;
+    const request = ++latestRequest.current;
+    const isStale = () => signal?.aborted || request !== latestRequest.current;
     try {
       const res = await fetch(`${API}/api/v1/support/conversations?filter=${filter}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -69,29 +76,33 @@ export function useStaffConversationList(filter: QueueFilter) {
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       const data: StaffConversation[] = await res.json();
-      if (signal?.aborted) return;
+      if (isStale()) return;
       setConversations(data);
       setLoadError(null);
     } catch (e) {
-      if ((e as { name?: string })?.name !== "AbortError") {
+      if (!isStale() && (e as { name?: string })?.name !== "AbortError") {
         setLoadError("Nepavyko įkelti pokalbių sąrašo.");
       }
     } finally {
-      if (!signal?.aborted) setIsLoading(false);
+      if (!isStale()) setIsLoading(false);
     }
-  }, [token, filter]);
+  }, [token, filter, enabled]);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setIsLoading(true);
     refresh(controller.signal);
     // Eilė atnaujinama pati (20s intervalu), kad darbuotojas pamatytų naują/pakeistą pokalbį nepersikraunant puslapio.
     const interval = setInterval(() => refresh(controller.signal), 20000);
+    const onChanged = () => refresh(controller.signal);
+    window.addEventListener(SUPPORT_CHANGED, onChanged);
     return () => {
       controller.abort();
       clearInterval(interval);
+      window.removeEventListener(SUPPORT_CHANGED, onChanged);
     };
-  }, [refresh]);
+  }, [refresh, enabled]);
 
   return { conversations, isLoading, loadError, refresh };
 }
@@ -165,6 +176,7 @@ export function useStaffConversation(pokalbioId: number | null) {
         }
         const data: StaffConversationDetail = await res.json();
         if (activeIdentity.current === identity) setConversation(data);
+        window.dispatchEvent(new Event(SUPPORT_CHANGED));
       } catch (err) {
         if (activeIdentity.current === identity) setActionError(err instanceof Error ? err.message : "Veiksmas nepavyko");
         throw err;

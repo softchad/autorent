@@ -4,14 +4,14 @@ import { logout as logoutAction } from "@/store/authSlice";
 import { baseApi } from "@/store/baseApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ComponentPropsWithRef } from "react";
 import { FiLogOut } from "react-icons/fi";
 import { deleteCookie } from "@/utils/cookie";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 // Darbuotojo atsijungimo mygtukas - RODOMAS TIK kai yra token'as (žr. "if (!token) return null" žemiau); client pusės duomenys ištrinami NEPRIKLAUSOMAI nuo backend kvietimo sėkmės, kad vartotojas visada liktų "atsijungęs" iš savo naršyklės perspektyvos, net jei tinklo užklausa nepavyktų.
-export default function LogoutButton() {
+export default function LogoutButton({ className, onClick, ...props }: ComponentPropsWithRef<"button">) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const token = useAppSelector((s) => s.auth.token);
@@ -35,11 +35,15 @@ export default function LogoutButton() {
 
   return (
     <button
-      onClick={handleLogout}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        void handleLogout();
+      }}
       disabled={loading}
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:bg-bad-soft/30 hover:text-red-400 transition-all disabled:opacity-50 group"
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:bg-bad-soft/30 hover:text-bad data-[focus]:bg-bad-soft/30 data-[focus]:text-bad transition-all disabled:opacity-50 group ${className ?? ""}`}
     >
-      <FiLogOut className="text-base shrink-0 text-dim group-hover:text-red-400 transition-colors" />
+      <FiLogOut className="text-base shrink-0 text-dim group-hover:text-bad group-data-[focus]:text-bad transition-colors" />
       {loading ? "Atsijungiama..." : "Atsijungti"}
     </button>
   );

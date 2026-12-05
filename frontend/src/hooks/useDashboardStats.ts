@@ -9,11 +9,12 @@ import {
   useGetLatestReservationsQuery,
   useGetCurrentUserQuery,
 } from "@/store/autorentApi";
+import { SUPPORT_ROLES } from "@/app/components/staff/staffNav";
 
 // Dashboard'o suvestinės skaičiai - daug mažų, nebrangių užklausų atskirai (ne vienas "dashboard stats" endpoint'as), nes kiekvienas sąrašas jau turi savo cache tarp puslapių (automobiliai/užsakymai/klientai/sąskaitos).
 export function useDashboardStats() {
   const { data: me } = useGetCurrentUserQuery();
-  const canSupport = me && ["Administratorius", "Vadybininkas", "Klient\u0173 aptarnavimas"].includes(me.pareigos);
+  const canSupport = me !== undefined && SUPPORT_ROLES.has(me.pareigos);
   // Atšauktos NEĮEINA čia - backend'as (GET /reservations/latest) jas atmeta PRIEŠ limit'ą, kitaip dashboard'as rodytų mažiau nei 5 įrašus, kai keletas naujausių būtų atšauktos.
   const {
     data: latestReservations = [],

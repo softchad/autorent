@@ -96,12 +96,11 @@ export default function SupportPage() {
     setReassignTarget("");
   };
 
-  // "claim" (žr. useStaffSupport.ts) PATI atnaujina "actionError", bet NE sąrašą kairėje - refreshList() čia BŪTINAS, kitaip "Nepriskirta" žyma sąraše liktų sena iki kito 20s polling ciklo.
+  // Po sėkmingo veiksmo sąrašą kairėje (ir „Pagalba“ skaičių juostoje) atnaujina useStaffSupport.ts įvykis – atskiro refreshList() čia nereikia.
   const handleClaim = async () => {
     setBusy(true);
     try {
       await claim();
-      refreshList();
     } catch {
       // klaida rodoma per actionError
     } finally {
@@ -116,7 +115,6 @@ export default function SupportPage() {
       await reassign(Number(reassignTarget));
       setShowReassign(false);
       setReassignTarget("");
-      refreshList();
     } catch {
       // klaida rodoma per actionError
     } finally {
@@ -135,7 +133,6 @@ export default function SupportPage() {
         await reply(text.trim(), "sprendziama");
       }
       setText("");
-      refreshList();
     } catch {
       // klaida jau rodoma per actionError, tekstas nedingsta
     } finally {
@@ -150,7 +147,6 @@ export default function SupportPage() {
     try {
       await reply(text.trim(), "laukiama_kliento");
       setText("");
-      refreshList();
     } catch {
       // tekstas išsaugotas laukelyje
     } finally {
@@ -166,7 +162,6 @@ export default function SupportPage() {
       await resolve(santrauka.trim());
       setSantrauka("");
       setShowResolve(false);
-      refreshList();
     } catch {
       // klaida rodoma per actionError
     } finally {
@@ -175,7 +170,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-3rem)] gap-4 text-fg-soft">
+    <div className="flex h-[calc(100vh-52px-2.5rem)] gap-4 text-fg-soft">
       {/* Eilė */}
       <aside className="flex w-80 shrink-0 flex-col rounded-2xl border border-line bg-s1">
         <div className="border-b border-line p-3">
