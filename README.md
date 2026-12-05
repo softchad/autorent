@@ -71,7 +71,7 @@ flowchart LR
 | Svetainė ir portalas | Next.js 15, React 19, TypeScript, Tailwind CSS, Redux Toolkit / RTK Query |
 | Mobilioji programėlė | Expo SDK 58, React Native 0.88, Expo Router, SecureStore, React Native WebView |
 | Žemėlapiai | Leaflet, OpenStreetMap, Nominatim; pasirinktinis OSRM formato maršrutų tiekėjas |
-| Patikros | pytest, Jest, TypeScript, Ruff, GitHub Actions |
+| Patikros | pytest, Jest, Vitest, TypeScript, Ruff, GitHub Actions |
 
 Kliento ir darbuotojo JWT žetonai atskirti. Slaptažodžiai maišomi su bcrypt, darbuotojų prieiga ribojama pagal vaidmenis. Administratorius turi VIEW, EDIT ir ADMIN teises; vadybininkas, mechanikas ir klientų aptarnavimas – VIEW bei EDIT. Pagalbos pokalbiams taikomos papildomos vaidmenų patikros. Kliento sesija galioja 1 valandą, darbuotojo – 12 valandų.
 
@@ -188,7 +188,16 @@ npm test -- --runInBand
 
 Testai apima API klientą, rezervavimo taisykles, komponentus ir ekranų srautus su imituotais API atsakymais. Jie nepakeičia bandymo tikrame įrenginyje. Apkrautame kompiuteryje pastebėti 5 s laiko limito viršijimai; diagnostikai galima paleisti `npm test -- --runInBand --testTimeout=30000`. Vien sėkmingas paleidimas su ilgesniu limitu neįrodo ankstesnių timeoutų priežasties.
 
-Web build patikrai naudokite `npm run build` iš `frontend` katalogo.
+### Svetainė ir portalas
+
+Iš `frontend` katalogo paleiskite rezervavimo logikos testus ir svetainės patikras.
+
+```powershell
+npm test
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
 ## Projekto struktūra
 
@@ -202,6 +211,8 @@ backend/
 frontend/src/
   app/(public)/      Vieša svetainė ir kliento paskyra
   app/(staff)/       Darbuotojų portalas
+  api/               Svetainės rezervavimo API klientas
+  features/booking/  Svetainės rezervavimo taisyklės ir testai
   hooks/ · store/    Užklausos ir darbuotojų API būsena
 mobile/src/
   app/               Expo Router ekranai
