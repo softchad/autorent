@@ -26,6 +26,12 @@
   --color-warn-soft: #3a2d0e;
   --color-bad: #ff6b6b;
   --color-bad-soft: #3d1c22;
+  /* Lietuviškas valstybinis numeris (suvestinėje). */
+  --color-plate: #f4f5f6;
+  --color-plate-edge: #cfd4d9;
+  --color-plate-ink: #111111;
+  --color-plate-eu: #1f4fb7;
+  --color-plate-eu-ink: #ffd84a;
 }
 
 @theme inline {

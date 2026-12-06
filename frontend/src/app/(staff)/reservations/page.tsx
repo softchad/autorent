@@ -11,7 +11,8 @@ import ReservationDetails, { pickupTime, reservationMoney } from "@/app/componen
 import ReservationStageBadge, { reservationStages } from "@/app/components/staff/ReservationStageBadge";
 import CreateEntityButton from "@/app/components/staff/CreateEntityButton";
 import { formatApiError } from "@/utils/formatApiError";
-import type { ReservationUpdate, OrderCreate } from "@/store/autorentApi";
+import type { ReservationUpdate } from "@/store/autorentApi";
+import { rentOrderFrom } from "@/utils/rentOrder";
 import { useGetCurrentUserQuery, useCreateOrderMutation } from "@/store/autorentApi";
 import { FiCheck, FiMapPin } from "react-icons/fi";
 import Image from "next/image";
@@ -85,18 +86,7 @@ export default function ReservationsPage() {
           break;
         case "rent": {
           const location = cars.find((car) => car.automobilio_id === r.automobilio_id)?.lokacija;
-          if (!currentUser || !location) throw new Error("Nepavyko nustatyti automobilio paėmimo vietos.");
-          const orderCreate: OrderCreate = {
-            rezervacijos_id: r.rezervacijos_id,
-            kliento_id: r.kliento_id,
-            automobilio_id: r.automobilio_id,
-            darbuotojo_id: currentUser.darbuotojo_id,
-            nuomos_data: r.rezervacijos_pradzia,
-            grazinimo_data: r.rezervacijos_pabaiga,
-            paemimo_vietos_id: location.vietos_id,
-            grazinimo_vietos_id: location.vietos_id,
-            uzsakymo_busena: "patvirtinta",
-          };
+          const orderCreate = rentOrderFrom(r, location, currentUser?.darbuotojo_id);
           const created = await createOrder({ orderCreate }).unwrap();
           await refetch();
           message = `Sukurtas užsakymas #${created.uzsakymo_id}. Tęskite skiltyje „Užsakymai“.`;

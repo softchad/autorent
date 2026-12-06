@@ -1,217 +1,164 @@
 "use client";
 
-import { FiTruck, FiTool, FiCreditCard, FiAlertCircle, FiCornerDownLeft, FiInbox } from "react-icons/fi";
-import Link from "next/link";
-import { useDashboardStats } from "@/hooks/useDashboardStats";
-import { ActionButtons } from "@/app/components/ActionButtons";
-import DataTable from "@/app/components/DataTable";
-import StatCard from "@/app/components/StatCard";
-import BarChartBox from "@/app/components/BarChartBox";
-import PieChartBox from "@/app/components/PieChartBox";
+import { useState, type ComponentType, type DragEvent } from "react";
+import { clsx } from "clsx";
 import LoadingScreen from "@/app/components/LoadingScreen";
-import EntityModal, { FieldConfig } from "@/app/components/staff/EntityModal";
-import { useUpdateReservationMutation } from "@/store/autorentApi";
-import ReservationStageBadge from "@/app/components/staff/ReservationStageBadge";
-import { formatApiError } from "@/utils/formatApiError";
-import { useState } from "react";
+import { useDashboardData } from "@/hooks/useDashboardData";
+import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { layoutFromTemplate, moveBy, moveNextTo, setSize, setVisible, shownItems } from "@/features/dashboard/layout";
+import { widgetDef, type WidgetId } from "@/features/dashboard/widgets";
+import { longDateLabel } from "@/features/dashboard/today";
+import type { ReservationOut } from "@/store/autorentApi";
+import type { ReservationAction, WidgetProps } from "@/app/components/staff/dashboard/WidgetFrame";
+import IssueTodayWidget from "@/app/components/staff/dashboard/IssueTodayWidget";
+import ReturnTodayWidget from "@/app/components/staff/dashboard/ReturnTodayWidget";
+import ActionWidget from "@/app/components/staff/dashboard/ActionWidget";
+import FleetNowWidget from "@/app/components/staff/dashboard/FleetNowWidget";
+import AvailabilityWidget from "@/app/components/staff/dashboard/AvailabilityWidget";
+import RevenueWidget from "@/app/components/staff/dashboard/RevenueWidget";
+import ServiceWidget from "@/app/components/staff/dashboard/ServiceWidget";
+import BranchesWidget from "@/app/components/staff/dashboard/BranchesWidget";
+import DashboardEditor from "@/app/components/staff/dashboard/DashboardEditor";
+import ReservationActionModal from "@/app/components/staff/dashboard/ReservationActionModal";
 
-// Tipas IŠVEDAMAS iš paties hook'o grąžinamos reikšmės (ne importuojamas iš atskiro schemos failo) - jei useDashboardStats.ts pakeistų "latestReservations" formą, šis tipas AUTOMATIŠKAI atsinaujintų.
-type Reservation = ReturnType<
-  typeof useDashboardStats
->["latestReservations"][number];
+const COMPONENTS: Record<WidgetId, ComponentType<WidgetProps>> = {
+  issue: IssueTodayWidget,
+  return: ReturnTodayWidget,
+  action: ActionWidget,
+  fleet: FleetNowWidget,
+  availability: AvailabilityWidget,
+  revenue: RevenueWidget,
+  service: ServiceWidget,
+  branches: BranchesWidget,
+};
 
-// Darbuotojų pradinis puslapis - bendra statistika, grafikai, naujausios pagalbos užklausos IR paskutinės rezervacijos su greitu redagavimu (be pilno CRUD - tam yra atskiras /reservations puslapis).
+const button = "rounded-md border border-line bg-s1 px-3 py-1.5 text-[12px] font-semibold text-fg transition hover:bg-s2 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky";
+const primaryButton = "rounded-md border border-accent bg-accent px-3 py-1.5 text-[12px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky";
+
+// „Šiandien“ – darbuotojo suvestinė iš valdiklių; išdėstymą kiekvienas darbuotojas tvarkosi pats.
 export default function DashboardPage() {
-  const {
-    latestReservations,
-    latestSupportRequests,
-    barData,
-    pieData,
-    laisvi,
-    servise,
-    neapmoketosSaskaitos,
-    neatsakytosUzklausos,
-    siandienGrazinimai,
-    getAutomobilis,
-    getKlientas,
-    isLoading,
-    refetchReservations,
-  } = useDashboardStats();
+  const data = useDashboardData();
+  const { pareigos } = data;
+  const { layout, update, reset } = useDashboardLayout(data.me?.darbuotojo_id, pareigos);
+  const [editing, setEditing] = useState(false);
+  const [dragId, setDragId] = useState<WidgetId | null>(null);
+  const [over, setOver] = useState<{ id: WidgetId; side: "before" | "after" } | null>(null);
+  const [pending, setPending] = useState<{ action: ReservationAction; reservation: ReservationOut } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const [selected, setSelected] = useState<Reservation | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [updateReservation] = useUpdateReservationMutation();
+  if (data.isLoading) return <LoadingScreen />;
 
-  // "options" sąrašas suderintas su backend'o VALID_BUSENA (schemas/reservation.py) - tiksliai šios 3 reikšmės, nė viena daugiau/mažiau, leidžiamos serverio pusėje.
-  const reservationFields: FieldConfig<Reservation>[] = [
-    { name: "rezervacijos_pradzia", label: "Pradžia", type: "text" },
-    { name: "rezervacijos_pabaiga", label: "Pabaiga", type: "text" },
-    {
-      name: "busena",
-      label: "Būsena",
-      type: "select",
-      options: [
-        { value: "patvirtinta", label: "Patvirtinta" },
-        { value: "laukia", label: "Laukia" },
-        { value: "atšaukta", label: "Atšaukta" },
-      ],
-    },
-  ];
+  const shown = shownItems(layout, pareigos);
 
-  // Lentelės stulpelių aprašas DataTable'ui - "accessor" gali būti PLOKŠČIAS lauko vardas arba FUNKCIJA (kai reikia ID paversti žmogui skaitomu pavadinimu/vardu, kaip žemiau, arba atvaizduoti JSX, kaip "Būsena"/"Veiksmai").
-  const columns = [
-    {
-      label: "Automobilis",
-      accessor: (r: Reservation) => getAutomobilis(r.automobilio_id),
-      sortValue: (r: Reservation) => getAutomobilis(r.automobilio_id),
+  const dragHandlers = (id: WidgetId) => ({
+    dragging: dragId === id,
+    dropSide: over?.id === id && dragId !== null && dragId !== id ? over.side : null,
+    onDragStart: (event: DragEvent) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+      setDragId(id);
     },
-    {
-      label: "Klientas",
-      accessor: (r: Reservation) => getKlientas(r.kliento_id),
-      sortValue: (r: Reservation) => getKlientas(r.kliento_id),
+    onDragEnd: () => {
+      setDragId(null);
+      setOver(null);
     },
-    { label: "Pradžia", accessor: "rezervacijos_pradzia" },
-    { label: "Pabaiga", accessor: "rezervacijos_pabaiga" },
-    {
-      label: "Etapas",
-      accessor: (r: Reservation) => <ReservationStageBadge stage={r.etapas} />,
-      sortValue: (r: Reservation) => r.etapas,
+    onDragOver: (event: DragEvent) => {
+      if (dragId === null) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      // Kairė kortelės pusė – prieš ją, dešinė – po jos (taip pasiekiama ir paskutinė vieta).
+      const rect = event.currentTarget.getBoundingClientRect();
+      const side = event.clientX > rect.left + rect.width / 2 ? "after" : "before";
+      if (over?.id !== id || over.side !== side) setOver({ id, side });
     },
-    {
-      label: "Veiksmai",
-      // "show={{ edit: true }}" - TIK redagavimas, be peržiūros/trynimo mygtukų (skirtingai nei pilname /reservations puslapyje) - šis skydelis yra greitas apžvalgos vaizdas, ne pilnas valdymas.
-      accessor: (r: Reservation) => (
-        <ActionButtons
-          onEdit={() => {
-            setSelected(r);
-            setModalOpen(true);
-          }}
-          show={{ edit: true }}
-        />
-      ),
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      const side = over?.id === id ? over.side : "before";
+      if (dragId) update((current) => moveNextTo(current, dragId, id, side));
+      setDragId(null);
+      setOver(null);
     },
-  ];
-
-  // "selected!" saugu - šis handler'is perduodamas EntityModal'ui TIK kai "selected" sąlyginis blokas žemiau jį renderina ({selected && (...)}), tad čia jis visada apibrėžtas.
-  const handleSave = async (updated: Reservation) => {
-    try {
-      await updateReservation({
-        rezervacijosId: selected!.rezervacijos_id,
-        reservationUpdate: {
-          rezervacijos_pradzia: updated.rezervacijos_pradzia,
-          rezervacijos_pabaiga: updated.rezervacijos_pabaiga,
-          busena: updated.busena,
-        },
-      }).unwrap();
-      refetchReservations();
-    } catch (e) {
-      // META (ne tylus nepavykimas) - EntityModal.commit() (žr. EntityModal.tsx) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
-      throw new Error(formatApiError(e, "Nepavyko išsaugoti rezervacijos."));
-    }
-  };
-
-  if (isLoading) return <LoadingScreen />;
+  });
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6 text-fg ">Dashboard</h1>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-        <StatCard
-          color="bg-s3"
-          title="Laisvi automobiliai"
-          value={laisvi}
-          icon={<FiTruck />}
-        />
-        <StatCard
-          color="bg-s3"
-          title="Servise esantys automobiliai"
-          value={servise}
-          icon={<FiTool />}
-        />
-        <StatCard
-          color="bg-bad-soft"
-          title="Nebaigtų nuomų sąskaitos"
-          value={neapmoketosSaskaitos}
-          icon={<FiCreditCard />}
-        />
-        <StatCard
-          color="bg-s3"
-          title="Neatsakytos užklausos"
-          value={neatsakytosUzklausos}
-          icon={<FiAlertCircle />}
-        />
-        <StatCard
-          color="bg-s3"
-          title="Grąžinimai šiandien"
-          value={siandienGrazinimai}
-          icon={<FiCornerDownLeft />}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8 ">
-        <BarChartBox title="Užsakymai pagal būsenas" data={barData} valueLabel="Užsakymų skaičius" />
-        <PieChartBox title="Automobilių statusai" data={pieData} valueLabel="Automobilių skaičius" />
-      </div>
-
-      <div className="rounded-2xl border border-line bg-s1 p-5 mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-fg">Naujausios pagalbos užklausos</h2>
-          <Link href="/support" className="text-sm text-sky hover:underline">
-            Visos užklausos
-          </Link>
+    <div className={clsx("grid gap-4", editing && "xl:grid-cols-[1fr_300px]")}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-[26px] font-bold text-fg">
+            {longDateLabel(data.today)}
+            <span className="font-num ml-2.5 font-medium text-muted [font-stretch:100%]">{data.time}</span>
+          </h1>
+          <div className="flex gap-2">
+            {editing ? (
+              <>
+                <button type="button" className={button} onClick={reset}>Atkurti numatytą</button>
+                <button type="button" className={primaryButton} onClick={() => setEditing(false)}>Baigti tvarkyti</button>
+              </>
+            ) : (
+              <button type="button" className={button} onClick={() => setEditing(true)}>Tvarkyti suvestinę</button>
+            )}
+          </div>
         </div>
 
-        {latestSupportRequests.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <FiInbox className="text-2xl text-dim" />
-            <p className="text-sm text-muted">Neatsakytų užklausų nėra.</p>
-          </div>
+        {notice && (
+          <p role="status" className="mt-3 rounded-lg border border-ok/30 bg-ok-soft px-3 py-2 text-[13px] text-ok">
+            {notice}
+          </p>
+        )}
+
+        {shown.length === 0 ? (
+          <p className="mt-6 text-[13px] text-muted">Suvestinėje valdiklių nėra.</p>
         ) : (
-          <div className="space-y-2">
-            {latestSupportRequests.map((p) => (
-              <Link
-                key={p.pokalbio_id}
-                href="/support"
-                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-page p-3 transition hover:border-line-strong"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-fg">{p.kliento_vardas}</p>
-                  <p className="truncate text-xs text-muted">{p.tema}</p>
-                </div>
-                <span className="shrink-0 text-xs text-dim">
-                  {new Date(p.atnaujinimo_data).toLocaleString("lt-LT", { dateStyle: "short", timeStyle: "short" })}
-                </span>
-              </Link>
-            ))}
+          <div className="mt-3.5 grid grid-cols-12 items-start gap-3.5 xl:items-stretch">
+            {shown.map((item, index) => {
+              const Widget = COMPONENTS[item.id];
+              return (
+                <Widget
+                  key={item.id}
+                  data={data}
+                  def={widgetDef(item.id)}
+                  size={item.size}
+                  onReservationAction={(action, reservation) => {
+                    setNotice(null);
+                    setPending({ action, reservation });
+                  }}
+                  controls={{
+                    editing,
+                    canMoveUp: index > 0,
+                    canMoveDown: index < shown.length - 1,
+                    onHide: () => update((current) => setVisible(current, item.id, false)),
+                    onSize: (size) => update((current) => setSize(current, item.id, size)),
+                    onMove: (delta) => update((current) => moveBy(current, item.id, delta, pareigos)),
+                    ...dragHandlers(item.id),
+                  }}
+                />
+              );
+            })}
           </div>
         )}
       </div>
 
-      <div className="bg-gray">
-        <h2 className="text-lg font-bold mb-4 text-fg ">
-          Naujausios rezervacijos
-        </h2>
-        <DataTable<Reservation>
-          columns={columns}
-          data={latestReservations}
-          rowKey={(r) => r.rezervacijos_id}
-          itemsPerPage={10}
+      {editing && (
+        <DashboardEditor
+          layout={layout}
+          pareigos={pareigos}
+          onTemplate={(id) => update(layoutFromTemplate(id))}
+          onToggle={(id, visible) => update((current) => setVisible(current, id, visible))}
         />
-      </div>
+      )}
 
-      {selected && (
-        <EntityModal
-          title={`Redaguoti rezervaciją #${selected.rezervacijos_id}`}
-          entity={selected}
-          fields={reservationFields}
-          isOpen={modalOpen}
-          onClose={() => {
-            setModalOpen(false);
-            setSelected(null);
+      {pending && (
+        <ReservationActionModal
+          action={pending.action}
+          reservation={pending.reservation}
+          car={data.carById.get(pending.reservation.automobilio_id)}
+          clientName={data.clientName(pending.reservation.kliento_id)}
+          darbuotojoId={data.me?.darbuotojo_id}
+          onClose={() => setPending(null)}
+          onDone={(message) => {
+            setPending(null);
+            setNotice(message);
           }}
-          onSave={handleSave}
-          startInEdit
         />
       )}
     </div>

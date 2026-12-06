@@ -8,7 +8,7 @@ import SupportInbox from "./SupportInbox";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
 import { palette } from "@/app/theme";
 
-// Pirmos dvi spalvos identiškos darbuotojų dashboard StatCard komponento spalvoms, trečia papildyta tame pačiame tamsiai mėlyname/žalsvame stiliuje, kad viešas puslapis atrodytų vizualiai suderintas su vidine sistema.
+// Avatarų fonai – neutralūs paletės paviršiai ir naftos spalva, kad viešas puslapis derėtų su portalu.
 const AVATAR_COLORS = [palette.s3, palette.lineStrong, palette.petrol];
 
 type Review = {
