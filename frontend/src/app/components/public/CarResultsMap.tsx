@@ -1,35 +1,24 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
-import L from "leaflet";
+import L, { type Map as LeafletMap } from "leaflet";
+import { FiMinus, FiPlus } from "react-icons/fi";
 import { LOCATIONS } from "@/utils/locations";
-import { palette } from "@/app/theme";
+import { carsLabel } from "@/features/catalog/catalog";
 
-// translate(-50%,-100%), kad žymeklio GALAS, ne centras, rodytų į koordinatę.
-function priceIcon(minPrice: number, active: boolean) {
-  const color = active ? palette.accent : palette.petrol;
-  const carSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M5 11.5L6.3 7.6C6.6 6.6 7.6 6 8.6 6h6.8c1 0 2 .6 2.3 1.6L19 11.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="3.5" y="11.5" width="17" height="5.5" rx="2" stroke="white" stroke-width="1.8"/>
-    <circle cx="7.5" cy="17.5" r="1.6" fill="white"/>
-    <circle cx="16.5" cy="17.5" r="1.6" fill="white"/>
-  </svg>`;
+export type LocationStat = { count: number; minPrice: number };
+
+// Miesto „piliulė“: pavadinimas, automobilių skaičius ir mažiausia kaina; stilius – globals.css (.map-pill).
+// Aprašas (title) – piliulės HTML viduje: Marker title parinktis po filtravimo neatsinaujina, o ikona keičiama kaskart.
+function cityIcon(city: string, title: string, stat: LocationStat, on: boolean) {
   return L.divIcon({
-    html: `
-      <div style="transform:translate(-50%,-100%)" class="flex flex-col items-center">
-        <div style="background:${color}" class="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 pl-2 pr-3 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform ${active ? "scale-110" : ""}">
-          ${carSvg}
-          <span>nuo ${minPrice} €</span>
-        </div>
-        <div style="background:${color}" class="h-2 w-2 -mt-[5px] rotate-45 rounded-[2px] border-r border-b border-white/15"></div>
-      </div>`,
-    className: "bg-transparent border-0 cursor-pointer",
+    html: `<div class="map-pill${on ? " on" : ""}" title="${title}"><b>${city}</b><span class="n">· ${stat.count}</span><span class="p">nuo ${stat.minPrice} €</span></div>`,
+    className: "map-pill-anchor",
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   });
 }
-
-export type LocationStat = { count: number; minPrice: number };
 
 function CenterTracker({ onCenterChange }: { onCenterChange?: (lat: number, lng: number) => void }) {
   useMapEvents({
@@ -41,50 +30,106 @@ function CenterTracker({ onCenterChange }: { onCenterChange?: (lat: number, lng:
   return null;
 }
 
+const zoomButton =
+  "flex h-[38px] w-[38px] items-center justify-center rounded-[10px] border border-line-strong bg-s1 text-[16px] text-fg shadow-lg shadow-black/40 transition hover:bg-s2 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky";
+
 export default function CarResultsMap({
   stats,
   activeVietosId,
+  highlightVietosId,
   onSelectLocation,
   onCenterChange,
 }: {
   stats: Record<number, LocationStat>;
+  // Vieta, pagal kurią filtruojamas sąrašas.
   activeVietosId?: number | null;
+  // Sąraše pažymėto automobilio vieta.
+  highlightVietosId?: number | null;
   onSelectLocation: (vietosId: number) => void;
   onCenterChange?: (lat: number, lng: number) => void;
 }) {
+  const [map, setMap] = useState<LeafletMap | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
   const activeLocations = LOCATIONS.filter((l) => stats[l.vietos_id]);
+  const markerKey = activeLocations.map((l) => l.vietos_id).join(",");
+  // Kuriam žymeklių rinkiniui vaizdas jau pritaikytas; paslėptas (0 dydžio) žemėlapis pritaikomas, kai tampa matomas.
+  const fittedKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!map || !wrapper.current) return;
+    const fit = () => {
+      const size = map.getSize();
+      if (size.x === 0 || size.y === 0 || fittedKey.current === markerKey) return;
+      const points = markerKey ? markerKey.split(",").map((id) => LOCATIONS.find((l) => l.vietos_id === Number(id))!) : [];
+      if (points.length === 0) return;
+      fittedKey.current = markerKey;
+      // Piliulė virš taško ir į šonus siekia ~70 px, todėl paliekamos paraštės (siaurame žemėlapyje – mažesnės);
+      // zoomSnap 1 – mastelis sveikasis.
+      const side = Math.min(80, Math.round(size.x * 0.1));
+      map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), {
+        paddingTopLeft: [side, 60],
+        paddingBottomRight: [side, 30],
+        maxZoom: 11,
+      });
+    };
+    fit();
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+      fit();
+    });
+    observer.observe(wrapper.current);
+    return () => observer.disconnect();
+  }, [map, markerKey]);
 
   return (
-    <MapContainer
-      center={[55.2, 23.9]}
-      zoom={7}
-      style={{ height: "100%", width: "100%" }}
-      scrollWheelZoom
-    >
-      {/* Leaflet žemėlapis naudoja viešas OpenStreetMap plyteles, o tamsus stilius pritaikomas CSS filtru; padalinių pasiūlymai rodomi kainos žymekliais. */}
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <CenterTracker onCenterChange={onCenterChange} />
-      {activeLocations.map((loc) => {
-        const stat = stats[loc.vietos_id];
-        const active = activeVietosId === loc.vietos_id;
-        return (
-          <Marker
-            key={loc.vietos_id}
-            position={[loc.lat, loc.lng]}
-            icon={priceIcon(stat.minPrice, active)}
-            eventHandlers={{
-              // Toggle logika tėvo setState funkcinėje formoje, ne čia - eventHandlers
-              // closure čia gali likti pasenusi.
-              click: () => onSelectLocation(loc.vietos_id),
-            }}
-            // Native title tooltip, ne <Popup> - popup persidengė su žymekliu ir "nuvogė" antrą paspaudimą.
-            title={`${loc.name} - ${stat.count} ${stat.count === 1 ? "automobilis" : "automobiliai"} nuo ${stat.minPrice} € / parai`}
-          />
-        );
-      })}
-    </MapContainer>
+    <div ref={wrapper} className="relative h-full w-full">
+      <MapContainer
+        ref={setMap}
+        center={[55.2, 23.9]}
+        zoom={7}
+        zoomSnap={1}
+        zoomControl={false}
+        attributionControl={false}
+        scrollWheelZoom
+        style={{ height: "100%", width: "100%" }}
+      >
+        {/* Viešos OpenStreetMap plytelės; tamsus stilius – CSS filtras globals.css. */}
+        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={18} />
+        <CenterTracker onCenterChange={onCenterChange} />
+        {activeLocations.map((loc) => {
+          const stat = stats[loc.vietos_id];
+          const on = activeVietosId === loc.vietos_id || highlightVietosId === loc.vietos_id;
+          return (
+            <Marker
+              key={loc.vietos_id}
+              position={[loc.lat, loc.lng]}
+              icon={cityIcon(loc.city, `${loc.name}: ${carsLabel(stat.count)} nuo ${stat.minPrice} € / parai`, stat, on)}
+              zIndexOffset={on ? 1000 : 0}
+              eventHandlers={{
+                // Perjungimas – tėvo funkcinėje setState formoje: šis closure gali būti pasenęs.
+                click: () => onSelectLocation(loc.vietos_id),
+              }}
+            />
+          );
+        })}
+      </MapContainer>
+
+      <div className="absolute bottom-6 right-6 z-[500] flex flex-col gap-1.5">
+        <button type="button" aria-label="Priartinti" className={zoomButton} onClick={() => map?.zoomIn()}>
+          <FiPlus aria-hidden />
+        </button>
+        <button type="button" aria-label="Nutolinti" className={zoomButton} onClick={() => map?.zoomOut()}>
+          <FiMinus aria-hidden />
+        </button>
+      </div>
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="absolute bottom-1 right-1 z-[500] rounded bg-page/70 px-1.5 text-[10px] text-dim hover:text-fg"
+      >
+        © OpenStreetMap
+      </a>
+    </div>
   );
 }

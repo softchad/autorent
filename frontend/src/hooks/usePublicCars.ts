@@ -64,7 +64,10 @@ export function usePublicCars(range?: DateRange) {
         setError(null);
       })
       .catch((e) => {
-        if (!controller.signal.aborted && e.name !== "AbortError") setError("Nepavyko įkelti automobilių sąrašo.");
+        if (controller.signal.aborted || e.name === "AbortError") return;
+        // Ankstesnio intervalo sąrašas nebetinka – kitaip jis būtų rodomas kaip šio intervalo rezultatas.
+        setCars([]);
+        setError("Nepavyko įkelti automobilių sąrašo.");
       })
       .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
 
