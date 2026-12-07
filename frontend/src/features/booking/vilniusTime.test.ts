@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursUntilVilnius, lastSundayOneAmUtc, vilniusDateOf, vilniusLocalToUtcMs, vilniusOffsetHours } from './vilniusTime';
+import { bookingRulesRefreshDelay, bookingRulesRetryDelay, hoursUntilVilnius, lastSundayOneAmUtc, vilniusDateOf, vilniusLocalToUtcMs, vilniusOffsetHours } from './vilniusTime';
 
 const utc = (y: number, m: number, d: number, h = 0, min = 0) => Date.UTC(y, m - 1, d, h, min);
 
@@ -83,5 +83,41 @@ describe('hoursUntilVilnius', () => {
   it('per pavasario laiko keitimą para trunka 23 valandas', () => {
     const now = vilniusLocalToUtcMs('2026-03-28', 12);
     expect(hoursUntilVilnius('2026-03-29', 12, now)).toBe(23);
+  });
+});
+
+describe('bookingRulesRefreshDelay', () => {
+  it.each([utc(2026, 12, 7, 15, 59), utc(2026, 7, 7, 14, 59)])(
+    'prieš 18 val. atnaujina iškart po valandos ribos (%i)',
+    (minute) => {
+      expect(bookingRulesRefreshDelay(minute + 30_000)).toBe(30_250);
+    },
+  );
+
+  it('tarp valandų taisykles atnaujina kas minutę', () => {
+    expect(bookingRulesRefreshDelay(utc(2026, 12, 7, 15, 30))).toBe(60_000);
+  });
+});
+
+describe('bookingRulesRetryDelay', () => {
+  const cutoff = utc(2026, 12, 7, 16);
+
+  it('pakartoja užklausą laikrodžiui skubant dvi sekundes, kol serveris uždaro paėmimą', () => {
+    const browserNow = cutoff + 250;
+    const serverNow = browserNow - 2_000;
+    expect(serverNow).toBeLessThan(cutoff);
+    const delay = bookingRulesRetryDelay(browserNow, '2026-12-07', 18, 0);
+    expect(delay).toBe(2_000);
+    expect(serverNow + delay!).toBeGreaterThan(cutoff);
+    expect(bookingRulesRetryDelay(browserNow + delay!, '2026-12-07', null, 1)).toBeNull();
+  });
+
+  it('baigia trumpus bandymus po trijų pakartojimų', () => {
+    expect(bookingRulesRetryDelay(cutoff + 4_250, '2026-12-07', 18, 2)).toBe(2_000);
+    expect(bookingRulesRetryDelay(cutoff + 6_250, '2026-12-07', 18, 3)).toBeNull();
+  });
+
+  it('praėjus valandai nebekartoja užklausos, kai serveris jau siūlo kitą valandą', () => {
+    expect(bookingRulesRetryDelay(cutoff - 3_600_000 + 250, '2026-12-07', 18, 0)).toBeNull();
   });
 });

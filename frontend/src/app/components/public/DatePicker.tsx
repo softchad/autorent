@@ -53,27 +53,21 @@ function isSameDay(a: Date | null, b: Date | null) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-// Data laukas su Popover kalendoriumi - "compact" variantas skirtas antraštės paieškos juostai (SearchForm.tsx), platusis variantas automobilio puslapio rezervacijos blokui (CarDetailClient.tsx).
+// Datos laukas su kalendoriumi.
 export default function DatePicker({
   label,
   value,
   onChange,
   minDate,
-  maxDate,
   compact = false,
   allowClear = true,
-  disabledDates,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   minDate?: string;
-  maxDate?: string;
   compact?: boolean;
-  // false kai tuščia data neturi prasmės šiame kontekste (pvz. rezervacijos datų pasirinkimas automobilio puslapyje - ten VISADA turi būti data).
   allowClear?: boolean;
-  // "YYYY-MM-DD" raktai, kurių kalendoriuje negalima rinktis (jau užimtos dienos konkrečiam automobiliui, žr. hooks/usePublicCars.ts useCarBusyDates).
-  disabledDates?: Set<string>;
 }) {
   const selected = fromISO(value);
   const today = new Date();
@@ -82,7 +76,7 @@ export default function DatePicker({
 
   const [cursor, setCursor] = useState(() => selected || today);
 
-  // Kalendoriaus rodomas mėnuo "pašoka" prie pasirinktos datos, kai "value" pasikeičia IŠ IŠORĖS (pvz. tėvas automatiškai paslenka "iki" datą po "nuo" pakeitimo, žr. CarDetailClient.tsx) - be šito kalendorius kitą kartą atidarytas rodytų SENĄ mėnesį, kuriame pasirinkimo net nesimatytų.
+  // Atidarius kalendorių turi matytis iš išorės pakeista data.
   useEffect(() => {
     if (selected) setCursor(selected);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,8 +126,6 @@ export default function DatePicker({
               selected={selected}
               today={today}
               min={min}
-              max={fromISO(maxDate ?? "")}
-            disabledDates={disabledDates}
               onPick={(day) => {
                 onChange(localISO(day));
                 close();
@@ -187,8 +179,6 @@ export default function DatePicker({
             selected={selected}
             today={today}
             min={min}
-            max={fromISO(maxDate ?? "")}
-            disabledDates={disabledDates}
             onPick={(day) => {
               onChange(localISO(day));
               close();
@@ -208,8 +198,6 @@ function CalendarGrid({
   selected,
   today,
   min,
-  max,
-  disabledDates,
   onPick,
 }: {
   cursor: Date;
@@ -218,8 +206,6 @@ function CalendarGrid({
   selected: Date | null;
   today: Date;
   min: Date;
-  max: Date | null;
-  disabledDates?: Set<string>;
   onPick: (d: Date) => void;
 }) {
   return (
@@ -258,8 +244,7 @@ function CalendarGrid({
         {weeks.flatMap((week, wi) =>
           week.map((day, di) => {
             if (!day) return <div key={`${wi}-${di}`} />;
-            const isBusy = !!disabledDates?.has(localISO(day));
-            const disabled = day < min || Boolean(max && day > max) || isBusy;
+            const disabled = day < min;
             const isSelected = isSameDay(day, selected);
             const isToday = isSameDay(day, today);
             return (
@@ -268,9 +253,8 @@ function CalendarGrid({
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(day)}
-                title={isBusy ? "Užimta šią dieną" : undefined}
                 className={`aspect-square rounded-lg text-sm font-medium transition
-                  ${isBusy ? "text-rose-500/70 line-through cursor-not-allowed bg-rose-500/10" : disabled ? "text-dim cursor-not-allowed" : "text-fg-soft hover:bg-s2"}
+                  ${disabled ? "text-dim cursor-not-allowed" : "text-fg-soft hover:bg-s2"}
                   ${isSelected ? "bg-petrol text-white hover:bg-petrol" : ""}
                   ${isToday && !isSelected ? "border border-sky/30" : ""}
                 `}
@@ -281,13 +265,6 @@ function CalendarGrid({
           })
         )}
       </div>
-
-      {disabledDates && disabledDates.size > 0 && (
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-dim">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-500/20 border border-rose-500/40" />
-          Užimtos dienos
-        </p>
-      )}
     </>
   );
 }

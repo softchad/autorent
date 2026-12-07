@@ -7,17 +7,23 @@ import Image from "next/image";
 import { clsx } from "clsx";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
-import DatePicker from "./DatePicker";
+import BookingCalendar from "./BookingCalendar";
 import SignInModal from "./SignInModal";
 import { SearchValue } from "./SearchForm";
-import { usePublicCar, usePublicCars, useCarBusyDates } from "@/hooks/usePublicCars";
+import { usePublicCar, usePublicCars } from "@/hooks/usePublicCars";
 import { getCarPhoto } from "@/utils/carPhoto";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
 import { createCustomerReservation, CustomerReservation } from "@/hooks/useCustomerReservations";
-import { defaultDateRange, nextDay } from "@/utils/formatLt";
-import { DEFAULT_PICKUP_HOUR, RETURN_BY_HOUR, shortDateLabel } from "@/features/dashboard/today";
+import { RETURN_BY_HOUR, shortDateLabel } from "@/features/dashboard/today";
 import { capitalize, carsLabel, cityLocative, pluralLt } from "@/features/catalog/catalog";
+
+import { earliestPickupHour, MAX_DRAFT_EXTRAS, pickupHours, toggleExtra } from "@/features/booking/bookingDraft";
+import { bookingSearchParams, type BookingSearch } from "@/features/booking/bookingSearch";
+import { useBookingOptions } from "@/features/booking/useBookingOptions";
+import { priceDifference } from "@/features/booking/priceRequest";
+import { usePriceQuote } from "@/features/booking/usePriceQuote";
+import { isValidIsoDate } from "@/utils/isoDate";
 
 const STATUS_NOTE: Record<string, string> = {
   laisvas: "Šiuo metu laisvas",
@@ -26,22 +32,56 @@ const STATUS_NOTE: Record<string, string> = {
   remonte: "Šiuo metu remontuojamas",
 };
 
-const euro = (amount: number) => `${Number.isInteger(amount) ? amount : amount.toFixed(2)} €`;
+const euro = (amount: number) => `${amount.toLocaleString("lt-LT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 export default function CarDetailClient({
   id,
-  initialDates,
+  initialBookingSearch,
   initialLocation,
 }: {
   id: number;
-  initialDates?: { dateFrom: string; dateTo: string };
+  initialBookingSearch: BookingSearch;
   initialLocation?: string;
 }) {
   const router = useRouter();
-  const [search, setSearch] = useState<SearchValue>({ location: initialLocation ?? "", ...(initialDates ?? defaultDateRange()) });
-  const { car, isLoading, notFound, error: dateRangeError } = usePublicCar(id, { dateFrom: search.dateFrom, dateTo: search.dateTo });
-  const busyDates = useCarBusyDates(id);
-  const hasDateRange = Boolean(search.dateFrom && search.dateTo);
+  const [headerSearch, setHeaderSearch] = useState<SearchValue>(() => {
+    const { dateFrom, dateTo } = initialBookingSearch;
+    const valid = typeof dateFrom === "string" && typeof dateTo === "string" &&
+      isValidIsoDate(dateFrom) && isValidIsoDate(dateTo) && dateFrom < dateTo;
+    return { location: initialLocation ?? "", ...(valid ? { dateFrom, dateTo } : { dateFrom: "", dateTo: "" }) };
+  });
+  const preferences = useBookingOptions(id, initialBookingSearch);
+  const { rules, selection, pickupHour, draft } = preferences;
+
+  const { car, isLoading, notFound, error: carError } = usePublicCar(id);
+  const [quoteRetry, setQuoteRetry] = useState(0);
+  const price = usePriceQuote(draft ? { carId: id, from: draft.from, to: draft.to, extras: draft.extras } : null, quoteRetry);
+  const quote = price.status === "ready" ? price.quote : null;
+  const difference = priceDifference(price);
+  const daysLabel = quote ? `${quote.paru_skaicius} ${pluralLt(quote.paru_skaicius, "para", "paros", "parų")}` : "";
+  const free = quote?.laisvas === true;
+  const optionsReady = rules !== undefined;
+  const dateFrom = draft?.from ?? "";
+  const dateTo = draft?.to ?? "";
+  useEffect(() => {
+    if (optionsReady && (!selection.from || dateTo)) setHeaderSearch((current) => ({ ...current, dateFrom, dateTo }));
+  }, [optionsReady, selection.from, dateFrom, dateTo]);
+  const { location } = headerSearch;
+  const search = headerSearch.dateFrom && headerSearch.dateTo ? headerSearch : { location, dateFrom: "", dateTo: "" };
+  const bookingQuery = bookingSearchParams(draft, initialLocation).toString();
+
+  useEffect(() => {
+    if (!optionsReady) return;
+    const url = new URL(window.location.href);
+    const saved = new URLSearchParams(bookingQuery);
+    for (const key of ["dateFrom", "dateTo", "valanda", "paslaugos", "location"]) {
+      const value = saved.get(key);
+      if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  }, [optionsReady, bookingQuery]);
+
   // Nuorodai atgal: kiek laisvų automobilių rodo ta pati katalogo paieška.
   const { cars: searchCars, isLoading: searchLoading, error: searchError } = usePublicCars({ dateFrom: search.dateFrom, dateTo: search.dateTo });
   const backCount = search.location ? searchCars.filter((c) => c.lokacija?.miestas === search.location).length : searchCars.length;
@@ -60,14 +100,8 @@ export default function CarDetailClient({
   // kad vartotojui nereikėtų antrą kartą spausti to pačio mygtuko.
   const [pendingReservation, setPendingReservation] = useState(false);
 
-  const days = hasDateRange
-    ? Math.round(
-        (new Date(search.dateTo).getTime() - new Date(search.dateFrom).getTime()) / (1000 * 60 * 60 * 24)
-      )
-    : 0;
-
   const handleReserve = async () => {
-    if (booking === "submitting" || dateRangeError || isLoading) return;
+    if (booking === "submitting" || carError || isLoading || !draft || !free) return;
     if (!customer || !token || !car) {
       setPendingReservation(true);
       setSignInOpen(true);
@@ -76,7 +110,7 @@ export default function CarDetailClient({
     setBooking("submitting");
     setBookingError(null);
     try {
-      const reservation = await createCustomerReservation(token, car.automobilio_id, search.dateFrom, search.dateTo);
+      const reservation = await createCustomerReservation(token, car.automobilio_id, draft.from, draft.to);
       setBookedReservation(reservation);
       setBooking("idle");
     } catch (err) {
@@ -95,25 +129,23 @@ export default function CarDetailClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingReservation, customer, token]);
 
-  const free = Boolean(car?.laisvas_pasirinktu_laikotarpiu);
-  const status = !car
-    ? null
-    : dateRangeError
-      ? null
-      : hasDateRange
-        ? { text: free ? "Laisvas jūsų datomis" : "Užimtas jūsų datomis", tone: free ? "text-ok" : "text-bad" }
-        : { text: STATUS_NOTE[car.automobilio_statusas] ?? "Būsena nenurodyta", tone: car.automobilio_statusas === "laisvas" ? "text-ok" : "text-warn" };
+  const status = quote
+    ? { text: free ? "Laisvas jūsų datomis" : "Užimtas jūsų datomis", tone: free ? "text-ok" : "text-bad" }
+    : car && !selection.from
+      ? { text: STATUS_NOTE[car.automobilio_statusas] ?? "Būsena nenurodyta", tone: car.automobilio_statusas === "laisvas" ? "text-ok" : "text-warn" }
+      : null;
   const fuelDetail = car
     ? [car.variklio_turis > 0 ? `${car.variklio_turis} L` : null, `${car.galia_kw} kW`].filter(Boolean).join(" · ")
     : "";
-  const total = car ? days * car.kaina_parai : 0;
+  const returnHour = rules?.grazinimas_iki_val ?? RETURN_BY_HOUR;
+  const earliest = rules ? earliestPickupHour(selection.from, rules) : null;
 
   return (
     // Be overflow-x-hidden ČIA - tai laužia PublicHeader "sticky" pozicionavimą (CSS elgesys: overflow-x nustatymas protėvyje sukuria naują scroll konteinerį, kuriame sticky elementas "prilimpa" tik PRIE JO, o ne prie realaus naršyklės lango).
     <div className="relative min-h-screen bg-page">
       <PublicHeader
-        searchValue={search}
-        onSearchChange={setSearch}
+        searchValue={headerSearch}
+        onSearchChange={setHeaderSearch}
         onSearchSubmit={() => router.push(buildAutomobiliaiHref(search))}
       />
 
@@ -135,8 +167,8 @@ export default function CarDetailClient({
           </div>
         )}
 
-        {!isLoading && !notFound && dateRangeError && (
-          <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad-soft p-4 text-[13px] text-bad">{dateRangeError}</p>
+        {!isLoading && !notFound && carError && (
+          <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad-soft p-4 text-[13px] text-bad">{carError}</p>
         )}
 
         {!isLoading && !notFound && car && (
@@ -195,13 +227,13 @@ export default function CarDetailClient({
                     title="Paėmimas"
                     place={car.lokacija.pavadinimas}
                     address={car.lokacija.adresas}
-                    when={hasDateRange ? `${shortDateLabel(search.dateFrom)}, nuo ${DEFAULT_PICKUP_HOUR}:00` : `nuo ${DEFAULT_PICKUP_HOUR}:00`}
+                    when={selection.from && pickupHour !== null ? `${shortDateLabel(selection.from)}, ${pickupHour}:00` : "Pasirinkite paėmimo datą"}
                   />
                   <PlaceCard
                     title="Grąžinimas"
                     place={car.lokacija.pavadinimas}
                     address={car.lokacija.adresas}
-                    when={hasDateRange ? `${shortDateLabel(search.dateTo)}, iki ${RETURN_BY_HOUR}:00` : `iki ${RETURN_BY_HOUR}:00`}
+                    when={selection.to ? `${shortDateLabel(selection.to)}, iki ${returnHour}:00` : `iki ${returnHour}:00`}
                   />
                 </div>
               )}
@@ -211,14 +243,14 @@ export default function CarDetailClient({
               <div className="flex items-baseline justify-between border-b border-line bg-gradient-to-b from-petrol/30 to-transparent px-5 py-4">
                 <span className="text-[13px] text-muted">Kaina</span>
                 <span>
-                  <span className="font-num text-[32px] leading-none text-fg">{car.kaina_parai} €</span>{" "}
+                  <span className="font-num text-[32px] leading-none text-fg">{euro(car.kaina_parai)}</span>{" "}
                   <span className="text-[12px] text-muted">/ parai</span>
                 </span>
               </div>
 
-              <div className="p-5">
+              <div>
                 {bookedReservation ? (
-                  <>
+                  <div className="p-5">
                     <div className="mb-4 rounded-lg border border-ok/30 bg-ok-soft px-3 py-2 text-[13px] font-medium text-ok">
                       Rezervacija pateikta - laukiama darbuotojo patvirtinimo
                     </div>
@@ -235,7 +267,7 @@ export default function CarDetailClient({
                       </div>
                       <div className="flex items-baseline justify-between border-t border-line pt-3">
                         <span className="text-[16px] font-bold text-fg">Iš viso</span>
-                        <span className="font-num text-[24px] text-fg">{bookedReservation.viso_kaina} €</span>
+                        <span className="font-num text-[24px] text-fg">{euro(bookedReservation.viso_kaina)}</span>
                       </div>
                     </div>
                     <Link
@@ -244,86 +276,109 @@ export default function CarDetailClient({
                     >
                       Peržiūrėti Mano paskyroje
                     </Link>
-                  </>
+                  </div>
                 ) : (
                   <>
-                    <p className="mb-2 text-[13px] font-semibold text-fg">Nuomos laikotarpis</p>
-                    <div className="mb-3 grid grid-cols-2 gap-2">
-                      <DatePicker
-                        label="Nuo"
-                        value={search.dateFrom}
-                        onChange={(v) =>
-                          setSearch((s) => ({
-                            ...s,
-                            dateFrom: v,
-                            // "Iki" negali likti <= naujos "Nuo" - kitaip trumpam
-                            // atsiranda negaliojantis intervalas ir serveris grąžina
-                            // 400, kol antras laukas spėja atsinaujinti.
-                            dateTo: s.dateTo && s.dateTo > v ? s.dateTo : nextDay(v),
-                          }))
+                    {preferences.notice && <p role="alert" className="px-5 pt-4 text-sm text-warn">{preferences.notice}</p>}
+                    {preferences.error && <p role="alert" className="px-5 pt-4 text-sm text-bad">
+                      Nepavyko įkelti nuomos taisyklių arba paslaugų.{" "}
+                      <button type="button" className="underline" onClick={preferences.retry}>Bandyti dar kartą</button>
+                    </p>}
+                    {!rules && !preferences.error && <p role="status" className="px-5 pt-4 text-sm text-muted">Įkeliami rezervavimo pasirinkimai…</p>}
+                    {rules && (
+                      <>
+                        <BookingCalendar carId={id} rules={rules} selection={selection} onChange={preferences.changeSelection}
+                          todayClosed={earliestPickupHour(rules.siandien, rules) === null} />
+                        <section aria-labelledby="pickup-heading" className="border-b border-line px-5 py-4">
+                          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted" id="pickup-heading">
+                            Paėmimo valanda{selection.from ? ` · ${shortDateLabel(selection.from)}` : ""}
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {pickupHours(rules.paemimas_nuo_val, rules.paemimas_iki_val).map((hour) => {
+                              const passed = earliest === null || hour < earliest;
+                              return (
+                                <button type="button" key={hour} disabled={!selection.from || passed}
+                                  aria-pressed={Boolean(selection.from && hour === pickupHour)}
+                                  onClick={() => preferences.changeHour(hour)}
+                                  className={clsx("min-w-10 flex-1 rounded-lg border px-1 py-1.5 text-xs font-semibold disabled:text-dim",
+                                    selection.from && hour === pickupHour ? "border-sky bg-sky/10 text-sky" : "border-line",
+                                    passed && "line-through")}>{hour}:00</button>
+                              );
+                            })}
+                          </div>
+                        </section>
+                        {preferences.availableExtras.length > 0 && (
+                          <div role="group" aria-label="Papildomos paslaugos" className="space-y-2 border-b border-line px-5 py-4">
+                            {preferences.availableExtras.map((extra) => {
+                              const selected = preferences.extras.includes(extra.kodas);
+                              return (
+                                <label key={extra.kodas} className="flex items-center gap-2 text-[13px] text-fg">
+                                  <input type="checkbox" checked={selected} className="size-4 accent-sky"
+                                    disabled={!selected && preferences.extras.length >= MAX_DRAFT_EXTRAS}
+                                    onChange={() => preferences.changeExtras(toggleExtra(preferences.extras, extra.kodas))} />
+                                  <span>{extra.pavadinimas}</span>
+                                  <span className="ml-auto shrink-0 text-muted">+{euro(extra.kaina_parai)} / parai</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <div className="p-5">
+                      {price.status === "loading" && <p role="status" className="mb-3 text-sm text-muted">Įkeliamas kainos pasiūlymas…</p>}
+                      {price.status === "error" && <p role="alert" className="mb-3 text-sm text-bad">
+                        {price.error instanceof Error ? price.error.message : "Nepavyko gauti kainos pasiūlymo."}{" "}
+                        <button type="button" className="underline" onClick={() => setQuoteRetry(quoteRetry + 1)}>Bandyti dar kartą</button>
+                      </p>}
+                      {quote && !free && <p role="alert" className="mb-3 text-sm text-bad">Užimtas pasirinktu laikotarpiu</p>}
+                      {difference !== null && difference !== 0 && (
+                        <p role="status" className="mb-3 text-sm text-muted">
+                          Kaina {difference > 0 ? "padidėjo" : "sumažėjo"} {euro(Math.abs(difference))}.
+                        </p>
+                      )}
+                      {quote && (
+                        <dl className="mb-4 space-y-2 text-[13px] text-fg-soft">
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-muted">Nuoma · {daysLabel} × {euro(quote.kaina_parai)}</dt>
+                            <dd>{euro(quote.nuomos_suma)}</dd>
+                          </div>
+                          {quote.paslaugos.map((extra) => (
+                            <div key={extra.kodas} className="flex justify-between gap-2">
+                              <dt className="text-muted">{extra.pavadinimas} · {daysLabel} × {euro(extra.kaina_parai)}</dt>
+                              <dd>{euro(extra.suma)}</dd>
+                            </div>
+                          ))}
+                          <div className="flex items-baseline justify-between pt-2">
+                            <dt className="text-[16px] font-bold text-fg">Iš viso</dt>
+                            <dd className="font-num text-[24px] text-fg">{euro(quote.viso)}</dd>
+                          </div>
+                        </dl>
+                      )}
+
+                      <button
+                        onClick={handleReserve}
+                        disabled={!draft || !free || booking === "submitting"}
+                        title={
+                          !draft
+                            ? "Pasirink nuomos laikotarpį"
+                            : quote && !free
+                              ? "Automobilis užimtas pasirinktu laikotarpiu"
+                              : undefined
                         }
-                        allowClear={false}
-                        disabledDates={busyDates}
-                      />
-                      <DatePicker
-                        label="Iki"
-                        value={search.dateTo}
-                        onChange={(v) => setSearch((s) => ({ ...s, dateTo: v }))}
-                        minDate={nextDay(search.dateFrom)}
-                        allowClear={false}
-                        maxDate={[...busyDates].filter((date) => date >= search.dateFrom).sort()[0]}
-                      />
+                        className="h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky disabled:cursor-not-allowed disabled:bg-s3 disabled:text-muted"
+                      >
+                        {booking === "submitting"
+                          ? "Rezervuojama..."
+                          : !customer && draft && free
+                            ? "Prisijungti ir rezervuoti"
+                            : "Rezervuoti"}
+                      </button>
+                      {bookingError && <p className="mt-2 text-center text-[12px] text-bad">{bookingError}</p>}
+                      <p className="mt-3 text-center text-[12px] text-muted">
+                        Rezervaciją peržiūrės ir patvirtins AutoRent darbuotojas.
+                      </p>
                     </div>
-
-                    {dateRangeError && (
-                      <div className="mb-3 rounded-lg border border-bad/40 bg-bad-soft px-3 py-2 text-[13px] font-medium text-bad">
-                        {dateRangeError}
-                      </div>
-                    )}
-
-                    {!dateRangeError && hasDateRange && !free && (
-                      <div className="mb-3 rounded-lg border border-bad/40 bg-bad-soft px-3 py-2 text-[13px] font-medium text-bad">
-                        Užimtas pasirinktu laikotarpiu
-                      </div>
-                    )}
-
-                    {hasDateRange && free && (
-                      <div className="mb-4 space-y-3 border-t border-line pt-3">
-                        <div className="flex justify-between text-[13px] text-fg-soft">
-                          <span className="text-muted">
-                            {days} {pluralLt(days, "para", "paros", "parų")} × {car.kaina_parai} €
-                          </span>
-                          <span>{euro(total)}</span>
-                        </div>
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-[16px] font-bold text-fg">Iš viso</span>
-                          <span className="font-num text-[24px] text-fg">{euro(total)}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      onClick={handleReserve}
-                      disabled={!hasDateRange || Boolean(dateRangeError) || !car.laisvas_pasirinktu_laikotarpiu || booking === "submitting"}
-                      title={
-                        !hasDateRange
-                          ? "Pasirink nuomos laikotarpį"
-                          : !car.laisvas_pasirinktu_laikotarpiu
-                            ? "Automobilis užimtas pasirinktu laikotarpiu"
-                            : undefined
-                      }
-                      className="h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky disabled:cursor-not-allowed disabled:bg-s3 disabled:text-muted"
-                    >
-                      {booking === "submitting"
-                        ? "Rezervuojama..."
-                        : !customer && hasDateRange && car.laisvas_pasirinktu_laikotarpiu
-                          ? "Prisijungti ir rezervuoti"
-                          : "Rezervuoti"}
-                    </button>
-                    {bookingError && <p className="mt-2 text-center text-[12px] text-bad">{bookingError}</p>}
-                    <p className="mt-3 text-center text-[12px] text-muted">
-                      Rezervaciją peržiūrės ir patvirtins AutoRent darbuotojas.
-                    </p>
                   </>
                 )}
               </div>
@@ -334,7 +389,7 @@ export default function CarDetailClient({
 
       <PublicFooter />
 
-      <SignInModal returnTo={`/automobiliai/${id}?${new URLSearchParams({ dateFrom: search.dateFrom, dateTo: search.dateTo })}`} isOpen={signInOpen} onSuccess={() => setSignInOpen(false)} onClose={() => { setSignInOpen(false); setPendingReservation(false); }} />
+      <SignInModal returnTo={`/automobiliai/${id}${bookingQuery ? `?${bookingQuery}` : ""}`} isOpen={signInOpen} onSuccess={() => setSignInOpen(false)} onClose={() => { setSignInOpen(false); setPendingReservation(false); }} />
     </div>
   );
 }

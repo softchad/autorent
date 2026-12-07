@@ -41,3 +41,20 @@ export function vilniusLocalToUtcMs(isoDate: IsoDate, hour: number): number {
 export function hoursUntilVilnius(isoDate: IsoDate, hour: number, nowMs: number): number {
   return (vilniusLocalToUtcMs(isoDate, hour) - nowMs) / MS_PER_HOUR;
 }
+
+// Vilniaus poslinkis yra pilnomis valandomis, todėl UTC valandos pradžia tinka užklausai suplanuoti.
+export function bookingRulesRefreshDelay(nowMs: number): number {
+  const untilNextHour = MS_PER_HOUR - (nowMs % MS_PER_HOUR);
+  return Math.min(60_000, untilNextHour + 250);
+}
+
+export function bookingRulesRetryDelay(
+  nowMs: number,
+  serverDay: IsoDate,
+  earliestHour: number | null,
+  retries: number,
+): number | null {
+  if (retries >= 3 || earliestHour === null || serverDay !== vilniusDateOf(nowMs)) return null;
+  // Skubantis laikrodis gali suplanuoti užklausą, kol serveris dar leidžia praėjusią valandą.
+  return hoursUntilVilnius(serverDay, earliestHour, nowMs) <= 0 ? 2_000 : null;
+}

@@ -27,7 +27,7 @@ export type PublicCar = {
     adresas: string;
     miestas: string;
   } | null;
-  // Užpildoma tik kai užklausoje nurodytas datų intervalas - žr. usePublicCars/usePublicCar.
+  // Užpildoma tik kai užklausoje nurodytas datų intervalas - žr. usePublicCars.
   laisvas_pasirinktu_laikotarpiu?: boolean | null;
 };
 
@@ -77,20 +77,18 @@ export function usePublicCars(range?: DateRange) {
   return { cars, isLoading, error };
 }
 
-// Vieno automobilio detalės /public/cars/{id} - jei perduotas datų intervalas, atsakyme atkeliauja "laisvas_pasirinktu_laikotarpiu", rodantis realų laisvumą TAI datai, ne vien bendrą automobilio statusą.
-export function usePublicCar(id: number, range?: DateRange) {
+export function usePublicCar(id: number) {
   const [car, setCar] = useState<PublicCar | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { dateFrom, dateTo } = range ?? {};
 
   useEffect(() => {
     const controller = new AbortController();
     setIsLoading(true);
     setNotFound(false);
     setError(null);
-    fetch(`${API}/api/v1/public/cars/${id}${buildDateParams({ dateFrom, dateTo })}`, { signal: controller.signal })
+    fetch(`${API}/api/v1/public/cars/${id}`, { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 404) {
           if (!controller.signal.aborted) setNotFound(true);
@@ -112,27 +110,7 @@ export function usePublicCar(id: number, range?: DateRange) {
       .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
 
     return () => controller.abort();
-  }, [id, dateFrom, dateTo]);
-
-  return { car, isLoading, notFound, error };
-}
-
-// Konkretaus automobilio užimtos dienos (ateinančius ~5 mėn., žr. backend public.py) - naudojama kalendoriuje vizualiai pažymėti, kad nereikėtų aklai spėlioti datų.
-export function useCarBusyDates(id: number) {
-  const [busyDates, setBusyDates] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    const controller = new AbortController();
-    // Nerodomas "error" - jei užklausa nepavyksta, tiesiog grąžinamas tuščias Set (kalendorius nerodys NIEKO užimto); žemo rizikingumo atvejis, nes tikra laisvumo patikra vis tiek vyksta serveryje rezervacijos kūrimo metu.
-    fetch(`${API}/api/v1/public/cars/${id}/busy-dates`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : { busy_dates: [] }))
-      .then((data: { busy_dates: string[] }) => { if (!controller.signal.aborted) setBusyDates(new Set(data.busy_dates)); })
-      .catch((e) => {
-        if (!controller.signal.aborted && e.name !== "AbortError") setBusyDates(new Set());
-      });
-
-    return () => controller.abort();
   }, [id]);
 
-  return busyDates;
+  return { car, isLoading, notFound, error };
 }
