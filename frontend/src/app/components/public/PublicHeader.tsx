@@ -147,6 +147,16 @@ export default function PublicHeader({
                 <MenuItem>
                   {({ focus }) => (
                     <Link
+                      href="/paskyra?tab=rezervacijos"
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-s2 text-fg" : "text-fg-soft"}`}
+                    >
+                      Mano rezervacijos
+                    </Link>
+                  )}
+                </MenuItem>
+                <MenuItem>
+                  {({ focus }) => (
+                    <Link
                       href="/paskyra?tab=pastas"
                       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${focus ? "bg-s2 text-fg" : "text-fg-soft"}`}
                     >

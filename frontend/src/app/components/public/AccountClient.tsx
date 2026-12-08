@@ -1,29 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FiUser, FiMail, FiPhone, FiCalendar, FiLogOut, FiInbox, FiHelpCircle, FiEdit2, FiX, FiCheck } from "react-icons/fi";
+import { FiUser, FiMail, FiPhone, FiCalendar, FiLogOut, FiInbox, FiEdit2, FiX, FiCheck } from "react-icons/fi";
 import PublicPageShell from "./PublicPageShell";
-import StatusBadge from "@/app/components/StatusBadge";
 import SupportInbox from "./SupportInbox";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
 import { useCustomerReservations } from "@/hooks/useCustomerReservations";
 import { formatLt } from "@/utils/formatLt";
-import { getCarPhoto } from "@/utils/carPhoto";
+import ReservationList from "./ReservationList";
 import ClientAvatar from "./ClientAvatar";
 
-// Perduodama į SupportInbox.tsx, kai klientas spaudžia "Reikia pagalbos" PRIE konkrečios rezervacijos (žr. askForHelp žemiau) - iš anksto užpildo naujo pokalbio temą/kategoriją, kad nereikėtų jų rašyti iš naujo.
-type SupportPrefill = { kategorija: string; tema: string; rezervacijos_id?: number };
-
-type Tab = "profilis" | "pastas";
-
-// Kliento savitarnos puslapis (/paskyra) - profilio peržiūra/redagavimas, nuomų istorija IR pašto dėžutė (palaikymo pokalbiai) viename komponente.
 export default function AccountClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const submittedId = searchParams.get("rezervacija");
+
   const { customer, token, isLoading, logout, updateProfile } = useCustomerAuth();
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({ vardas: "", pavarde: "", el_pastas: "", telefono_nr: "", gimimo_data: "" });
@@ -58,22 +50,18 @@ export default function AccountClient() {
     }
   };
   const { reservations, isLoading: reservationsLoading, error: reservationsError } = useCustomerReservations(token);
-  const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "pastas" ? "pastas" : "profilis");
-  // "useState" aukščiau nuskaito URL TIK pirmo atvaizdavimo metu - be šio effect'o, paspaudus nuorodą "/paskyra?tab=pastas" ARBA tiesiog "/paskyra" (žr. PublicHeader.tsx meniu) KOL VARTOTOJAS JAU YRA ŠIAME puslapyje, Next.js neperkraus komponento (tas pats maršrutas), tad skirtukas niekada nepersijungtų.
-  useEffect(() => {
-    setTab(searchParams.get("tab") === "pastas" ? "pastas" : "profilis");
-  }, [searchParams]);
-  const [supportPrefill, setSupportPrefill] = useState<SupportPrefill | null>(null);
-
-  // Paspaudus "Reikia pagalbos" prie konkrečios nuomos - iš anksto užpildo pokalbio temą su automobilio pavadinimu IR persijungia į "Pašto dėžutė" skirtuką, kad klientas iškart pamatytų, kur rašyti žinutę.
-  const askForHelp = (reservation: { rezervacijos_id: number; marke: string; modelis: string }) => {
-    setSupportPrefill({
-      kategorija: "rezervacija",
-      tema: `Klausimas dėl nuomos - ${reservation.marke} ${reservation.modelis}`,
-      rezervacijos_id: reservation.rezervacijos_id,
-    });
-    setTab("pastas");
-  };
+  const tab = searchParams.get("tab");
+  const activeTab = tab === "rezervacijos" || tab === "pastas" ? tab : "profilis";
+  const helpId = searchParams.get("pagalba");
+  const [consumedHelp, setConsumedHelp] = useState<string | null>(null);
+  const related = consumedHelp !== helpId
+    ? reservations.find((item) => String(item.rezervacijos_id) === helpId && item.veiksmai?.includes("rasyti_pagalbai"))
+    : undefined;
+  const supportPrefill = useMemo(() => related ? {
+    kategorija: "rezervacija",
+    tema: `Klausimas dėl nuomos - ${related.marke} ${related.modelis}`,
+    rezervacijos_id: related.rezervacijos_id,
+  } : null, [related]);
 
   return (
     <PublicPageShell>
@@ -102,30 +90,34 @@ export default function AccountClient() {
               </p>
             </div>
 
-            <div className="mb-8 flex gap-1 border-b border-line">
-              <button
-                onClick={() => setTab("profilis")}
-                className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-                  tab === "profilis"
+            <div className="mb-8 flex flex-wrap gap-1 border-b border-line">
+              <Link
+                href="/paskyra"
+                className={`flex items-center gap-2 border-b-2 px-2 py-2.5 sm:px-4 text-sm font-medium transition ${
+                  activeTab === "profilis"
                     ? "border-petrol text-fg"
                     : "border-transparent text-muted hover:text-fg"
                 }`}
               >
                 <FiUser /> Profilis
-              </button>
-              <button
-                onClick={() => setTab("pastas")}
-                className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-                  tab === "pastas"
+              </Link>
+              <Link href="/paskyra?tab=rezervacijos"
+                className={`flex items-center gap-2 border-b-2 px-2 py-2.5 sm:px-4 text-sm font-medium transition ${activeTab === "rezervacijos" ? "border-petrol text-fg" : "border-transparent text-muted hover:text-fg"}`}>
+                <FiCalendar /> Rezervacijos
+              </Link>
+              <Link
+                href="/paskyra?tab=pastas"
+                className={`flex items-center gap-2 border-b-2 px-2 py-2.5 sm:px-4 text-sm font-medium transition ${
+                  activeTab === "pastas"
                     ? "border-petrol text-fg"
                     : "border-transparent text-muted hover:text-fg"
                 }`}
               >
                 <FiInbox /> Pašto dėžutė
-              </button>
+              </Link>
             </div>
 
-            {tab === "profilis" && (
+            {activeTab === "profilis" && (
               <>
                 <div className="rounded-2xl border border-line bg-s1 p-6 mb-6">
                   <div className="flex items-center justify-between mb-4">
@@ -177,64 +169,6 @@ export default function AccountClient() {
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-line bg-s1 p-6 mb-6">
-                  <h2 id="rezervacijos" className="scroll-mt-24 text-sm font-semibold text-fg uppercase tracking-wide mb-4">Mano nuomos</h2>
-                  {reservations.some((reservation) => String(reservation.rezervacijos_id) === submittedId) && (
-                    <p role="status" className="mb-4 text-sm font-semibold text-ok">Rezervacija pateikta</p>
-                  )}
-
-                  {reservationsLoading && <p className="text-sm text-muted">Kraunama...</p>}
-
-                  {!reservationsLoading && reservationsError && (
-                    <p className="text-sm text-red-400">{reservationsError}</p>
-                  )}
-
-                  {!reservationsLoading && !reservationsError && reservations.length === 0 && (
-                    <p className="text-sm text-muted">
-                      Rezervacijų dar nėra. Susirask automobilį{" "}
-                      <Link href="/automobiliai" className="text-sky hover:underline">
-                        kataloge
-                      </Link>{" "}
-                      ir rezervuok jo puslapyje.
-                    </p>
-                  )}
-
-                  {!reservationsLoading && !reservationsError && reservations.length > 0 && (
-                    <div className="space-y-3">
-                      {reservations.map((r) => (
-                        <div
-                          key={r.rezervacijos_id}
-                          className={`flex gap-3 rounded-xl border bg-page p-4 ${String(r.rezervacijos_id) === submittedId ? "border-sky" : "border-line"}`}
-                        >
-                          <Link href={`/automobiliai/${r.automobilio_id}`} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-s2">
-                            <Image src={getCarPhoto({ marke: r.marke })} alt={`${r.marke} ${r.modelis}`} fill sizes="96px" className="object-cover" />
-                          </Link>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-3">
-                              <Link href={`/automobiliai/${r.automobilio_id}`} className="hover:text-sky transition">
-                                <p className="text-sm font-semibold text-fg">
-                                  {r.marke} {r.modelis}
-                                </p>
-                              </Link>
-                              <StatusBadge status={r.busena} />
-                            </div>
-                            <p className="mt-1 text-xs text-dim">
-                              {formatLt(r.rezervacijos_pradzia)} - {formatLt(r.rezervacijos_pabaiga)} &bull;{" "}
-                              {r.dienu_skaicius} {r.dienu_skaicius === 1 ? "diena" : "dienos"} &bull; {r.viso_kaina} €
-                            </p>
-                            <button
-                              onClick={() => askForHelp(r)}
-                              className="mt-2 flex items-center gap-1.5 text-xs text-sky hover:underline"
-                            >
-                              <FiHelpCircle /> Reikia pagalbos dėl šios nuomos
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <button
                   onClick={() => { logout(); router.push("/"); }}
                   className="flex items-center gap-2 text-sm text-muted hover:text-fg transition"
@@ -244,9 +178,13 @@ export default function AccountClient() {
               </>
             )}
 
-            {tab === "pastas" && (
+            {activeTab === "rezervacijos" && (
+              <ReservationList reservations={reservations} isLoading={reservationsLoading} error={reservationsError} />
+            )}
+
+            {activeTab === "pastas" && (
               <div className="rounded-2xl border border-line bg-s1 p-6">
-                <SupportInbox token={token} initialPrefill={supportPrefill} onPrefillConsumed={() => setSupportPrefill(null)} />
+                <SupportInbox token={token} initialPrefill={supportPrefill} onPrefillConsumed={() => setConsumedHelp(helpId)} />
               </div>
             )}
           </>

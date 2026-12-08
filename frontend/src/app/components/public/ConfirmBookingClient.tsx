@@ -160,7 +160,7 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
       const reservation = await confirmHold(token, request);
       finished.current = true;
       sessionStorage.removeItem(storageKey);
-      if (mounted.current) router.replace(`/paskyra?rezervacija=${reservation.rezervacijos_id}#rezervacijos`);
+      if (mounted.current) router.replace(`/paskyra/rezervacijos/${reservation.rezervacijos_id}?pateikta=1`);
     } catch (failure) {
       const kind = confirmErrorKind(failure);
       unresolved.current = kind === "uncertain";
@@ -206,7 +206,7 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
   if (used) return (
     <section className="space-y-4 rounded-2xl border border-line bg-s1 p-5 text-fg">
       <h1 className="text-xl font-semibold">Rezervacija jau patvirtinta</h1>
-      <Link href="/paskyra#rezervacijos" className="text-sky underline">Peržiūrėti rezervacijas paskyroje</Link>
+      <Link href="/paskyra?tab=rezervacijos" className="text-sky underline">Peržiūrėti rezervacijas paskyroje</Link>
     </section>
   );
   const expired = hold !== null && remaining <= 0;

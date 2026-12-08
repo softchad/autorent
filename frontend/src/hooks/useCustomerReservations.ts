@@ -2,20 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { CustomerReservationOut } from "@/store/autorentApi";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export type CustomerReservation = {
-  rezervacijos_id: number;
-  automobilio_id: number;
-  marke: string;
-  modelis: string;
-  rezervacijos_pradzia: string;
-  rezervacijos_pabaiga: string;
-  busena: string;
-  dienu_skaicius: number;
-  kaina_parai: number;
-  viso_kaina: number;
-};
+export type CustomerReservation = CustomerReservationOut;
 
 // Prisijungusio kliento rezervacijų sąrašas "Mano nuomos" sekcijai paskyros puslapyje.
 export function useCustomerReservations(token: string | null) {

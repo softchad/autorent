@@ -1,6 +1,7 @@
 import type { CalendarDay } from "@/features/booking/calendarLogic";
 import type {
   BookingRulesOut,
+  CancelRequest,
   CarCalendarOut,
   CustomerReservationOut,
   ExtraOut,
@@ -30,7 +31,7 @@ type ConfirmInput = {
 type RequestOptions = {
   method?: "POST" | "DELETE";
   token?: string;
-  body?: QuoteRequest | HoldCreate | HoldConfirmRequest;
+  body?: QuoteRequest | HoldCreate | HoldConfirmRequest | CancelRequest;
   idempotencyKey?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -162,5 +163,15 @@ export function confirmHold(token: string, input: ConfirmInput, signal?: AbortSi
     },
     signal,
     timeoutMs: 15_000,
+  });
+}
+
+export function fetchCustomerReservation(token: string, id: number, signal?: AbortSignal): Promise<CustomerReservationOut> {
+  return request(`/customer/reservations/${id}`, { token, signal });
+}
+
+export function cancelCustomerReservation(token: string, id: number, expectedFee: number): Promise<CustomerReservationOut> {
+  return request(`/customer/reservations/${id}/cancel`, {
+    method: "POST", token, body: { tiketinas_mokestis: expectedFee },
   });
 }
