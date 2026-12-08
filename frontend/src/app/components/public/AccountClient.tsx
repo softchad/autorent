@@ -23,6 +23,7 @@ type Tab = "profilis" | "pastas";
 export default function AccountClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const submittedId = searchParams.get("rezervacija");
   const { customer, token, isLoading, logout, updateProfile } = useCustomerAuth();
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({ vardas: "", pavarde: "", el_pastas: "", telefono_nr: "", gimimo_data: "" });
@@ -177,7 +178,10 @@ export default function AccountClient() {
                 </div>
 
                 <div className="rounded-2xl border border-line bg-s1 p-6 mb-6">
-                  <h2 className="text-sm font-semibold text-fg uppercase tracking-wide mb-4">Mano nuomos</h2>
+                  <h2 id="rezervacijos" className="scroll-mt-24 text-sm font-semibold text-fg uppercase tracking-wide mb-4">Mano nuomos</h2>
+                  {reservations.some((reservation) => String(reservation.rezervacijos_id) === submittedId) && (
+                    <p role="status" className="mb-4 text-sm font-semibold text-ok">Rezervacija pateikta</p>
+                  )}
 
                   {reservationsLoading && <p className="text-sm text-muted">Kraunama...</p>}
 
@@ -200,7 +204,7 @@ export default function AccountClient() {
                       {reservations.map((r) => (
                         <div
                           key={r.rezervacijos_id}
-                          className="flex gap-3 rounded-xl border border-line bg-page p-4"
+                          className={`flex gap-3 rounded-xl border bg-page p-4 ${String(r.rezervacijos_id) === submittedId ? "border-sky" : "border-line"}`}
                         >
                           <Link href={`/automobiliai/${r.automobilio_id}`} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-s2">
                             <Image src={getCarPhoto({ marke: r.marke })} alt={`${r.marke} ${r.modelis}`} fill sizes="96px" className="object-cover" />

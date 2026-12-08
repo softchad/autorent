@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -14,7 +14,7 @@ import { usePublicCar, usePublicCars } from "@/hooks/usePublicCars";
 import { getCarPhoto } from "@/utils/carPhoto";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
-import { createCustomerReservation, CustomerReservation } from "@/hooks/useCustomerReservations";
+import { createHold, releaseHold } from "@/api/booking";
 import { RETURN_BY_HOUR, shortDateLabel } from "@/features/dashboard/today";
 import { capitalize, carsLabel, cityLocative, pluralLt } from "@/features/catalog/catalog";
 
@@ -94,40 +94,53 @@ export default function CarDetailClient({
   const [signInOpen, setSignInOpen] = useState(false);
   const [booking, setBooking] = useState<"idle" | "submitting" | "error">("idle");
   const [bookingError, setBookingError] = useState<string | null>(null);
-  const [bookedReservation, setBookedReservation] = useState<CustomerReservation | null>(null);
-  // Jei "Rezervuoti" paspausta neprisijungus - šis flag'as leidžia AUTOMATIŠKAI
-  // užbaigti rezervaciją iškart po sėkmingo prisijungimo (žr. useEffect žemiau),
-  // kad vartotojui nereikėtų antrą kartą spausti to pačio mygtuko.
-  const [pendingReservation, setPendingReservation] = useState(false);
+  const creatingHold = useRef(false);
+  const mounted = useRef(false);
+  const carPath = `/automobiliai/${id}`;
+  const returnTo = `${carPath}${bookingQuery ? `?${bookingQuery}` : ""}`;
 
-  const handleReserve = async () => {
-    if (booking === "submitting" || carError || isLoading || !draft || !free) return;
-    if (!customer || !token || !car) {
-      setPendingReservation(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const handleReserve = useCallback(async () => {
+    if (creatingHold.current || carError || isLoading || !dateFrom || !dateTo || !free) return;
+    if (!customer || !token) {
+      sessionStorage.setItem("customer_booking_intent", returnTo);
       setSignInOpen(true);
       return;
     }
+
+    sessionStorage.removeItem("customer_booking_intent");
+    creatingHold.current = true;
     setBooking("submitting");
     setBookingError(null);
     try {
-      const reservation = await createCustomerReservation(token, car.automobilio_id, draft.from, draft.to);
-      setBookedReservation(reservation);
-      setBooking("idle");
-    } catch (err) {
-      setBookingError(err instanceof Error ? err.message : "Nepavyko sukurti rezervacijos");
+      const hold = await createHold(token, { carId: id, from: dateFrom, to: dateTo });
+      if (!mounted.current) {
+        void releaseHold(token, hold.laikymo_id).catch(() => {});
+        return;
+      }
+      const params = new URLSearchParams(bookingQuery);
+      params.set("laikymas", String(hold.laikymo_id));
+      router.push(`${carPath}/patvirtinimas?${params}`);
+    } catch (error) {
+      creatingHold.current = false;
+      setBookingError(error instanceof Error ? error.message : "Nepavyko laikinai rezervuoti automobilio.");
       setBooking("error");
     }
-  };
+  }, [bookingQuery, carError, carPath, customer, dateFrom, dateTo, free, id, isLoading, returnTo, router, token]);
 
-  // Užbaigia atidėtą rezervaciją, kai "customer"/"token" atsiranda PO sėkmingo
-  // prisijungimo SignInModal'e (žr. "pendingReservation" aukščiau).
   useEffect(() => {
-    if (pendingReservation && customer && token) {
-      setPendingReservation(false);
-      handleReserve();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingReservation, customer, token]);
+    if (!customer || !token || !optionsReady || isLoading) return;
+    const intent = sessionStorage.getItem("customer_booking_intent");
+    if (intent?.split("?")[0] !== carPath) return;
+    if (intent === returnTo && dateFrom && !carError && price.status === "loading") return;
+
+    sessionStorage.removeItem("customer_booking_intent");
+    if (intent === returnTo && free) void handleReserve();
+  }, [carError, carPath, customer, dateFrom, free, handleReserve, isLoading, optionsReady, price.status, returnTo, token]);
 
   const status = quote
     ? { text: free ? "Laisvas jūsų datomis" : "Užimtas jūsų datomis", tone: free ? "text-ok" : "text-bad" }
@@ -248,139 +261,105 @@ export default function CarDetailClient({
                 </span>
               </div>
 
-              <div>
-                {bookedReservation ? (
-                  <div className="p-5">
-                    <div className="mb-4 rounded-lg border border-ok/30 bg-ok-soft px-3 py-2 text-[13px] font-medium text-ok">
-                      Rezervacija pateikta - laukiama darbuotojo patvirtinimo
+              {preferences.notice && <p role="alert" className="px-5 pt-4 text-sm text-warn">{preferences.notice}</p>}
+              {preferences.error && <p role="alert" className="px-5 pt-4 text-sm text-bad">
+                Nepavyko įkelti nuomos taisyklių arba paslaugų.{" "}
+                <button type="button" className="underline" onClick={preferences.retry}>Bandyti dar kartą</button>
+              </p>}
+              {!rules && !preferences.error && <p role="status" className="px-5 pt-4 text-sm text-muted">Įkeliami rezervavimo pasirinkimai…</p>}
+              {rules && (
+                <>
+                  <BookingCalendar carId={id} rules={rules} selection={selection} onChange={preferences.changeSelection}
+                    todayClosed={earliestPickupHour(rules.siandien, rules) === null} />
+                  <section aria-labelledby="pickup-heading" className="border-b border-line px-5 py-4">
+                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted" id="pickup-heading">
+                      Paėmimo valanda{selection.from ? ` · ${shortDateLabel(selection.from)}` : ""}
                     </div>
-                    <div className="mb-4 space-y-2 text-[13px] text-fg-soft">
-                      <div className="flex justify-between">
-                        <span className="text-muted">Laikotarpis</span>
-                        <span>
-                          {bookedReservation.rezervacijos_pradzia} - {bookedReservation.rezervacijos_pabaiga}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted">Dienos</span>
-                        <span>{bookedReservation.dienu_skaicius}</span>
-                      </div>
-                      <div className="flex items-baseline justify-between border-t border-line pt-3">
-                        <span className="text-[16px] font-bold text-fg">Iš viso</span>
-                        <span className="font-num text-[24px] text-fg">{euro(bookedReservation.viso_kaina)}</span>
-                      </div>
+                    <div className="flex flex-wrap gap-1">
+                      {pickupHours(rules.paemimas_nuo_val, rules.paemimas_iki_val).map((hour) => {
+                        const passed = earliest === null || hour < earliest;
+                        return (
+                          <button type="button" key={hour} disabled={!selection.from || passed}
+                            aria-pressed={Boolean(selection.from && hour === pickupHour)}
+                            onClick={() => preferences.changeHour(hour)}
+                            className={clsx("min-w-10 flex-1 rounded-lg border px-1 py-1.5 text-xs font-semibold disabled:text-dim",
+                              selection.from && hour === pickupHour ? "border-sky bg-sky/10 text-sky" : "border-line",
+                              passed && "line-through")}>{hour}:00</button>
+                        );
+                      })}
                     </div>
-                    <Link
-                      href="/paskyra"
-                      className="flex h-12 w-full items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky"
-                    >
-                      Peržiūrėti Mano paskyroje
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    {preferences.notice && <p role="alert" className="px-5 pt-4 text-sm text-warn">{preferences.notice}</p>}
-                    {preferences.error && <p role="alert" className="px-5 pt-4 text-sm text-bad">
-                      Nepavyko įkelti nuomos taisyklių arba paslaugų.{" "}
-                      <button type="button" className="underline" onClick={preferences.retry}>Bandyti dar kartą</button>
-                    </p>}
-                    {!rules && !preferences.error && <p role="status" className="px-5 pt-4 text-sm text-muted">Įkeliami rezervavimo pasirinkimai…</p>}
-                    {rules && (
-                      <>
-                        <BookingCalendar carId={id} rules={rules} selection={selection} onChange={preferences.changeSelection}
-                          todayClosed={earliestPickupHour(rules.siandien, rules) === null} />
-                        <section aria-labelledby="pickup-heading" className="border-b border-line px-5 py-4">
-                          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted" id="pickup-heading">
-                            Paėmimo valanda{selection.from ? ` · ${shortDateLabel(selection.from)}` : ""}
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {pickupHours(rules.paemimas_nuo_val, rules.paemimas_iki_val).map((hour) => {
-                              const passed = earliest === null || hour < earliest;
-                              return (
-                                <button type="button" key={hour} disabled={!selection.from || passed}
-                                  aria-pressed={Boolean(selection.from && hour === pickupHour)}
-                                  onClick={() => preferences.changeHour(hour)}
-                                  className={clsx("min-w-10 flex-1 rounded-lg border px-1 py-1.5 text-xs font-semibold disabled:text-dim",
-                                    selection.from && hour === pickupHour ? "border-sky bg-sky/10 text-sky" : "border-line",
-                                    passed && "line-through")}>{hour}:00</button>
-                              );
-                            })}
-                          </div>
-                        </section>
-                        {preferences.availableExtras.length > 0 && (
-                          <div role="group" aria-label="Papildomos paslaugos" className="space-y-2 border-b border-line px-5 py-4">
-                            {preferences.availableExtras.map((extra) => {
-                              const selected = preferences.extras.includes(extra.kodas);
-                              return (
-                                <label key={extra.kodas} className="flex items-center gap-2 text-[13px] text-fg">
-                                  <input type="checkbox" checked={selected} className="size-4 accent-sky"
-                                    disabled={!selected && preferences.extras.length >= MAX_DRAFT_EXTRAS}
-                                    onChange={() => preferences.changeExtras(toggleExtra(preferences.extras, extra.kodas))} />
-                                  <span>{extra.pavadinimas}</span>
-                                  <span className="ml-auto shrink-0 text-muted">+{euro(extra.kaina_parai)} / parai</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </>
-                    )}
-                    <div className="p-5">
-                      {price.status === "loading" && <p role="status" className="mb-3 text-sm text-muted">Įkeliamas kainos pasiūlymas…</p>}
-                      {price.status === "error" && <p role="alert" className="mb-3 text-sm text-bad">
-                        {price.error instanceof Error ? price.error.message : "Nepavyko gauti kainos pasiūlymo."}{" "}
-                        <button type="button" className="underline" onClick={() => setQuoteRetry(quoteRetry + 1)}>Bandyti dar kartą</button>
-                      </p>}
-                      {quote && !free && <p role="alert" className="mb-3 text-sm text-bad">Užimtas pasirinktu laikotarpiu</p>}
-                      {difference !== null && difference !== 0 && (
-                        <p role="status" className="mb-3 text-sm text-muted">
-                          Kaina {difference > 0 ? "padidėjo" : "sumažėjo"} {euro(Math.abs(difference))}.
-                        </p>
-                      )}
-                      {quote && (
-                        <dl className="mb-4 space-y-2 text-[13px] text-fg-soft">
-                          <div className="flex justify-between gap-2">
-                            <dt className="text-muted">Nuoma · {daysLabel} × {euro(quote.kaina_parai)}</dt>
-                            <dd>{euro(quote.nuomos_suma)}</dd>
-                          </div>
-                          {quote.paslaugos.map((extra) => (
-                            <div key={extra.kodas} className="flex justify-between gap-2">
-                              <dt className="text-muted">{extra.pavadinimas} · {daysLabel} × {euro(extra.kaina_parai)}</dt>
-                              <dd>{euro(extra.suma)}</dd>
-                            </div>
-                          ))}
-                          <div className="flex items-baseline justify-between pt-2">
-                            <dt className="text-[16px] font-bold text-fg">Iš viso</dt>
-                            <dd className="font-num text-[24px] text-fg">{euro(quote.viso)}</dd>
-                          </div>
-                        </dl>
-                      )}
-
-                      <button
-                        onClick={handleReserve}
-                        disabled={!draft || !free || booking === "submitting"}
-                        title={
-                          !draft
-                            ? "Pasirink nuomos laikotarpį"
-                            : quote && !free
-                              ? "Automobilis užimtas pasirinktu laikotarpiu"
-                              : undefined
-                        }
-                        className="h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky disabled:cursor-not-allowed disabled:bg-s3 disabled:text-muted"
-                      >
-                        {booking === "submitting"
-                          ? "Rezervuojama..."
-                          : !customer && draft && free
-                            ? "Prisijungti ir rezervuoti"
-                            : "Rezervuoti"}
-                      </button>
-                      {bookingError && <p className="mt-2 text-center text-[12px] text-bad">{bookingError}</p>}
-                      <p className="mt-3 text-center text-[12px] text-muted">
-                        Rezervaciją peržiūrės ir patvirtins AutoRent darbuotojas.
-                      </p>
+                  </section>
+                  {preferences.availableExtras.length > 0 && (
+                    <div role="group" aria-label="Papildomos paslaugos" className="space-y-2 border-b border-line px-5 py-4">
+                      {preferences.availableExtras.map((extra) => {
+                        const selected = preferences.extras.includes(extra.kodas);
+                        return (
+                          <label key={extra.kodas} className="flex items-center gap-2 text-[13px] text-fg">
+                            <input type="checkbox" checked={selected} className="size-4 accent-sky"
+                              disabled={!selected && preferences.extras.length >= MAX_DRAFT_EXTRAS}
+                              onChange={() => preferences.changeExtras(toggleExtra(preferences.extras, extra.kodas))} />
+                            <span>{extra.pavadinimas}</span>
+                            <span className="ml-auto shrink-0 text-muted">+{euro(extra.kaina_parai)} / parai</span>
+                          </label>
+                        );
+                      })}
                     </div>
-                  </>
+                  )}
+                </>
+              )}
+              <div className="p-5">
+                {price.status === "loading" && <p role="status" className="mb-3 text-sm text-muted">Įkeliamas kainos pasiūlymas…</p>}
+                {price.status === "error" && <p role="alert" className="mb-3 text-sm text-bad">
+                  {price.error instanceof Error ? price.error.message : "Nepavyko gauti kainos pasiūlymo."}{" "}
+                  <button type="button" className="underline" onClick={() => setQuoteRetry(quoteRetry + 1)}>Bandyti dar kartą</button>
+                </p>}
+                {quote && !free && <p role="alert" className="mb-3 text-sm text-bad">Užimtas pasirinktu laikotarpiu</p>}
+                {difference !== null && difference !== 0 && (
+                  <p role="status" className="mb-3 text-sm text-muted">
+                    Kaina {difference > 0 ? "padidėjo" : "sumažėjo"} {euro(Math.abs(difference))}.
+                  </p>
                 )}
+                {quote && (
+                  <dl className="mb-4 space-y-2 text-[13px] text-fg-soft">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted">Nuoma · {daysLabel} × {euro(quote.kaina_parai)}</dt>
+                      <dd>{euro(quote.nuomos_suma)}</dd>
+                    </div>
+                    {quote.paslaugos.map((extra) => (
+                      <div key={extra.kodas} className="flex justify-between gap-2">
+                        <dt className="text-muted">{extra.pavadinimas} · {daysLabel} × {euro(extra.kaina_parai)}</dt>
+                        <dd>{euro(extra.suma)}</dd>
+                      </div>
+                    ))}
+                    <div className="flex items-baseline justify-between pt-2">
+                      <dt className="text-[16px] font-bold text-fg">Iš viso</dt>
+                      <dd className="font-num text-[24px] text-fg">{euro(quote.viso)}</dd>
+                    </div>
+                  </dl>
+                )}
+
+                <button
+                  onClick={handleReserve}
+                  disabled={!draft || !free || booking === "submitting"}
+                  title={
+                    !draft
+                      ? "Pasirink nuomos laikotarpį"
+                      : quote && !free
+                        ? "Automobilis užimtas pasirinktu laikotarpiu"
+                        : undefined
+                  }
+                  className="h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-sky disabled:cursor-not-allowed disabled:bg-s3 disabled:text-muted"
+                >
+                  {booking === "submitting"
+                    ? "Rezervuojama..."
+                    : !customer && draft && free
+                      ? "Prisijungti ir rezervuoti"
+                      : "Rezervuoti"}
+                </button>
+                {bookingError && <p className="mt-2 text-center text-[12px] text-bad">{bookingError}</p>}
+                <p className="mt-3 text-center text-[12px] text-muted">
+                  Automobilį laikysime iki 10 minučių, kol patvirtinsite rezervaciją.
+                </p>
               </div>
             </aside>
           </div>
@@ -389,7 +368,7 @@ export default function CarDetailClient({
 
       <PublicFooter />
 
-      <SignInModal returnTo={`/automobiliai/${id}${bookingQuery ? `?${bookingQuery}` : ""}`} isOpen={signInOpen} onSuccess={() => setSignInOpen(false)} onClose={() => { setSignInOpen(false); setPendingReservation(false); }} />
+      <SignInModal returnTo={returnTo} isOpen={signInOpen} onSuccess={() => setSignInOpen(false)} onClose={() => { setSignInOpen(false); sessionStorage.removeItem("customer_booking_intent"); }} />
     </div>
   );
 }
