@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { ApiError } from '@/api/errors';
 import * as supportApi from '@/api/support';
 import { Customer } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
@@ -15,6 +16,7 @@ jest.mock('@/auth/AuthContext');
 jest.mock('@/api/support');
 
 const signOut = jest.fn<Promise<void>, []>();
+const updateProfile = jest.fn<Promise<void>, [import('@/api/types').ProfileUpdate]>();
 const refreshCustomer = jest.fn<Promise<void>, []>();
 
 const CUSTOMER: Customer = {
@@ -42,6 +44,7 @@ function mockAuth(customer: Customer | null) {
     customer,
     signOut,
     refreshCustomer,
+    updateProfile,
   } as unknown as ReturnType<typeof useAuth>);
 }
 
@@ -56,6 +59,7 @@ function deferred<T = void>() {
 }
 
 beforeEach(() => {
+  updateProfile.mockReset().mockResolvedValue(undefined);
   signOut.mockReset().mockResolvedValue(undefined);
   refreshCustomer.mockReset().mockResolvedValue(undefined);
   jest.mocked(supportApi.fetchConversations).mockReset().mockResolvedValue([]);
@@ -218,3 +222,41 @@ describe('paskyros skirtukas – kliento tapatybė', () => {
   });
 });
 
+
+describe('profilio redagavimas', () => {
+  async function edit() {
+    mockAuth(CUSTOMER);
+    await render(<AccountView />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Redaguoti profilį' }));
+  }
+
+  it('išsaugo keturis laukus, palieka el. paštą skaitomą ir užveria formą', async () => {
+    await edit();
+    expect(screen.getByLabelText('El. paštas: jonas@example.com')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('profile-vardas'), '  Mantas  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Išsaugoti profilį' }));
+    expect(updateProfile).toHaveBeenCalledWith({
+      vardas: 'Mantas', pavarde: 'Jonaitis', telefono_nr: '+37061234567', gimimo_data: '1995-01-01',
+    });
+    expect(screen.queryByTestId('profile-vardas')).toBeNull();
+  });
+
+  it('serverio klaidos atveju išsaugo įvestį ir parodo klaidą', async () => {
+    updateProfile.mockRejectedValueOnce(new ApiError('validation', 422, 'Telefonas netinkamas.'));
+    await edit();
+    await fireEvent.changeText(screen.getByTestId('profile-telefono_nr'), '+37061112233');
+    await fireEvent.press(screen.getByRole('button', { name: 'Išsaugoti profilį' }));
+    expect(screen.getByText('Telefonas netinkamas.')).toBeTruthy();
+    expect(screen.getByTestId('profile-telefono_nr')).toHaveProp('value', '+37061112233');
+  });
+
+  it('netinkamos gimimo datos ir telefono serveriui nesiunčia', async () => {
+    await edit();
+    await fireEvent.changeText(screen.getByTestId('profile-gimimo_data'), '1995-02-30');
+    await fireEvent.changeText(screen.getByTestId('profile-telefono_nr'), '123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Išsaugoti profilį' }));
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-gimimo_data')).toHaveProp('accessibilityHint', expect.any(String));
+    expect(screen.getByTestId('profile-telefono_nr')).toHaveProp('accessibilityHint', expect.any(String));
+  });
+});

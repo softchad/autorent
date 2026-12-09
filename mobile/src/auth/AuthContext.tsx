@@ -11,7 +11,7 @@ import {
 import * as authApi from '@/api/auth';
 import { setAuthToken, setUnauthorizedListener } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import { Customer, RegisterPayload } from '@/api/types';
+import { Customer, ProfileUpdate, RegisterPayload } from '@/api/types';
 import { lt } from '@/i18n/lt';
 import { isTokenExpired } from './jwt';
 import { useSessionExpiry, WatchedSession } from './sessionExpiry';
@@ -35,6 +35,7 @@ type AuthContextValue = AuthState & {
   signOut: (notice?: string) => Promise<void>;
   // 401 – sesija baigiama (resolve); kitos klaidos perduodamos, sesija lieka.
   refreshCustomer: () => Promise<void>;
+  updateProfile: (payload: ProfileUpdate) => Promise<void>;
   clearNotice: () => void;
 };
 
@@ -76,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const mountedRef = useRef(true);
   const sessionRef = useRef(0);
+  const profileVersion = useRef(0);
   const attemptRef = useRef(0);
   // Įsipareigotos sesijos tokenas (null – neprisijungęs); jis pat nustatytas ir API klientui.
   const committedTokenRef = useRef<string | null>(null);
@@ -144,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const session = sessionRef.current;
     if (committedTokenRef.current === null) return;
 
+    const version = profileVersion.current;
     let customer: Customer;
     try {
       customer = await authApi.fetchMe();
@@ -159,9 +162,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw error;
     }
 
-    if (sessionRef.current !== session) return;
+    if (sessionRef.current !== session || profileVersion.current !== version) return;
     safeSetState((current) => (current.status === 'signedIn' ? { ...current, customer } : current));
   }, [expireSession, safeSetState]);
+
+  const updateProfile = useCallback(async (payload: ProfileUpdate) => {
+    const session = sessionRef.current;
+    if (committedTokenRef.current === null) throw new ApiError('unauthorized');
+    const customer = await authApi.updateProfile(payload);
+    if (sessionRef.current !== session) throw supersededError();
+    profileVersion.current += 1;
+    safeSetState((current) => ({ ...current, customer }));
+  }, [safeSetState]);
 
   const startSession = useCallback(
     async (requestToken: () => Promise<string>) => {
@@ -277,8 +289,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [safeSetState]);
 
   const value = useMemo(
-    () => ({ ...state, signIn, signUp, signOut, refreshCustomer, clearNotice }),
-    [state, signIn, signUp, signOut, refreshCustomer, clearNotice],
+    () => ({ ...state, signIn, signUp, signOut, refreshCustomer, updateProfile, clearNotice }),
+    [state, signIn, signUp, signOut, refreshCustomer, updateProfile, clearNotice],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

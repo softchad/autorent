@@ -3,6 +3,7 @@ import { ApiError } from './errors';
 import {
   Customer,
   RegisterPayload,
+  ProfileUpdate,
 } from './types';
 
 // TypeScript tipas atsakymo runtime nevaliduoja, todėl tokeną patikriname patys.
@@ -75,4 +76,11 @@ export function fetchMe(token?: string): Promise<Customer> {
     '/customer/me',
     { auth: true },
   );
+}
+
+export async function updateProfile(payload: ProfileUpdate): Promise<Customer> {
+  const { access_token: _token, ...customer } = await apiRequest<Customer & { access_token: string | null }>(
+    '/customer/profile', { method: 'PATCH', auth: true, body: payload },
+  );
+  return customer;
 }

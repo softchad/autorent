@@ -1,5 +1,6 @@
+import type { ProfileUpdate } from '@/api/types';
 import { lt } from '@/i18n/lt';
-import { fullYearsBetween, isBefore, isValidIsoDate } from '@/utils/isoDate';
+import { fullYearsBetween, isBefore, isValidIsoDate, toIsoDate } from '@/utils/isoDate';
 
 // Kliento tikrinimas padeda iškart parodyti klaidas.
 // Galutinį duomenų ir prisijungimo tikrinimą atlieka serveris.
@@ -143,29 +144,29 @@ function validateEmailField(value: string): string | undefined {
   return isValidEmail(value) && !hasLoneSurrogate(value) ? undefined : lt.auth.errors.emailInvalid;
 }
 
-// todayIso perduodama iš išorės, kad funkciją būtų galima testuoti su bet kuria data.
-// Netinkama todayIso yra programos klaida: metama klaida, kad nepilnametis nebūtų praleistas.
-export function validateRegistration(values: RegisterValues, todayIso: string): FieldErrors<keyof RegisterValues> {
-  if (!isValidIsoDate(todayIso)) {
-    throw new Error(`Netinkama šiandienos data: ${todayIso}`);
-  }
+// Amžių serveris skaičiuoja pagal UTC dieną. Įrenginio laikrodis naudojamas išankstinei patikrai.
+export function utcTodayIso(now: Date): string {
+  return toIsoDate(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+}
 
-  const candidates: Record<keyof RegisterValues, string | undefined> = {
+export function validateProfile(values: ProfileUpdate, todayIso: string): FieldErrors<keyof ProfileUpdate> {
+  // Netinkama tikrinimo data yra programos klaida. Be jos negalima patikrinti pilnametystės.
+  if (!isValidIsoDate(todayIso)) throw new Error(`Netinkama šiandienos data: ${todayIso}`);
+  const candidates = {
     vardas: validateName(values.vardas),
     pavarde: validateName(values.pavarde),
-    el_pastas: validateEmailField(values.el_pastas),
     telefono_nr: validatePhone(values.telefono_nr),
     gimimo_data: validateBirthDate(values.gimimo_data, todayIso),
-    slaptazodis: validatePassword(values.slaptazodis),
-    slaptazodis2: values.slaptazodis2 === values.slaptazodis ? undefined : lt.registerErrors.passwordsDiffer,
   };
+  return Object.fromEntries(Object.entries(candidates).filter(([, error]) => error));
+}
 
-  const errors: FieldErrors<keyof RegisterValues> = {};
-  for (const field of Object.keys(candidates) as (keyof RegisterValues)[]) {
-    const message = candidates[field];
-    if (message) {
-      errors[field] = message;
-    }
-  }
+export function validateRegistration(values: RegisterValues, todayIso: string): FieldErrors<keyof RegisterValues> {
+  const errors: FieldErrors<keyof RegisterValues> = validateProfile(values, todayIso);
+  const email = validateEmailField(values.el_pastas);
+  const password = validatePassword(values.slaptazodis);
+  if (email) errors.el_pastas = email;
+  if (password) errors.slaptazodis = password;
+  if (values.slaptazodis2 !== values.slaptazodis) errors.slaptazodis2 = lt.registerErrors.passwordsDiffer;
   return errors;
 }

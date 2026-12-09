@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { ApiError } from '@/api/errors';
 import { RegisterPayload } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
-import { RegisterForm, utcTodayIso } from './RegisterForm';
+import { RegisterForm } from './RegisterForm';
+import { utcTodayIso } from './validation';
 
 // Formos elgesio testai su useAuth mock'u. Tikras AuthProvider (register → fetchMe → saveToken)
 // čia neveikia; tai nėra native klaviatūros, ekrano skaitytuvo ar įrenginio laikrodžio patikra.

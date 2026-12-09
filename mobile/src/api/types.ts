@@ -13,6 +13,8 @@ export type Customer = {
   registracijos_data: string | null;
 };
 
+export type ProfileUpdate = Pick<Customer, 'vardas' | 'pavarde' | 'telefono_nr' | 'gimimo_data'>;
+
 export type RegisterPayload = {
   vardas: string;
   pavarde: string;

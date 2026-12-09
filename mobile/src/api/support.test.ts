@@ -39,6 +39,12 @@ describe('pagalbos pokalbių užklausos', () => {
     expect(request).toHaveBeenLastCalledWith('/customer/support/conversations/5/messages', { method: 'POST', auth: true, body: { tekstas: 'Labas' } });
   });
 
+  it('prideda susietos rezervacijos numerį', async () => {
+    const body = { tema: 'Klausimas', kategorija: 'rezervacija', pranesimas: 'Tekstas', rezervacijos_id: 501 };
+    await createConversation(body);
+    expect(request).toHaveBeenLastCalledWith('/customer/support/conversations', { method: 'POST', auth: true, body });
+  });
+
   it('perskaitymo žyma nurodo paskutinę matytą žinutę', async () => {
     await markConversationSeen(5, 12);
     expect(request).toHaveBeenLastCalledWith('/customer/support/conversations/5/seen', { method: 'POST', auth: true, body: { zinutes_id: 12 } });

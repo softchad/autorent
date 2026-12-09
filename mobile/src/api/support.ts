@@ -25,6 +25,7 @@ export type NewConversation = {
   tema: string;
   kategorija: string;
   pranesimas: string;
+  rezervacijos_id?: number;
 };
 
 // Naujas pokalbis sukuriamas iškart su pirmąja žinute.

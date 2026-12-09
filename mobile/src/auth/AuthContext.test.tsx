@@ -907,3 +907,47 @@ describe('automatinis sesijos pabaigimas (026)', () => {
     expect(stored).toBeNull();
   });
 });
+
+it('atnaujina įsipareigotos sesijos profilį ir ignoruoja senesnį GET atsakymą', async () => {
+  stored = TOKEN_A;
+  const { result } = await renderAuth();
+  await waitFor(() => expect(result.current.customer).toEqual(CUSTOMER_A));
+  const payload = { vardas: 'Mantas', pavarde: 'Jonaitis', telefono_nr: '+37061234567', gimimo_data: '1995-01-01' };
+  const updated = { ...CUSTOMER_A, ...payload };
+  override = (req) => {
+    if (req.path === '/customer/profile') return { status: 200, body: { ...updated, access_token: null } };
+    if (req.path === '/customer/me') return 'hold';
+    return undefined;
+  };
+  let refresh!: Promise<void>;
+  await act(async () => { refresh = result.current.refreshCustomer(); });
+  await waitFor(() => expect(held).toHaveLength(1));
+  await act(async () => { await result.current.updateProfile(payload); });
+  expect(requests.at(-1)).toEqual({ path: '/customer/profile', method: 'PATCH', auth: TOKEN_A, body: payload });
+  expect(result.current.customer).toEqual(updated);
+  await release(0, { status: 200, body: CUSTOMER_A });
+  await refresh;
+  expect(result.current.customer).toEqual(updated);
+  expect(await apiToken()).toBe(TOKEN_A);
+  expect(storage.saveToken).not.toHaveBeenCalled();
+});
+
+it('nepritaiko ankstesnės sesijos PATCH atsakymo prisijungus kitu klientu', async () => {
+  stored = TOKEN_A;
+  const { result } = await renderAuth();
+  await waitFor(() => expect(result.current.customer).toEqual(CUSTOMER_A));
+  const payload = { vardas: 'Mantas', pavarde: 'Jonaitis', telefono_nr: '+37061234567', gimimo_data: '1995-01-01' };
+  override = (req) => req.path === '/customer/profile' ? 'hold' : undefined;
+
+  let update!: Promise<Settled>;
+  await act(async () => { update = settle(result.current.updateProfile(payload)); });
+  await waitFor(() => expect(held).toHaveLength(1));
+  expect(held[0].req.auth).toBe(TOKEN_A);
+
+  await act(async () => { await result.current.signIn('ona@example.com', PASSWORD); });
+  await release(0, { status: 200, body: { ...CUSTOMER_A, ...payload, access_token: null } });
+
+  expect(await update).toMatchObject({ ok: false, error: { name: 'AbortError' } });
+  expect(result.current.customer).toEqual(CUSTOMER_B);
+  expect(await apiToken()).toBe(TOKEN_B);
+});

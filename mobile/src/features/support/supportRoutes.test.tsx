@@ -3,13 +3,18 @@ import * as supportApi from '@/api/support';
 import { Customer, SupportConversationDetail } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import ConversationScreen from '../../app/pokalbis/[id]';
+import { fetchReservation } from '@/api/reservations';
+import { makeReservation } from '@/testUtils/fixtures';
 import NewConversationScreen from '../../app/pokalbis/naujas';
 
 // Ekranų elgesys su expo-router ir AuthContext mock'ais. Tai nėra tikros navigacijos ar telefono patikra.
+let mockReservationParam: string | string[] | undefined;
+jest.mock('@/api/reservations');
+
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
-  useLocalSearchParams: () => ({ id: '31' }),
+  useLocalSearchParams: () => ({ id: '31', rezervacija: mockReservationParam }),
 }));
 jest.mock('@/auth/AuthContext');
 jest.mock('@/api/support');
@@ -63,6 +68,8 @@ const DETAIL: SupportConversationDetail = {
 };
 
 beforeEach(() => {
+  mockReservationParam = undefined;
+  jest.mocked(fetchReservation).mockReset();
   refreshCustomer.mockReset().mockResolvedValue(undefined);
   api.fetchConversation.mockReset().mockResolvedValue(DETAIL);
   api.markConversationSeen.mockReset().mockResolvedValue(DETAIL);
@@ -154,5 +161,54 @@ describe('pokalbio ekranas', () => {
     await waitFor(() => expect(screen.getByTestId('composer-input')).toBeTruthy());
     expect(screen.getByTestId('composer-input').props.value).toBe('');
     expect(api.fetchConversation).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('naujas pokalbis pagal rezervaciją', () => {
+  it('be parametro atidaro tuščią formą', async () => {
+    mockAuth(CUSTOMER_A);
+    await render(<NewConversationScreen />);
+    expect(screen.getByTestId('support-subject')).toHaveProp('value', '');
+    expect(fetchReservation).not.toHaveBeenCalled();
+  });
+
+  it('atkuria temą ir kategoriją bei siunčia rezervacijos numerį', async () => {
+    mockReservationParam = '501';
+    mockAuth(CUSTOMER_A);
+    jest.mocked(fetchReservation).mockResolvedValue(makeReservation());
+    api.createConversation.mockResolvedValue(DETAIL);
+    await render(<NewConversationScreen />);
+    expect(fetchReservation).toHaveBeenCalledWith(501, expect.anything());
+    expect(await screen.findByTestId('support-subject')).toHaveProp('value', 'Rezervacija #501 – Toyota Corolla');
+    expect(screen.getByTestId('support-category-rezervacija')).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
+    await fireEvent.changeText(screen.getByTestId('support-message'), 'Klausimas dėl rezervacijos.');
+    await fireEvent.press(screen.getByTestId('support-submit'));
+    expect(api.createConversation).toHaveBeenCalledWith({
+      tema: 'Rezervacija #501 – Toyota Corolla', kategorija: 'rezervacija', pranesimas: 'Klausimas dėl rezervacijos.',
+      rezervacijos_id: 501,
+    });
+  });
+
+  it.each([{ param: 'abc' }, { param: ['1', '2'] }])('atmeta netinkamą parametrą %j be užklausos', async ({ param }) => {
+    mockReservationParam = param;
+    mockAuth(CUSTOMER_A);
+    await render(<NewConversationScreen />);
+    expect(screen.getByText('Neteisingas rezervacijos numeris.')).toBeTruthy();
+    expect(fetchReservation).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('support-submit')).toBeNull();
+  });
+
+  it('neįkėlus rezervacijos rodo klaidą ir leidžia pakartoti', async () => {
+    mockReservationParam = '501';
+    mockAuth(CUSTOMER_A);
+    jest.mocked(fetchReservation)
+      .mockRejectedValueOnce(new Error('Ryšio klaida'))
+      .mockResolvedValueOnce(makeReservation());
+    await render(<NewConversationScreen />);
+    expect(await screen.findByText('Nepavyko įkelti susietos rezervacijos.')).toBeTruthy();
+    expect(screen.queryByTestId('support-submit')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Bandyti dar kartą' }));
+    expect(await screen.findByTestId('support-subject')).toHaveProp('value', 'Rezervacija #501 – Toyota Corolla');
+    expect(fetchReservation).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -10,6 +10,7 @@ import { ErrorView, LoadingView } from '@/components/StateViews';
 import { lt } from '@/i18n/lt';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatDateLong } from '@/utils/format';
+import { ProfileForm } from './ProfileForm';
 
 // Pirmosios vardo ir pavardės raidės apskritime vietoje nuotraukos (nuotraukų programėlė nerenka).
 export function initials(firstName: string, lastName: string): string {
@@ -98,6 +99,7 @@ export function AccountView() {
     }
   }
 
+  const [editing, setEditing] = useState(false);
   let content;
   if (customer) {
     const memberSince = customer.registracijos_data ? formatDateLong(customer.registracijos_data.slice(0, 10)) : null;
@@ -119,8 +121,13 @@ export function AccountView() {
         <Card testID="account-profile">
           <Text style={styles.cardTitle}>{lt.account.profileTitle}</Text>
           <Row icon="mail-outline" label={lt.account.email} value={customer.el_pastas} />
-          <Row icon="call-outline" label={lt.account.phone} value={customer.telefono_nr} last={!memberSince} />
-          {memberSince ? <Row icon="calendar-outline" label={lt.account.memberSince} value={memberSince} last /> : null}
+          {editing ? <ProfileForm customer={customer} onClose={() => setEditing(false)} /> : (
+            <>
+              <Row icon="call-outline" label={lt.account.phone} value={customer.telefono_nr} last={!memberSince} />
+              {memberSince ? <Row icon="calendar-outline" label={lt.account.memberSince} value={memberSince} last /> : null}
+              <Button label={lt.account.edit} onPress={() => setEditing(true)} variant="secondary" icon="create-outline" />
+            </>
+          )}
         </Card>
       </>
     );
@@ -133,7 +140,7 @@ export function AccountView() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={lt.account.title} />
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {content}
         {logoutError ? (
           <Text style={styles.error} accessibilityRole="alert" testID="account-logout-error">
@@ -150,7 +157,7 @@ export function AccountView() {
           icon="log-out-outline"
           testID="account-logout"
         />
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -160,10 +167,8 @@ const RING = 4;
 const GLOW = AVATAR + RING * 2 + 40;
 
 const styles = StyleSheet.create({
-  // Ekranas neslenka: viskas telpa virš plaukiojančios skirtukų juostos (72 aukščio + tarpas),
-  // o fono tinklelis lieka matomas ir už juostos.
   page: { flex: 1, paddingBottom: 72 + spacing.lg },
-  body: { flex: 1, paddingHorizontal: spacing.lg },
+  body: { flexGrow: 1, paddingHorizontal: spacing.lg },
   // Atsijungimo mygtukas nustumiamas į apačią, tiesiai virš juostos.
   spacer: { flex: 1, minHeight: spacing.md },
   // Tarpas nuo antraštės: švytėjimas už avataro nesiekia „Mano paskyra“.

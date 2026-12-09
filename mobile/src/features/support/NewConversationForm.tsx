@@ -11,6 +11,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { stripLikeServer, SUPPORT_CATEGORIES, SupportCategory, supportErrorMessage, validateMessage, validateSubject } from './supportLogic';
 
 type Props = {
+  reservation?: { rezervacijos_id: number; marke: string; modelis: string };
   onCreated: (conversation: SupportConversationDetail) => void;
 };
 
@@ -24,9 +25,11 @@ const categoryIcons: Record<SupportCategory, IconName> = {
 };
 
 // Naujos užklausos pagalbai forma: tema, kategorija ir pirmoji žinutė.
-export function NewConversationForm({ onCreated }: Props) {
-  const [subject, setSubject] = useState('');
-  const [category, setCategory] = useState<SupportCategory>('kita');
+export function NewConversationForm({ reservation, onCreated }: Props) {
+  const [subject, setSubject] = useState(() => reservation
+    ? lt.support.reservationSubject(reservation.rezervacijos_id, `${reservation.marke} ${reservation.modelis}`)
+    : '');
+  const [category, setCategory] = useState<SupportCategory>(reservation ? 'rezervacija' : 'kita');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<{ subject: string | null; message: string | null }>({ subject: null, message: null });
   const [serverError, setServerError] = useState<string | null>(null);
@@ -59,6 +62,7 @@ export function NewConversationForm({ onCreated }: Props) {
         tema: stripLikeServer(subject),
         kategorija: category,
         pranesimas: stripLikeServer(message),
+        ...(reservation && { rezervacijos_id: reservation.rezervacijos_id }),
       });
       if (mountedRef.current) {
         onCreated(created);

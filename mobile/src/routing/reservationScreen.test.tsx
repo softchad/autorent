@@ -183,7 +183,7 @@ describe('rezervacijos ekranas – atšaukimas tik per padalinį', () => {
     expect(await screen.findByTestId('reservation-cancel-at-branch')).toHaveTextContent(/mažiau nei 48 val\./);
     expect(screen.queryByTestId('reservation-cancel')).toBeNull();
     await fireEvent.press(screen.getByTestId('reservation-contact-support'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/pokalbis/naujas');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/pokalbis/naujas', params: { rezervacija: '501' } });
   });
 
   it('be leidimo rašyti pagalbai paaiškinimas lieka, bet mygtuko nėra', async () => {

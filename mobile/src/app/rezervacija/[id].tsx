@@ -43,7 +43,7 @@ function ReservationLoader({ reservationId }: { reservationId: number }) {
         </View>
       ) : null}
       {reservation.refreshing ? <Text style={styles.refreshing} accessibilityLiveRegion="polite">{lt.common.loading}</Text> : null}
-      <ReservationDetailView reservation={data} onContactSupport={() => router.push('/pokalbis/naujas')} onCancel={!reservation.refreshing && !reservation.error ? () => { setChanged(false); setDialogReservation(data); } : undefined} />
+      <ReservationDetailView reservation={data} onContactSupport={() => router.push({ pathname: '/pokalbis/naujas', params: { rezervacija: String(data.rezervacijos_id) } })} onCancel={!reservation.refreshing && !reservation.error ? () => { setChanged(false); setDialogReservation(data); } : undefined} />
       {dialogReservation ? (
         <CancelDialog
           reservation={dialogReservation}

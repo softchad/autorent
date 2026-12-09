@@ -11,7 +11,7 @@ import {
   codePointLength,
   lastMessageId,
   messageTime,
-  parseConversationId,
+  parsePositiveId,
   statusBadge,
   stripLikeServer,
   supportErrorMessage,
@@ -134,14 +134,14 @@ describe('pagalbinės funkcijos', () => {
     }
   });
 
-  it('parseConversationId priima tik saugų teigiamą sveikąjį skaičių', () => {
-    expect(parseConversationId('31')).toBe(31);
-    expect(parseConversationId('9007199254740991')).toBe(9007199254740991);
+  it('parsePositiveId priima tik saugų teigiamą sveikąjį skaičių', () => {
+    expect(parsePositiveId('31')).toBe(31);
+    expect(parsePositiveId('9007199254740991')).toBe(9007199254740991);
     for (const bad of ['0', '-1', '1.5', '1e3', '0x1F', ' 31', '031', '', '9007199254740992', 'abc']) {
-      expect(parseConversationId(bad)).toBeNull();
+      expect(parsePositiveId(bad)).toBeNull();
     }
-    expect(parseConversationId(['31'])).toBeNull();
-    expect(parseConversationId(undefined)).toBeNull();
+    expect(parsePositiveId(['31'])).toBeNull();
+    expect(parsePositiveId(undefined)).toBeNull();
   });
 
   it('lastMessageId ir messageTime', () => {

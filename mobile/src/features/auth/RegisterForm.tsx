@@ -7,9 +7,8 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { lt } from '@/i18n/lt';
 import { colors, radius, spacing, typography } from '@/theme';
-import { toIsoDate } from '@/utils/isoDate';
 import { describeRegisterError } from './registerErrors';
-import { FieldErrors, hasErrors, RegisterValues, validateRegistration } from './validation';
+import { FieldErrors, hasErrors, RegisterValues, utcTodayIso, validateRegistration } from './validation';
 
 type Props = {
   onSuccess: () => void;
@@ -88,12 +87,6 @@ const EMPTY: RegisterValues = {
   slaptazodis: '',
   slaptazodis2: '',
 };
-
-// Backend amžių skaičiuoja pagal UTC kalendorinę dieną, todėl ir klientas naudoja UTC, ne vietinę datą.
-// Tai tik išankstinė patikra: įrenginio laikrodis gali būti netikslus, galutinai tikrina serveris.
-export function utcTodayIso(now: Date): string {
-  return toIsoDate(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
-}
 
 // Siunčiami tik API laukai. Vardas, pavardė ir telefonas – be kraštinių tarpų (serveris telefono
 // nenukerpa). El. paštą normalizuoja api/auth register, slaptažodis siunčiamas nepakeistas.

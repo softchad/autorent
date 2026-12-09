@@ -1,4 +1,9 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { fetchReservation } from '@/api/reservations';
+import type { SupportConversationDetail } from '@/api/types';
+import { ErrorView, LoadingView } from '@/components/StateViews';
+import { useAsync } from '@/hooks/useAsync';
+import { parsePositiveId } from '@/features/support/supportLogic';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { RequireCustomer } from '@/auth/RequireCustomer';
 import { useAuthNavigation } from '@/auth/useAuthNavigation';
@@ -8,6 +13,10 @@ import { lt } from '@/i18n/lt';
 
 export default function NewConversationScreen() {
   const router = useRouter();
+  const { rezervacija } = useLocalSearchParams<{ rezervacija?: string | string[] }>();
+  const reservationId = parsePositiveId(rezervacija);
+  const onCreated = (conversation: SupportConversationDetail) =>
+    router.replace({ pathname: '/pokalbis/[id]', params: { id: String(conversation.pokalbio_id) } });
   const { goLogin, goRegister } = useAuthNavigation();
 
   return (
@@ -16,14 +25,24 @@ export default function NewConversationScreen() {
       <RequireAuth onLogin={goLogin} onRegister={goRegister}>
         {/* Forma montuojama tik žinant klientą ir raktuojama jo ID. */}
         <RequireCustomer>
-          <NewConversationForm
-            // Sukūrus forma pakeičiama pačiu pokalbiu, kad „Atgal“ grąžintų į pašto dėžutę.
-            onCreated={(conversation) =>
-              router.replace({ pathname: '/pokalbis/[id]', params: { id: String(conversation.pokalbio_id) } })
-            }
-          />
+          {reservationId !== null ? (
+            <ReservationConversation key={reservationId} id={reservationId} onCreated={onCreated} />
+          ) : rezervacija === undefined ? (
+            <NewConversationForm onCreated={onCreated} />
+          ) : <ErrorView message={lt.reservationDetail.invalid} />}
         </RequireCustomer>
       </RequireAuth>
     </Screen>
   );
+}
+
+function ReservationConversation({ id, onCreated }: {
+  id: number; onCreated: (conversation: SupportConversationDetail) => void;
+}) {
+  const { status, data, reload } = useAsync((signal) => fetchReservation(id, signal), [id]);
+  if (status === 'loading') return <LoadingView />;
+  if (!data || data.rezervacijos_id !== id) {
+    return <ErrorView message={lt.support.reservationUnavailable} onRetry={reload} />;
+  }
+  return <NewConversationForm reservation={data} onCreated={onCreated} />;
 }

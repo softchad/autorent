@@ -58,8 +58,8 @@ export function validateMessage(message: string): string | null {
   return null;
 }
 
-// Pokalbio numeris iš maršruto: tik teigiamas sveikasis skaičius dešimtainiu pavidalu ir saugaus dydžio.
-export function parseConversationId(value: unknown): number | null {
+// Numeris iš maršruto: tik teigiamas sveikasis skaičius dešimtainiu pavidalu ir saugaus dydžio.
+export function parsePositiveId(value: unknown): number | null {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
     return null;
   }
