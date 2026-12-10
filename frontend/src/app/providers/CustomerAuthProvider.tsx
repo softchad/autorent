@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, useRef, ReactNode } from "react";
 import { extractErrorMessage } from "@/utils/extractErrorMessage";
 
+import { customerFetch, onCustomerSessionExpired, setCustomerSession } from "@/api/customerSession";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const STORAGE_KEY = "customer_token";
 
@@ -48,15 +50,18 @@ const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null)
 
 function storeToken(token: string) {
   localStorage.setItem(STORAGE_KEY, token);
+  setCustomerSession(token);
 }
 
 function clearToken() {
   localStorage.removeItem(STORAGE_KEY);
+  setCustomerSession(null);
 }
 
 // Grąžina kliento duomenis pagal tokeną, arba null, jei tokenas negalioja/pasibaigęs - kviečiantys (login/register/applyTokenFromOAuth) NIEKADA neturi tylėti, kai čia gaunamas null (žr. jų pačių komentarus, kodėl).
-async function fetchCustomerInfo(token: string): Promise<CustomerInfo | null> {
-  const res = await fetch(`${API}/api/v1/customer/me`, {
+async function fetchCustomerInfo(token: string, restoring = false): Promise<CustomerInfo | null> {
+  const url = `${API}/api/v1/customer/me`;
+  const res = restoring ? await customerFetch(token, url) : await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) return null;
@@ -70,6 +75,15 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<CustomerInfo | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => onCustomerSessionExpired((expiredToken) => {
+    generation.current += 1;
+    if (localStorage.getItem(STORAGE_KEY) === expiredToken) clearToken();
+    setTokenState(null);
+    setCustomer(null);
+    setExpired(true);
+  }), []);
 
   // Atkuria kliento sesiją PO puslapio perkrovimo - jei localStorage turi tokeną, patikrina jį serveryje (ne tik pasitiki, kad jis tebegalioja); jei serveris jo nepriima, tokenas ištrinamas, kad kitą kartą vėl nebūtų bandomas tas pats negaliojantis.
   useEffect(() => {
@@ -81,7 +95,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     }
     const attempt = generation.current;
     let active = true;
-    fetchCustomerInfo(stored)
+    setCustomerSession(stored);
+    fetchCustomerInfo(stored, true)
       .then((info) => {
         if (!active || attempt !== generation.current) return;
         if (info) {
@@ -106,6 +121,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Tokenas negalioja arba pasibaigė");
     }
     setCustomer(info);
+    setExpired(false);
     storeToken(newToken);
     setTokenState(newToken);
   }, []);
@@ -131,6 +147,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Nepavyko prisijungti. Pabandykite vėliau.");
     }
     setCustomer(info);
+    setExpired(false);
     storeToken(data.access_token);
     setTokenState(data.access_token);
   }, []);
@@ -155,6 +172,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Paskyra sukurta, bet nepavyko prisijungti. Pabandykite prisijungti iš naujo.");
     }
     setCustomer(info);
+    setExpired(false);
     storeToken(data.access_token);
     setTokenState(data.access_token);
   }, []);
@@ -163,9 +181,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const updateProfile = useCallback(async (payload: ProfileUpdatePayload) => {
     if (!token) throw new Error("Reikia prisijungti");
     const attempt = generation.current;
-    const res = await fetch(`${API}/api/v1/customer/profile`, {
+    const res = await customerFetch(token, `${API}/api/v1/customer/profile`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -193,6 +211,12 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   return (
     <CustomerAuthContext.Provider value={{ customer, token, isLoading, login, register, logout, applyTokenFromOAuth, updateProfile }}>
       {children}
+      {expired && (
+        <div className="fixed inset-x-4 bottom-4 z-[70] mx-auto flex max-w-lg items-center justify-between gap-4 rounded-xl border border-line bg-s1 p-4 text-sm text-fg shadow-xl">
+          <p role="status">Sesija baigėsi. Prisijunkite iš naujo.</p>
+          <button type="button" className="text-sky underline" onClick={() => setExpired(false)}>Uždaryti</button>
+        </div>
+      )}
     </CustomerAuthContext.Provider>
   );
 }

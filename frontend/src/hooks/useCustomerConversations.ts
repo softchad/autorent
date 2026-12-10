@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { extractErrorMessage } from "@/utils/extractErrorMessage";
 
+import { customerFetch } from "@/api/customerSession";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type ReservationContext = {
@@ -52,8 +54,7 @@ export function useConversationList(token: string | null) {
       return;
     }
     try {
-      const res = await fetch(`${API}/api/v1/customer/support/conversations`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await customerFetch(token, `${API}/api/v1/customer/support/conversations`, {
         signal,
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
@@ -99,8 +100,7 @@ export function useConversation(token: string | null, pokalbioId: number | null)
   const refresh = useCallback(async (signal?: AbortSignal) => {
     if (!token || !pokalbioId) return;
     try {
-      const res = await fetch(`${API}/api/v1/customer/support/conversations/${pokalbioId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await customerFetch(token, `${API}/api/v1/customer/support/conversations/${pokalbioId}`, {
         signal,
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
@@ -142,9 +142,9 @@ export function useConversation(token: string | null, pokalbioId: number | null)
       setSending(true);
       setError(null);
       try {
-        const res = await fetch(`${API}/api/v1/customer/support/conversations/${pokalbioId}/messages`, {
+        const res = await customerFetch(token, `${API}/api/v1/customer/support/conversations/${pokalbioId}/messages`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ tekstas }),
         });
         if (!res.ok) {
@@ -170,9 +170,9 @@ export function useConversation(token: string | null, pokalbioId: number | null)
     async (zinutesId: number) => {
       if (!token || !pokalbioId) return;
       try {
-        await fetch(`${API}/api/v1/customer/support/conversations/${pokalbioId}/seen`, {
+        await customerFetch(token, `${API}/api/v1/customer/support/conversations/${pokalbioId}/seen`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ zinutes_id: zinutesId }),
         });
       } catch {
@@ -190,9 +190,9 @@ export async function createConversation(
   token: string,
   payload: { tema: string; kategorija: string; pranesimas: string; rezervacijos_id?: number }
 ): Promise<ConversationDetail> {
-  const res = await fetch(`${API}/api/v1/customer/support/conversations`, {
+  const res = await customerFetch(token, `${API}/api/v1/customer/support/conversations`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {

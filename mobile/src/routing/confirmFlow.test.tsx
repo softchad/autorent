@@ -94,7 +94,7 @@ it('hold → quote → confirm → sėkmė per tikrus hook\'us ir API klientą',
   expect(confirmCalls[0].body).toEqual({
     paslaugos: ['pilna_apsauga'],
     paemimo_valanda: 14,
-    salygu_versija: '2026-11-24',
+    salygu_versija: '2026-12-09',
     sutinku_su_salygomis: true,
     tiketina_kaina: 228,
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,6 +22,8 @@ import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { defaultDateRange } from "@/utils/formatLt";
 import BarChartBox from "@/app/components/BarChartBox";
 import PieChartBox from "@/app/components/PieChartBox";
+import { fetchPublicLocations } from "@/api/booking";
+import type { LocationOut } from "@/store/autorentApi";
 import { palette } from "@/app/theme";
 
 // Nuotraukų naudojimo teisės nepatvirtintos, todėl jos skirtos demonstracijai ir prieš viešinimą turi būti patikrintos arba pakeistos.
@@ -105,13 +107,13 @@ const whyUs = [
   },
   {
     icon: FiMapPin,
-    title: "10 miestų Lietuvoje",
-    desc: "Atsiimk ir grąžink automobilį patogiausiame tau padalinyje, nuo Vilniaus iki Telšių.",
+    title: "Padaliniai Lietuvoje",
+    desc: "Pasirink padalinį, kuriame atsiimsi ir grąžinsi automobilį.",
   },
   {
     icon: FiCalendar,
     title: "Lankstus bendravimas",
-    desc: "Planai keičiasi - susisiek su mumis ir padėsime pakoreguoti ar atšaukti rezervaciją prieš paėmimo laiką.",
+    desc: "Likus bent 48 val. iki paėmimo, rezervaciją nemokamai atšauk paskyroje arba programėlėje. Vėliau kreipkis į padalinį.",
   },
   {
     icon: FiZap,
@@ -182,7 +184,7 @@ const faqs = [
   },
   {
     q: "Ar galiu atšaukti arba pakeisti rezervaciją?",
-    a: "Rezervaciją gali peržiūrėti savo paskyroje. Jei reikia pakeisti datas ar atšaukti, susisiek su mumis telefonu ar el. paštu - padėsime sutvarkyti greitai.",
+    a: "Likus bent 48 val. iki paėmimo, rezervaciją nemokamai atšauksi paskyroje arba programėlėje. Vėliau kreipkis į padalinį. Jei nori pakeisti datas, parašyk pagalbai.",
   },
   {
     q: "Kaip veikia kuro politika?",
@@ -194,28 +196,26 @@ const faqs = [
   },
   {
     q: "Ar galima grąžinti automobilį kitame mieste nei buvo paimtas?",
-    a: "Internetinė rezervacija kol kas automobilį priskiria vienam padaliniui. Jei reikia grąžinti kitame mieste, susisiek su mumis - tai sutvarkoma individualiai.",
+    a: "Automobilį grąžink tame pačiame padalinyje, kuriame jį atsiėmei. Dėl išimčių kreipkis į pagalbą.",
   },
-];
-
-// Realūs padalinių adresai, sutampantys su Pristatymo_Vietos lentele darbuotojų sistemoje.
-const locations = [
-  { name: "Vilnius Centras", address: "Gedimino pr. 1, Vilnius" },
-  { name: "Kaunas Centras", address: "Laisvės al. 10, Kaunas" },
-  { name: "Klaipėda", address: "Taikos pr. 20, Klaipėda" },
-  { name: "Šiauliai", address: "Tilžės g. 5, Šiauliai" },
-  { name: "Panevėžys", address: "Respublikos g. 15, Panevėžys" },
-  { name: "Alytus", address: "Naujoji g. 30, Alytus" },
-  { name: "Marijampolė", address: "Gedimino g. 5, Marijampolė" },
-  { name: "Utena", address: "J. Basanavičiaus g. 3, Utena" },
-  { name: "Mažeikiai", address: "Laisvės g. 25, Mažeikiai" },
-  { name: "Telšiai", address: "Žemaitijos g. 7, Telšiai" },
 ];
 
 // Viešas pagrindinis puslapis (/) - dauguma sekcijų žemiau statinės/demonstracinės (atsiliepimai, DUK, statistika), išskyrus paieškos formą viršuje, kuri REALIAI nukreipia į /automobiliai su pasirinktais filtrais.
 export default function HomeClient() {
   const router = useRouter();
   const [search, setSearch] = useState<SearchValue>({ location: "", ...defaultDateRange() });
+
+  const [locations, setLocations] = useState<LocationOut[] | null>(null);
+  const [locationsFailed, setLocationsFailed] = useState(false);
+  const [locationsAttempt, setLocationsAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPublicLocations(controller.signal)
+      .then((data) => { if (!controller.signal.aborted) setLocations(data); })
+      .catch(() => { if (!controller.signal.aborted) setLocationsFailed(true); });
+    return () => controller.abort();
+  }, [locationsAttempt]);
 
   // Paieškos formos pateikimas - nukreipia į /automobiliai su "search" užkoduotu URL kaip filtrų query parametrais.
   const handleSearch = () => router.push(buildAutomobiliaiHref(search));
@@ -249,7 +249,7 @@ export default function HomeClient() {
           <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-sky/30 bg-sky/10 px-4 py-1.5 text-xs font-medium text-sky mb-6">
               <FiMapPin className="text-xs" />
-              10 miestų Lietuvoje
+              Padaliniai Lietuvoje
             </span>
 
             <h1 className="text-3xl sm:text-5xl font-bold text-fg tracking-tight">
@@ -498,24 +498,40 @@ export default function HomeClient() {
             <h2 className="text-2xl sm:text-3xl font-bold text-fg text-center">Kur mus rasti</h2>
           </div>
           <p className="text-center text-muted max-w-2xl mx-auto mb-12">
-            Automobilius galima atsiimti ir grąžinti bet kuriame iš mūsų dešimties padalinių visoje Lietuvoje, nuo
-            didžiųjų miestų iki mažesnių regioninių centrų.
+            Automobilį atsiimk pasirinktame padalinyje ir grąžink ten pat.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {locations.map((loc) => (
+            {locationsFailed ? (
+              <p role="alert" className="col-span-full text-center text-bad">
+                Nepavyko įkelti padalinių.{" "}
+                <button type="button" className="underline" onClick={() => {
+                  setLocationsFailed(false);
+                  setLocationsAttempt((attempt) => attempt + 1);
+                }}>Bandyti dar kartą</button>
+              </p>
+            ) : locations === null ? (
+              <div role="status" className="contents">
+                <span className="sr-only">Įkeliami padaliniai…</span>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <div key={index} aria-hidden="true" className="h-16 animate-pulse rounded-lg border border-line bg-s1" />
+                ))}
+              </div>
+            ) : locations.length === 0 ? (
+              <p className="col-span-full text-center text-muted">Padalinių nėra.</p>
+            ) : locations.map((loc) => (
               <a
-                key={loc.name}
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.address)}`}
+                key={loc.vietos_id}
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.adresas)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={loc.address}
+                title={loc.adresas}
                 className="group flex items-center gap-2 bg-s1 border border-line rounded-lg px-4 py-3 hover:border-line-strong hover:bg-sky/10 transition"
               >
                 <FiMapPin className="text-sky shrink-0" />
                 <span>
-                  <span className="block text-sm text-fg">{loc.name}</span>
+                  <span className="block text-sm text-fg">{loc.pavadinimas}</span>
                   <span className="block text-[11px] text-dim group-hover:text-muted transition">
-                    {loc.address}
+                    {loc.adresas}
                   </span>
                 </span>
               </a>

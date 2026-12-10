@@ -17,7 +17,7 @@ def _text(body, code):
 
 def test_terms_are_public_and_versioned(client):
     body = _terms(client)
-    assert body["versija"] == rental_terms.TERMS_VERSION
+    assert body["versija"] == rental_terms.TERMS_VERSION == "2026-12-09"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", body["versija"])
 
 
@@ -26,10 +26,12 @@ def test_terms_cover_everything_customer_must_see_before_confirming(client):
     assert codes == ["kaina", "atsaukimas", "paemimas", "draudimas", "uzsienis"]
 
 
-def test_cancellation_text_refers_to_branch_without_unimplemented_rules(client):
+def test_cancellation_text_matches_self_service_and_branch_rules(client):
     text = _text(_terms(client), "atsaukimas")
     assert "kreipkitės į padalinį" in text
-    assert f"{rental_terms.FREE_CANCELLATION_HOURS} val." not in text
+    assert f"Likus bent {rental_terms.FREE_CANCELLATION_HOURS} val." in text
+    assert "nemokamai atšaukti paskyroje arba programėlėje" in text
+    assert f"Likus mažiau nei {rental_terms.FREE_CANCELLATION_HOURS} val." in text
     assert "mokestis" not in text
 
 
@@ -37,6 +39,11 @@ def test_pickup_text_matches_booking_rules(client):
     text = _text(_terms(client), "paemimas")
     assert f"nuo {booking_rules.PICKUP_FROM_HOUR}:00 iki {booking_rules.PICKUP_TO_HOUR}:00" in text
     assert f"iki {booking_rules.RETURN_BY_HOUR}:00" in text
+
+
+def test_pickup_section_requires_identity_document_and_driving_licence(client):
+    text = _text(_terms(client), "paemimas")
+    assert "galiojančio vairuotojo pažymėjimo ir asmens dokumento" in text
 
 
 def test_price_section_states_country_neutrality(client):

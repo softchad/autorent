@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { CustomerReservationOut } from "@/store/autorentApi";
 
+import { customerFetch } from "@/api/customerSession";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type CustomerReservation = CustomerReservationOut;
@@ -25,8 +27,7 @@ export function useCustomerReservations(token: string | null) {
     }
     setIsLoading(true);
     try {
-      const res = await fetch(`${API}/api/v1/customer/reservations`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await customerFetch(token, `${API}/api/v1/customer/reservations`, {
         signal,
       });
       if (!res.ok) throw new Error(`status ${res.status}`);

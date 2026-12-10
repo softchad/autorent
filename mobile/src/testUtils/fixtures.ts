@@ -18,7 +18,7 @@ export const BOOKING_RULES = {
 
 export function makeTerms(overrides: Partial<Terms> = {}): Terms {
   return {
-    versija: '2026-11-24',
+    versija: '2026-12-09',
     skyriai: [{ kodas: 'atsaukimas', pavadinimas: 'Atšaukimas', punktai: ['Dėl rezervacijos atšaukimo kreipkitės į padalinį.'] }],
     ...overrides,
   };

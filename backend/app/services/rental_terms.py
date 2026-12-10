@@ -40,9 +40,8 @@ def get_rental_info() -> dict:
 
 
 # Versija apima visą get_terms() turinį, įskaitant draudimo ir užsienio skyrius bei booking_rules valandas.
-TERMS_VERSION = "2026-11-24"
+TERMS_VERSION = "2026-12-09"
 
-# Planuojamos atšaukimo taisyklės skaičiai. Sąlygų tekste jie nenaudojami, kol atšaukimas neįgyvendintas.
 FREE_CANCELLATION_HOURS = 48
 LATE_CANCELLATION_FEE_DAYS = 1
 
@@ -76,7 +75,8 @@ def _section_cancellation() -> dict:
         "kodas": "atsaukimas",
         "pavadinimas": "Atšaukimas",
         "punktai": [
-            "Dėl rezervacijos atšaukimo kreipkitės į padalinį.",
+            f"Likus bent {FREE_CANCELLATION_HOURS} val. iki paėmimo rezervaciją galite nemokamai atšaukti paskyroje arba programėlėje.",
+            f"Likus mažiau nei {FREE_CANCELLATION_HOURS} val. dėl rezervacijos atšaukimo kreipkitės į padalinį.",
         ],
     }
 

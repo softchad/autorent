@@ -1,6 +1,9 @@
+import { customerFetch } from "./customerSession";
 import type { CalendarDay } from "@/features/booking/calendarLogic";
 import type {
   BookingRulesOut,
+  LocationOut,
+  RentalInfoOut,
   CancelRequest,
   CarCalendarOut,
   CustomerReservationOut,
@@ -50,7 +53,6 @@ export class BookingApiError extends Error {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
-  if (options.token) headers.set("Authorization", `Bearer ${options.token}`);
   if (options.body) headers.set("Content-Type", "application/json");
   if (options.idempotencyKey !== undefined) headers.set("Idempotency-Key", options.idempotencyKey);
 
@@ -66,13 +68,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }, options.timeoutMs ?? 10_000);
 
   try {
-    const response = await fetch(`${API}/api/v1${path}`, {
+    const url = `${API}/api/v1${path}`;
+    const init: RequestInit = {
       method: options.method ?? "GET",
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
       cache: "no-store",
-    });
+    };
+    const response = await (options.token ? customerFetch(options.token, url, init) : fetch(url, init));
 
     if (!response.ok) {
       const body: unknown = await response.json().catch((error: unknown) => {
@@ -174,4 +178,12 @@ export function cancelCustomerReservation(token: string, id: number, expectedFee
   return request(`/customer/reservations/${id}/cancel`, {
     method: "POST", token, body: { tiketinas_mokestis: expectedFee },
   });
+}
+
+export function fetchPublicLocations(signal?: AbortSignal): Promise<LocationOut[]> {
+  return request("/public/locations", { signal });
+}
+
+export function fetchRentalInfo(signal?: AbortSignal): Promise<RentalInfoOut> {
+  return request("/public/rental-info", { signal });
 }

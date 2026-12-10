@@ -138,6 +138,7 @@ export default function AccountClient() {
                       <InfoRow icon={<FiMail />} label="El. paštas" value={customer.el_pastas} />
                       <InfoRow icon={<FiPhone />} label="Telefonas" value={customer.telefono_nr || "Nenurodyta"} />
                       <InfoRow icon={<FiCalendar />} label="Gimimo data" value={formatLt(customer.gimimo_data)} />
+                      <InfoRow icon={<FiCalendar />} label="Klientas nuo" value={customer.registracijos_data ? formatLt(customer.registracijos_data.slice(0, 10)) : "–"} />
                     </div>
                   ) : (
                     <div className="space-y-3">

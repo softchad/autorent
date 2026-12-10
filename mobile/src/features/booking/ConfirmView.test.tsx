@@ -42,7 +42,7 @@ const retry = jest.fn();
 
 const TERMS = makeTerms();
 const RESERVATION = makeReservation();
-const EXPECTED_BODY = { holdId: 77, extras: ['pilna_apsauga'], pickupHour: 14, termsVersion: '2026-11-24', expectedTotal: 228 };
+const EXPECTED_BODY = { holdId: 77, extras: ['pilna_apsauga'], pickupHour: 14, termsVersion: '2026-12-09', expectedTotal: 228 };
 
 function readyPrice(quote: Quote = makeQuote()): PriceState<Quote> {
   return { status: 'ready', key: 'k', quote, error: null, previousTotal: null, changed: false };
@@ -249,7 +249,7 @@ describe('ConfirmView – 409 konfliktai', () => {
 
   it.each<[string, Partial<ViewProps>, Quote]>([
     ['pasikeitė suma', {}, makeQuote({ kaina_parai: 48, nuomos_suma: 192, viso: 240 })],
-    ['pasikeitė sąlygų versija', { terms: makeTerms({ versija: '2026-12-01' }) }, makeQuote()],
+    ['pasikeitė sąlygų versija', { terms: makeTerms({ versija: '2026-12-10' }) }, makeQuote()],
   ])('%s: būtinas naujas sutikimas, o pakeistas prašymas gauna naują raktą', async (_name, next, quote) => {
     confirmHold.mockRejectedValueOnce(conflict()).mockResolvedValueOnce(RESERVATION);
     const { props, view, rerender } = setup();
