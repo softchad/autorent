@@ -12,7 +12,6 @@ export const extendedAutorentApi = autorentApi.enhanceEndpoints({
     getAllEmployees: { providesTags: ["Records"] },
     getCurrentUser: { providesTags: ["Records"] },
     getAllReservations: { providesTags: ["Records"] },
-    getLatestReservations: { providesTags: ["Records"] },
     getAllOrders: { providesTags: ["Records"] },
     getAllClients: { providesTags: ["Records"] },
     getAllInvoices: { providesTags: ["Records"] },

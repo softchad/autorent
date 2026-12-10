@@ -12,7 +12,6 @@ from app.rate_limit import limiter  # apsauga nuo per dažno kviečiamo endpoint
 from app.schemas.customer_reservation import (
     CancellationPreviewOut,
     CancelRequest,
-    CustomerReservationCreate,
     CustomerReservationOut,
     ReservationExtraOut,
 )
@@ -26,28 +25,6 @@ from app.services import (
 )
 
 router = APIRouter(prefix="/customer", tags=["Customer"])
-
-
-# Klientas pats kuria sau rezervaciją (be darbuotojo pagalbos) - serveris dar kartą patikrina laisvumą, nepasitikėdamas vien frontend'o kalendoriumi, kuris galėjo pasenti, kol klientas pildė formą.
-@router.post("/reservations", response_model=CustomerReservationOut, operation_id="createCustomerReservation")
-@limiter.limit("10/minute")
-def create_reservation(
-    payload: CustomerReservationCreate,
-    request: Request,
-    db: Session = Depends(get_db),
-    current_customer: Client = Depends(get_current_customer),
-):
-    # Visa tikrinimo ir kūrimo logika – reservation_service: tą pačią funkciją kviečia ir programėlės patvirtinimas.
-    try:
-        reservation, car = reservation_service.create_customer_reservation(
-            db, current_customer, payload.automobilio_id, payload.date_from, payload.date_to
-        )
-    except reservation_service.ReservationError as error:
-        raise HTTPException(status_code=error.status, detail=error.message)
-    db.commit()
-    db.refresh(reservation)
-
-    return _to_out(db, reservation, car)
 
 
 # Grąžina TIK prisijungusio kliento SAVO rezervacijas (ne visų klientų), naujausią datą pirma - naudojama "Mano nuomos" sąrašui paskyros puslapyje.

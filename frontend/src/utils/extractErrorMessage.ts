@@ -4,7 +4,7 @@ import { translateValidationMsg } from "./translateValidationMsg";
 export function extractErrorMessage(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
-  // VISOS klaidos, ne tik pirma - kai kurios kliento formos (pvz. registracija) turi kelis laukus, kurie galėtų nulūžti VIENU METU; "translateValidationMsg" reikalingas, nes ne visos kliento schemos (pvz. CustomerReservationCreate) turi savo field_validator'ius su lietuviška žinute - be vertimo likusi, bendrinė Pydantic klaida ("Field required") liktų neišversta anglų kalba.
+  // VISOS klaidos, ne tik pirma - kai kurios kliento formos (pvz. registracija) turi kelis laukus, kurie galėtų nulūžti VIENU METU; "translateValidationMsg" reikalingas, nes ne visos kliento schemos turi savo field_validator'ius su lietuviška žinute - be vertimo likusi, bendrinė Pydantic klaida ("Field required") liktų neišversta anglų kalba.
   if (Array.isArray(detail) && detail.length > 0) {
     return detail
       .map((d: { msg?: unknown }) =>

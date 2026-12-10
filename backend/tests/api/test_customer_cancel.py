@@ -8,7 +8,7 @@ from app.models.car import Car
 from app.models.client import Client
 from app.models.reservation import Reservation
 from app.services import cancellation_policy, rental_terms
-from tests.helpers import API, ensure_extras, ensure_location, freeze_time, make_car, register_customer
+from tests.helpers import API, book_customer_car, ensure_extras, ensure_location, freeze_time, make_car, register_customer
 
 NOW = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
 # Paėmimas 2026-12-03 12:00 Vilniuje = 10:00 UTC.
@@ -31,9 +31,9 @@ def fee_version(monkeypatch):
     monkeypatch.setattr(cancellation_policy, "FEE_TERMS_VERSIONS", frozenset({FEE_VERSION}))
 
 
-def _reserve(client, customer, car_id):
-    resp = client.post(f"{API}/customer/reservations", json={"automobilio_id": car_id, **PERIOD}, headers=customer["headers"])
-    assert resp.status_code == 200, resp.text
+def _reserve(client, db_session, customer, car_id):
+    resp = book_customer_car(client, db_session, customer["headers"], {"automobilio_id": car_id, **PERIOD})
+    assert resp.status_code == 201, resp.text
     return resp.json()["rezervacijos_id"]
 
 
@@ -76,9 +76,9 @@ def _assert_not_cancelled(db_session, reservation_id, busena="laukia"):
     assert _cancellation_row(db_session, reservation_id) == (busena, None, None, None)
 
 
-def test_detail_shows_stage_actions_and_free_cancellation(client, auth_headers):
+def test_detail_shows_stage_actions_and_free_cancellation(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     body = _get_ok(client, customer, reservation_id)
 
@@ -87,9 +87,9 @@ def test_detail_shows_stage_actions_and_free_cancellation(client, auth_headers):
     assert body["atsaukimas"] == {"nemokamai": True, "mokestis": 0.0, "nemokamai_iki": "2026-12-01T10:00:00Z"}
 
 
-def test_list_contains_same_lifecycle_fields(client, auth_headers):
+def test_list_contains_same_lifecycle_fields(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     resp = client.get(f"{API}/customer/reservations", headers=customer["headers"])
     assert resp.status_code == 200, resp.text
@@ -102,7 +102,7 @@ def test_list_contains_same_lifecycle_fields(client, auth_headers):
 
 def test_free_cancellation(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     resp = _cancel(client, customer, reservation_id, fee=0)
 
@@ -119,7 +119,7 @@ def test_free_cancellation(client, db_session, auth_headers):
 @pytest.mark.parametrize("version", [None, "2026-11-24"], ids=["be_versijos", "priimta_2026_11_24"])
 def test_late_cancellation_without_fee_terms_is_refused(client, db_session, auth_headers, monkeypatch, version):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _set_terms_version(db_session, reservation_id, version)
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=20))
@@ -134,7 +134,7 @@ def test_late_cancellation_without_fee_terms_is_refused(client, db_session, auth
 
 def test_exactly_48_hours_is_free_with_fee_terms(client, db_session, auth_headers, monkeypatch, fee_version):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _set_terms_version(db_session, reservation_id, FEE_VERSION)
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=48))
@@ -150,7 +150,7 @@ def test_late_cancellation_with_fee_terms_shows_and_applies_one_day_fee(
     client, db_session, auth_headers, monkeypatch, fee_version
 ):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _set_terms_version(db_session, reservation_id, FEE_VERSION)
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=47, minutes=59))
@@ -165,7 +165,7 @@ def test_late_cancellation_with_fee_terms_shows_and_applies_one_day_fee(
 
 def test_late_fee_is_capped_by_reservation_total(client, db_session, auth_headers, monkeypatch, fee_version):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _set_terms_version(db_session, reservation_id, FEE_VERSION)
     # 10 parų mokestis viršytų 4 parų rezervacijos sumą (180 €).
     monkeypatch.setattr(rental_terms, "LATE_CANCELLATION_FEE_DAYS", 10)
@@ -181,7 +181,7 @@ def test_late_fee_is_capped_by_reservation_total(client, db_session, auth_header
 
 def test_cancel_is_refused_if_shown_fee_is_outdated(client, db_session, auth_headers, monkeypatch, fee_version):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _set_terms_version(db_session, reservation_id, FEE_VERSION)
 
     # Klientas matė „nemokamai“, bet patvirtino jau po 48 val. ribos.
@@ -194,7 +194,7 @@ def test_cancel_is_refused_if_shown_fee_is_outdated(client, db_session, auth_hea
 
 def test_cannot_cancel_after_pickup_time(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _staff_set_status(client, auth_headers, reservation_id, "patvirtinta")
 
     freeze_time(monkeypatch, PICKUP_UTC + timedelta(minutes=1))
@@ -209,7 +209,7 @@ def test_cannot_cancel_after_pickup_time(client, db_session, auth_headers, monke
 
 def test_confirmed_reservation_cannot_be_cancelled_on_pickup_day(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     _staff_set_status(client, auth_headers, reservation_id, "patvirtinta")
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=1))
@@ -222,9 +222,9 @@ def test_confirmed_reservation_cannot_be_cancelled_on_pickup_day(client, db_sess
     _assert_not_cancelled(db_session, reservation_id, busena="patvirtinta")
 
 
-def test_pending_reservation_not_confirmed_by_pickup_day_can_no_longer_be_cancelled(client, auth_headers, monkeypatch):
+def test_pending_reservation_not_confirmed_by_pickup_day_can_no_longer_be_cancelled(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=1))
     body = _get_ok(client, customer, reservation_id)
@@ -233,9 +233,9 @@ def test_pending_reservation_not_confirmed_by_pickup_day_can_no_longer_be_cancel
     assert body["veiksmai"] == ["perziureti"] and body["atsaukimas"] is None
 
 
-def test_repeated_cancel_is_idempotent(client, auth_headers):
+def test_repeated_cancel_is_idempotent(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     first = _cancel(client, customer, reservation_id)
     second = _cancel(client, customer, reservation_id)
@@ -244,20 +244,20 @@ def test_repeated_cancel_is_idempotent(client, auth_headers):
     assert first.json() == second.json()
 
 
-def test_cancelled_reservation_frees_the_car(client, auth_headers):
+def test_cancelled_reservation_frees_the_car(client, db_session, auth_headers):
     first, second, car_id = register_customer(client), register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, first, car_id)
+    reservation_id = _reserve(client, db_session, first, car_id)
     cancelled = _cancel(client, first, reservation_id)
     assert cancelled.status_code == 200, cancelled.text
 
-    resp = client.post(f"{API}/customer/reservations", json={"automobilio_id": car_id, **PERIOD}, headers=second["headers"])
+    resp = book_customer_car(client, db_session, second["headers"], {"automobilio_id": car_id, **PERIOD})
 
-    assert resp.status_code == 200
+    assert resp.status_code == 201
 
 
 def test_other_customer_cannot_view_or_cancel(client, db_session, auth_headers):
     owner, attacker, car_id = register_customer(client), register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, owner, car_id)
+    reservation_id = _reserve(client, db_session, owner, car_id)
 
     assert _get(client, attacker, reservation_id).status_code == 404
     assert _cancel(client, attacker, reservation_id).status_code == 404
@@ -275,14 +275,14 @@ def test_unknown_reservation_and_missing_token(client):
 @pytest.mark.parametrize("fee", [-1, "daug", 10**9])
 def test_cancel_rejects_malformed_fee(client, db_session, auth_headers, fee):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     assert _cancel(client, customer, reservation_id, fee=fee).status_code == 422
     _assert_not_cancelled(db_session, reservation_id)
 
 
 def test_staff_cancellation_is_marked_and_shown_as_cancelled(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
 
     _staff_set_status(client, auth_headers, reservation_id, "atšaukta")
 
@@ -292,7 +292,7 @@ def test_staff_cancellation_is_marked_and_shown_as_cancelled(client, db_session,
 
 def test_staff_can_reactivate_customer_cancelled_reservation(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     cancelled = _cancel(client, customer, reservation_id)
     assert cancelled.status_code == 200, cancelled.text
 
@@ -304,9 +304,9 @@ def test_staff_can_reactivate_customer_cancelled_reservation(client, db_session,
 
 
 # Nuoseklus SQLite testas: tikrina užraktų prašymo tvarką ir ORM objekto atnaujinimą, ne tikrą MySQL lygiagretumą.
-def test_cancel_locks_car_client_reservation_in_order(client, auth_headers, monkeypatch):
+def test_cancel_locks_car_client_reservation_in_order(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     locked = []
     original = Query.with_for_update
 
@@ -323,7 +323,7 @@ def test_cancel_locks_car_client_reservation_in_order(client, auth_headers, monk
 
 def test_cancel_decides_on_fresh_row_not_stale_session_object(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    reservation_id = _reserve(client, customer, car_id)
+    reservation_id = _reserve(client, db_session, customer, car_id)
     stale = db_session.get(Reservation, reservation_id)
     assert stale.busena == "laukia"
     # Darbuotojo atšaukimas įrašomas aplenkiant ORM: sesijos objektas lieka pasenęs („laukia“).

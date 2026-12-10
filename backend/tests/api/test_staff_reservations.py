@@ -55,10 +55,8 @@ def test_staff_views_match_customer_quote(client, db_session, auth_headers, book
 
     detail = client.get(f"{API}/reservations/{rid}", headers=auth_headers)
     listed = client.get(f"{API}/reservations/", headers=auth_headers)
-    latest = client.get(f"{API}/reservations/latest", headers=auth_headers)
-    assert detail.status_code == listed.status_code == latest.status_code == 200
-    views = [detail.json(), *(next(item for item in response.json() if item["rezervacijos_id"] == rid)
-                              for response in (listed, latest))]
+    assert detail.status_code == listed.status_code == 200
+    views = [detail.json(), next(item for item in listed.json() if item["rezervacijos_id"] == rid)]
     for data in views:
         assert data["paemimo_valanda"] == (17 if with_extra else None)
         assert data["paslaugos"] == expected_extras

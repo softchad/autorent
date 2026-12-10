@@ -4,6 +4,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from app.main import app
 from app.models.location import Location
+from tests.helpers import book_customer_car
 
 client = TestClient(app)
 
@@ -70,17 +71,16 @@ def _customer_token(email=None):
 
 
 # Pagrindinis "laimingas kelias" - patikrina IR patį sukūrimą, IR kainos paskaičiavimą (dienu_skaicius * kaina_parai), kurį serveris skaičiuoja PATS, ne priima iš kliento.
-def test_create_customer_reservation(auth_headers):
+def test_create_customer_reservation(auth_headers, db_session):
     car_id = _make_car(auth_headers)
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-01-10", "date_to": "2027-01-15"},
-        headers=headers,
+    resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-01-10", "date_to": "2027-01-15"},
     )
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
     body = resp.json()
     assert body["automobilio_id"] == car_id
     assert body["busena"] == "laukia"
@@ -88,32 +88,29 @@ def test_create_customer_reservation(auth_headers):
     assert body["viso_kaina"] == pytest.approx(5 * 50.0)
 
 
-# date_from == date_to (nulinis laikotarpis) - _validate_date_range turi atmesti, nereikalaujant tikro persidengimo su KITA rezervacija.
-def test_create_customer_reservation_invalid_dates(auth_headers):
+def test_create_customer_reservation_invalid_dates(auth_headers, db_session):
     car_id = _make_car(auth_headers)
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-02-10", "date_to": "2027-02-10"},
-        headers=headers,
+    resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-02-10", "date_to": "2027-02-10"},
     )
     assert resp.status_code == 400
 
 
 # Rezervacijos sukūrimo metu užfiksuotas paros tarifas turi išlikti toks pats customer.py atsakyme, net darbuotojui pakeitus automobilio kainą.
-def test_reservation_price_unaffected_by_later_car_price_change(auth_headers):
+def test_reservation_price_unaffected_by_later_car_price_change(auth_headers, db_session):
     car_id = _make_car(auth_headers, kaina_parai=50.0)
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    create_resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-03-10", "date_to": "2027-03-15"},
-        headers=headers,
+    create_resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-03-10", "date_to": "2027-03-15"},
     )
-    assert create_resp.status_code == 200, create_resp.text
+    assert create_resp.status_code == 201, create_resp.text
     original_total = create_resp.json()["viso_kaina"]
     assert original_total == pytest.approx(5 * 50.0)
 
@@ -128,79 +125,73 @@ def test_reservation_price_unaffected_by_later_car_price_change(auth_headers):
 
 
 # Klientų rezervacijų API turi atmesti pradžią praeityje ir tiesioginei HTTP užklausai, kuriai frontend kalendoriaus apribojimai netaikomi.
-def test_create_customer_reservation_rejects_past_date(auth_headers):
+def test_create_customer_reservation_rejects_past_date(auth_headers, db_session):
     car_id = _make_car(auth_headers)
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2001-01-01", "date_to": "2001-01-02"},
-        headers=headers,
+    resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2001-01-01", "date_to": "2001-01-02"},
     )
-    assert resp.status_code == 422
+    assert resp.status_code == 400
 
 
 # Neegzistuojantis automobilio_id turi grąžinti aiškų 404, ne sulūžti ar tyliai sukurti rezervaciją be galiojančio automobilio.
-def test_create_customer_reservation_car_not_found(auth_headers):
+def test_create_customer_reservation_car_not_found(auth_headers, db_session):
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": 999999, "date_from": "2027-03-01", "date_to": "2027-03-05"},
-        headers=headers,
+    resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": 999999, "date_from": "2027-03-01", "date_to": "2027-03-05"},
     )
     assert resp.status_code == 404
 
 
 # "servise" automobilis blokuojamas dėl FIZINĖS būsenos, NEPRIKLAUSOMAI nuo pasirinktų datų - skirtingai nei datų persidengimo patikra žemiau.
-def test_create_customer_reservation_blocked_status_rejected(auth_headers):
+def test_create_customer_reservation_blocked_status_rejected(auth_headers, db_session):
     car_id = _make_car(auth_headers, statusas="servise")
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-04-01", "date_to": "2027-04-05"},
-        headers=headers,
+    resp = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-04-01", "date_to": "2027-04-05"},
     )
     assert resp.status_code == 409
 
 
-# PATS svarbiausias šio endpoint'o taisyklė - antra rezervacija TAM PAČIAM automobiliui persidengiančiomis datomis turi atmesti, net jei klientas kitas.
-def test_create_customer_reservation_overlap_rejected(auth_headers):
+def test_create_customer_reservation_overlap_rejected(auth_headers, db_session):
     car_id = _make_car(auth_headers)
     token = _customer_token()
     headers = {"Authorization": f"Bearer {token}"}
 
-    first = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-05-10", "date_to": "2027-05-15"},
-        headers=headers,
+    first = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-05-10", "date_to": "2027-05-15"},
     )
-    assert first.status_code == 200, first.text
+    assert first.status_code == 201, first.text
 
-    second = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-05-12", "date_to": "2027-05-20"},
-        headers=headers,
+    second = book_customer_car(
+        client, db_session, headers,
+        {"automobilio_id": car_id, "date_from": "2027-05-12", "date_to": "2027-05-20"},
     )
     assert second.status_code == 409
 
 
 # Saugumo riba - klientas B neturi matyti kliento A rezervacijų, net jei abu kviečia TĄ PATĮ sąrašo endpoint'ą.
-def test_get_customer_reservations_only_own(auth_headers):
+def test_get_customer_reservations_only_own(auth_headers, db_session):
     car_id = _make_car(auth_headers)
     token_a = _customer_token("klientas.a@example.com")
     token_b = _customer_token("klientas.b@example.com")
 
-    client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-06-01", "date_to": "2027-06-03"},
-        headers={"Authorization": f"Bearer {token_a}"},
+    booked = book_customer_car(
+        client, db_session, {"Authorization": f"Bearer {token_a}"},
+        {"automobilio_id": car_id, "date_from": "2027-06-01", "date_to": "2027-06-03"},
     )
 
+    assert booked.status_code == 201, booked.text
     resp_a = client.get("/api/v1/customer/reservations", headers={"Authorization": f"Bearer {token_a}"})
     resp_b = client.get("/api/v1/customer/reservations", headers={"Authorization": f"Bearer {token_b}"})
     assert resp_a.status_code == 200 and len(resp_a.json()) >= 1
@@ -213,12 +204,11 @@ def test_customer_reservations_require_customer_token():
     assert resp.status_code == 401
 
 
-# Kūrimo (POST) kelias be tokeno - ATSKIRAS testas nuo aukščiau, nes abu endpoint'ai (GET/POST) turi SAVO Depends(get_current_customer) patikrą, kuri gali būti pamiršta pridėti vienam iš jų.
-def test_create_customer_reservation_requires_customer_token(auth_headers):
+def test_create_customer_reservation_requires_customer_token(auth_headers, db_session):
     car_id = _make_car(auth_headers)
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-08-01", "date_to": "2027-08-05"},
+    resp = book_customer_car(
+        client, db_session, None,
+        {"automobilio_id": car_id, "date_from": "2027-08-01", "date_to": "2027-08-05"},
     )
     assert resp.status_code == 401
 
@@ -255,9 +245,8 @@ def test_create_customer_reservation_blocked_by_active_order(auth_headers, db_se
     assert order_resp.status_code == 200, order_resp.text
 
     token = _customer_token()
-    resp = client.post(
-        "/api/v1/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2027-07-02", "date_to": "2027-07-04"},
-        headers={"Authorization": f"Bearer {token}"},
+    resp = book_customer_car(
+        client, db_session, {"Authorization": f"Bearer {token}"},
+        {"automobilio_id": car_id, "date_from": "2027-07-02", "date_to": "2027-07-04"},
     )
     assert resp.status_code == 409

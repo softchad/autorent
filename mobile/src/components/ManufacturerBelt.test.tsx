@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, TextStyle, ViewStyle } from 'react-native';
 import { contrastRatio } from '@/theme/contrast';
 import { BRAND_LOGO_PATHS } from './brandLogos';
-import { Chip } from './Chip';
 import { ManufacturerBelt } from './ManufacturerBelt';
 
 describe('ManufacturerBelt', () => {
@@ -77,16 +76,5 @@ describe('ManufacturerBelt', () => {
 
   it('„Škoda“ su diakritiniu ženklu randa savo ženklą', () => {
     expect(BRAND_LOGO_PATHS.skoda).toBeDefined();
-  });
-});
-
-describe('Chip', () => {
-  it('pasirinkimą praneša ekrano skaitytuvui ir reaguoja į paspaudimą', async () => {
-    const onPress = jest.fn();
-    await render(<Chip label="Pigiausi" selected onPress={onPress} />);
-    const chip = screen.getByRole('button', { name: 'Pigiausi' });
-    expect(chip.props.accessibilityState).toEqual({ selected: true });
-    await fireEvent.press(chip);
-    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

@@ -183,32 +183,6 @@ def test_public_car_detail_reflects_reservation_conflict(auth_headers):
     assert resp.json()["laisvas_pasirinktu_laikotarpiu"] is False
 
 
-# Rezervacijos intervalas [pradžia, pabaiga) - pabaigos diena PATI nėra užimta (klientas gali atsiimti kitą automobilį tą pačią dieną).
-def test_public_car_busy_dates(auth_headers):
-    car = _make_car(auth_headers)
-    start = date.today() + timedelta(days=10)
-    end = start + timedelta(days=3)
-    _reserve_car(auth_headers, car["automobilio_id"], start, end)
-
-    busy = client.get(f"/api/v1/public/cars/{car['automobilio_id']}/busy-dates")
-    assert busy.status_code == 200, busy.text
-    busy_dates = set(busy.json()["busy_dates"])
-
-    assert start.isoformat() in busy_dates
-    assert (start + timedelta(days=1)).isoformat() in busy_dates
-    assert (start + timedelta(days=2)).isoformat() in busy_dates
-    assert end.isoformat() not in busy_dates
-
-
-# Automobilis be JOKIOS rezervacijos turi grąžinti TUŠČIĄ sąrašą, ne klaidą ar null.
-def test_public_car_busy_dates_empty_for_free_car(auth_headers):
-    car = _make_car(auth_headers)
-    resp = client.get(f"/api/v1/public/cars/{car['automobilio_id']}/busy-dates")
-    assert resp.status_code == 200
-    assert resp.json()["busy_dates"] == []
-
-
-# "servise" FIZINĖ būsena (ne rezervacijos konfliktas) TAIP PAT turi padaryti automobilį "nelaisvą" pasirinktu laikotarpiu.
 def test_public_car_detail_reflects_busy_status(auth_headers):
     car = _make_car(auth_headers, statusas="servise")
     resp = client.get(

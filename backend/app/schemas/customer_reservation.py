@@ -1,23 +1,6 @@
-# Kliento (ne darbuotojo) rezervacijų schemos - kliento_id NIEKADA nepriimamas iš užklausos (nėra šiame faile apskritai), jis visada nustatomas iš prisijungimo tokeno endpoint'e, kad klientas negalėtų sukurti rezervacijos kito kliento vardu.
 from datetime import date, datetime
-from pydantic import BaseModel, Field, field_validator
 
-from app.services import booking_rules
-
-
-# Klientas pasirenka TIK automobilį ir datas - likusi info (kliento_id, marke/modelis, kaina) užpildoma serverio pusėje.
-class CustomerReservationCreate(BaseModel):
-    automobilio_id: int
-    date_from: date
-    date_to: date
-
-    # Kliento rezervacijos pradžia turi būti šiandien arba ateityje; API schemos patikra galioja ir tiesioginėms užklausoms, nepriklausomai nuo frontend kalendoriaus ribojimų.
-    @field_validator("date_from")
-    @classmethod
-    def validate_date_from_not_past(cls, v: date) -> date:
-        if v < booking_rules.today_vilnius():
-            raise ValueError("Rezervacijos data negali būti praeityje")
-        return v
+from pydantic import BaseModel, Field
 
 
 # Grąžinama klientui apie JO rezervaciją - kaina paskaičiuota serveryje (dienu_skaicius * kaina_parai), ne priimta iš užklausos, kad klientas negalėtų pats sau nustatyti kainos.

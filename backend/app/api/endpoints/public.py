@@ -10,13 +10,12 @@ from app.api.deps import get_db
 from app.models.car import Car
 from app.models.location import Location
 from app.schemas.location import LocationOut
-from app.services import clock
 from app.rate_limit import limiter
 from app.services import pricing_service
 from app.services import calendar_service
 from app.services import booking_rules
 from app.services import rental_terms
-from app.services.availability_service import get_busy_car_ids, get_busy_ranges_for_car, NOT_BOOKABLE_STATUSES  # bendra laisvumo logika - ta pati, kurią naudoja IR customer.py kliento rezervacijos kūrimas, kad abi vietos neišsiskirtų, kas yra "laisvas" automobilis
+from app.services.availability_service import get_busy_car_ids, get_busy_ranges_for_car, NOT_BOOKABLE_STATUSES
 
 router = APIRouter(prefix="/public", tags=["Public"])
 
@@ -138,42 +137,6 @@ def get_public_car(
             and car.automobilio_id not in busy_car_ids
         )
     return car
-
-
-# Grąžina kiekvieną atskirą užimtą DIENĄ (ne intervalus) ~5 mėn. į priekį - toks paprastas formatas reikalingas, kad kalendoriaus komponentas galėtų vizualiai pažymėti/užblokuoti konkrečias dienas, be papildomo intervalų skaičiavimo frontend'e.
-@router.get("/cars/{automobilio_id}/busy-dates", operation_id="getPublicCarBusyDates")
-def get_public_car_busy_dates(automobilio_id: int, db: Session = Depends(get_db)):
-    window_from = date_type.today()
-    window_to = window_from + timedelta(days=150)
-
-    ranges = get_busy_ranges_for_car(db, automobilio_id, window_from, window_to)
-
-    days: set[str] = set()
-    for start, end in ranges:
-        # "max"/"min" apkarpo kiekvieną rezervacijos intervalą TIK iki rodomo 150 dienų lango - jei rezervacija pradėjo prieš "šiandien" arba tęsiasi toliau nei langas, nebandoma pažymėti dienų UŽ jo ribų.
-        d = max(start, window_from)
-        last = min(end, window_to)
-        while d < last:
-            days.add(d.isoformat())
-            d += timedelta(days=1)
-
-    return {"busy_dates": sorted(days)}
-
-
-class ServerTimeOut(BaseModel):
-    server_time: str
-
-
-# Programėlė pagal serverio laiką galės apskaičiuoti telefono laikrodžio paklaidą.
-@router.get(
-    "/server-time",
-    response_model=ServerTimeOut,
-    operation_id="getServerTime",
-)
-def get_server_time():
-    return ServerTimeOut(
-        server_time=clock.utc_now().isoformat().replace("+00:00", "Z")
-    )
 
 
 # Padaliniai, kuriuose šiuo metu yra bent vienas automobilis – programėlės filtrui ir žemėlapiui.

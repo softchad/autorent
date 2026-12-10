@@ -375,16 +375,6 @@ def test_create_reservation_rejected_when_car_in_service(client, auth_headers, r
     client.delete(f"/api/v1/cars/{car_id}", headers=auth_headers)
 
 
-# Patikrina, kad getLatestReservations grąžina papildomą AUTOMOBILIO/KLIENTO info (JOIN, žr. get_latest_reservations_with_details) - ne tik pačios rezervacijos laukus.
-def test_get_latest_reservations(client, auth_headers, created_reservation):
-    resp = client.get("/api/v1/reservations/latest", params={"limit": 50}, headers=auth_headers)
-    assert resp.status_code == 200
-    items = resp.json()
-    assert isinstance(items, list)
-    match = next(r for r in items if r["rezervacijos_id"] == created_reservation)
-    assert "marke" in match and "vardas" in match
-
-
 # Su pokalbiu susietos rezervacijos trynimas turi grąžinti 409 dėl išorinio rakto; testas vykdomas modulio gale, nes endpointo rollback paveiktų bendrus modulio sesijos duomenis.
 def test_delete_reservation_with_linked_support_case_returns_409(client, auth_headers, res_dependencies):
     from app.models.support_conversation import SupportConversation

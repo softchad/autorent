@@ -131,17 +131,6 @@ const injectedRtkApi = api.injectEndpoints({
     getLocations: build.query<GetLocationsApiResponse, GetLocationsApiArg>({
       query: () => ({ url: `/api/v1/cars/locations/all` }),
     }),
-    getLatestReservations: build.query<
-      GetLatestReservationsApiResponse,
-      GetLatestReservationsApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v1/reservations/latest`,
-        params: {
-          limit: queryArg.limit,
-        },
-      }),
-    }),
     getAllReservations: build.query<
       GetAllReservationsApiResponse,
       GetAllReservationsApiArg
@@ -383,17 +372,6 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    getPublicCarBusyDates: build.query<
-      GetPublicCarBusyDatesApiResponse,
-      GetPublicCarBusyDatesApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v1/public/cars/${queryArg.automobilioId}/busy-dates`,
-      }),
-    }),
-    getServerTime: build.query<GetServerTimeApiResponse, GetServerTimeApiArg>({
-      query: () => ({ url: `/api/v1/public/server-time` }),
-    }),
     getPublicLocations: build.query<
       GetPublicLocationsApiResponse,
       GetPublicLocationsApiArg
@@ -481,16 +459,6 @@ const injectedRtkApi = api.injectEndpoints({
       GetCustomerReservationsApiArg
     >({
       query: () => ({ url: `/api/v1/customer/reservations` }),
-    }),
-    createCustomerReservation: build.mutation<
-      CreateCustomerReservationApiResponse,
-      CreateCustomerReservationApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v1/customer/reservations`,
-        method: "POST",
-        body: queryArg.customerReservationCreate,
-      }),
     }),
     getCustomerReservation: build.query<
       GetCustomerReservationApiResponse,
@@ -677,11 +645,6 @@ export type DeleteCarApiArg = {
 export type GetLocationsApiResponse =
   /** status 200 Successful Response */ LocationOut[];
 export type GetLocationsApiArg = void;
-export type GetLatestReservationsApiResponse =
-  /** status 200 Successful Response */ ReservationSummary[];
-export type GetLatestReservationsApiArg = {
-  limit?: number;
-};
 export type GetAllReservationsApiResponse =
   /** status 200 Successful Response */ ReservationOut[];
 export type GetAllReservationsApiArg = void;
@@ -837,14 +800,6 @@ export type GetPublicCarApiArg = {
   dateFrom?: string | null;
   dateTo?: string | null;
 };
-export type GetPublicCarBusyDatesApiResponse =
-  /** status 200 Successful Response */ any;
-export type GetPublicCarBusyDatesApiArg = {
-  automobilioId: number;
-};
-export type GetServerTimeApiResponse =
-  /** status 200 Successful Response */ ServerTimeOut;
-export type GetServerTimeApiArg = void;
 export type GetPublicLocationsApiResponse =
   /** status 200 Successful Response */ LocationOut[];
 export type GetPublicLocationsApiArg = void;
@@ -893,11 +848,6 @@ export type UpdateCustomerProfileApiArg = {
 export type GetCustomerReservationsApiResponse =
   /** status 200 Successful Response */ CustomerReservationOut[];
 export type GetCustomerReservationsApiArg = void;
-export type CreateCustomerReservationApiResponse =
-  /** status 200 Successful Response */ CustomerReservationOut;
-export type CreateCustomerReservationApiArg = {
-  customerReservationCreate: CustomerReservationCreate;
-};
 export type GetCustomerReservationApiResponse =
   /** status 200 Successful Response */ CustomerReservationOut;
 export type GetCustomerReservationApiArg = {
@@ -1104,33 +1054,6 @@ export type ReservationExtraOut = {
   pavadinimas: string;
   kaina_parai: number;
   suma: number;
-};
-export type ReservationSummary = {
-  kliento_id: number;
-  automobilio_id: number;
-  rezervacijos_pradzia: string;
-  rezervacijos_pabaiga: string;
-  busena: string;
-  rezervacijos_id: number;
-  paemimo_valanda: number | null;
-  paslaugos: ReservationExtraOut[];
-  kaina_parai: number;
-  dienu_skaicius: number;
-  viso_kaina: number;
-  salygu_versija: string | null;
-  salygos_priimtos: string | null;
-  etapas: string;
-  atsaukimo_tipas: string | null;
-  atsaukta: string | null;
-  atsaukimo_priezastis: string | null;
-  atsaukimo_mokestis: number | null;
-  links: {
-    [key: string]: any;
-  }[];
-  marke: string;
-  modelis: string;
-  vardas: string;
-  pavarde: string;
 };
 export type ReservationOut = {
   kliento_id: number;
@@ -1349,9 +1272,6 @@ export type PublicCarOut = {
   lokacija: LocationOut | null;
   laisvas_pasirinktu_laikotarpiu?: boolean | null;
 };
-export type ServerTimeOut = {
-  server_time: string;
-};
 export type TermsSectionOut = {
   kodas: string;
   pavadinimas: string;
@@ -1485,11 +1405,6 @@ export type CustomerReservationOut = {
   atsaukimo_tipas?: string | null;
   atsaukimo_mokestis?: number | null;
 };
-export type CustomerReservationCreate = {
-  automobilio_id: number;
-  date_from: string;
-  date_to: string;
-};
 export type CancelRequest = {
   tiketinas_mokestis: number;
 };
@@ -1572,7 +1487,6 @@ export const {
   useUpdateCarMutation,
   useDeleteCarMutation,
   useGetLocationsQuery,
-  useGetLatestReservationsQuery,
   useGetAllReservationsQuery,
   useCreateReservationMutation,
   useGetReservationQuery,
@@ -1602,8 +1516,6 @@ export const {
   usePublicGeocodeApiV1PublicGeocodePostMutation,
   useGetPublicCarsQuery,
   useGetPublicCarQuery,
-  useGetPublicCarBusyDatesQuery,
-  useGetServerTimeQuery,
   useGetPublicLocationsQuery,
   useGetRentalInfoQuery,
   useGetBookingRulesQuery,
@@ -1616,7 +1528,6 @@ export const {
   useCustomerMeQuery,
   useUpdateCustomerProfileMutation,
   useGetCustomerReservationsQuery,
-  useCreateCustomerReservationMutation,
   useGetCustomerReservationQuery,
   useCancelCustomerReservationMutation,
   useGetCustomerConversationsQuery,

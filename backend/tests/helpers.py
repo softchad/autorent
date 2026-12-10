@@ -2,7 +2,11 @@
 from datetime import date, timedelta
 from uuid import uuid4
 
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db
 from app.models.location import Location
+from app.services import rental_terms
 
 API = "/api/v1"
 CUSTOMER_PASSWORD = "Testinis123!"
@@ -139,3 +143,27 @@ def ensure_extras(db_session) -> dict:
             db_session.add(Extra(kodas=kodas, pavadinimas=pavadinimas, aprasymas=pavadinimas, kaina_parai=kaina, aktyvi=True))
     db_session.commit()
     return {row.kodas: row for row in db_session.query(Extra).all()}
+
+
+def book_customer_car(client, db_session, headers, payload):
+    overrides = client.app.dependency_overrides
+    previous_get_db = overrides[get_db]
+
+    # Užklausų rollback neturi atšaukti bendros testų transakcijos.
+    def get_booking_session():
+        with Session(bind=db_session.connection(), join_transaction_mode="create_savepoint") as session:
+            yield session
+
+    overrides[get_db] = get_booking_session
+    try:
+        hold = client.post(f"{API}/customer/holds", headers=headers, json=payload)
+        if hold.status_code != 201:
+            return hold
+        hold_id = hold.json()["laikymo_id"]
+        return client.post(
+            f"{API}/customer/holds/{hold_id}/confirm",
+            headers={**headers, "Idempotency-Key": str(uuid4())},
+            json={"paemimo_valanda": 12, "salygu_versija": rental_terms.TERMS_VERSION, "sutinku_su_salygomis": True},
+        )
+    finally:
+        overrides[get_db] = previous_get_db

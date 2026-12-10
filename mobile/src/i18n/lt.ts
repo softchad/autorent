@@ -54,26 +54,6 @@ export const lt = {
     title: 'Gamintojai',
     all: 'Visi',
   },
-  // Dizaino peržiūros ekranas (tik kūrimo režimu).
-  preview: {
-    title: 'Dizaino peržiūra',
-    open: 'Dizaino peržiūra',
-    note: 'Pavyzdiniai duomenys – tik dizaino peržiūrai',
-    search: 'Paieškos skydelis',
-    cards: 'Automobilių kortelės',
-    sampleBadge: 'Pavyzdys',
-    map: 'Žemėlapio ekrano dalys',
-    sheetBody: 'Čia rodoma išsami automobilio informacija: techniniai duomenys, paėmimo vieta ir nuomos sąlygos.',
-    controls: 'Mygtukai ir laukai',
-    chips: { price_asc: 'Pigiausi', price_desc: 'Brangiausi', newest: 'Naujausi' },
-    badges: { success: 'Patvirtinta', warning: 'Laukia', danger: 'Atšaukta', info: 'Informacija' },
-    field: 'Teksto laukas',
-    fieldHint: 'Pagalbinis tekstas po lauku',
-    states: 'Būsenos',
-    emptyTitle: 'Tuščia būsena',
-    emptyMessage: 'Taip atrodo ekranas, kai nėra ką rodyti.',
-    errorMessage: 'Taip atrodo klaidos pranešimas.',
-  },
   auth: {
     sessionExpired: 'Sesija baigėsi. Prisijunkite iš naujo.',
     errors: {

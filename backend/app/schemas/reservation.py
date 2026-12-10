@@ -1,4 +1,4 @@
-# Rezervacijų "formos" - ReservationCreate/ReservationUpdate apibrėžia, kokius laukus PRIIMAME, ReservationOut/ReservationSummary - kokius GRĄŽINAME.
+# Rezervacijų "formos" - ReservationCreate/ReservationUpdate apibrėžia, kokius laukus PRIIMAME, ReservationOut - kokius GRĄŽINAME.
 from pydantic import BaseModel, StringConstraints, field_validator, model_validator
 from datetime import date, datetime
 from typing import List, Dict, Optional, Annotated
@@ -70,11 +70,3 @@ class ReservationOut(ReservationBase):
     atsaukimo_priezastis: str | None
     atsaukimo_mokestis: float | None
     links: List[Dict]
-
-
-# Skydelyje prie rezervacijos rodomi automobilio ir kliento vardai.
-class ReservationSummary(ReservationOut):
-    marke: str
-    modelis: str
-    vardas: str
-    pavarde: str

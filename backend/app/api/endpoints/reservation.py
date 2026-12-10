@@ -1,13 +1,11 @@
 # Rezervacijų CRUD endpointai - darbuotojų pusėje IŠ ANKSTO pažymima, kad klientas ateityje pasiims konkretų automobilį (dar NE realus užsakymas, žr. order.py).
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.schemas import reservation as schemas
 from app.models.reservation import Reservation
 from app.models.car import Car
-from app.models.client import Client
 from app.services import availability_service  # availability_service.lock_car_row - naudojamas žemiau, prieš tikrinant laisvumą
 from utils.hateoas import generate_links  # naudojama create/update žemiau (prideda TIK "delete" nuorodą) - skirtinga nuo _reservation_links aukščiau, kuri skirta PERŽIŪROS sąrašams su klientas/automobilis nuorodomis
 from app.api.deps import get_current_user
@@ -47,33 +45,6 @@ def _reservation_out(
         "etapas": stage,
         "links": links,
     }
-
-
-# Skydelio suvestinėje kartu rodomi automobilio ir kliento duomenys.
-@router.get("/latest", response_model=list[schemas.ReservationSummary],
-            operation_id="getLatestReservations", dependencies=[Depends(require_perm(Perm.VIEW))])
-def get_latest_reservations(db: Session = Depends(get_db), limit: int = 5):
-    rows = (
-        db.query(Reservation, Car, Client.vardas, Client.pavarde)
-        .join(Car, Reservation.automobilio_id == Car.automobilio_id)
-        .join(Client, Reservation.kliento_id == Client.kliento_id)
-        # Atšauktos rezervacijos neturi užimti vietos tarp ribojamo suvestinės įrašų skaičiaus.
-        .filter(Reservation.busena != "atšaukta")
-        .order_by(desc(Reservation.rezervacijos_pradzia))
-        .limit(limit)
-        .all()
-    )
-    quotes = reservation_service.reservation_quotes(db, [(res, car) for res, car, _, _ in rows])
-    return [
-        {
-            **_reservation_out(res, quotes[res.rezervacijos_id], _reservation_links(res)),
-            "marke": car.marke,
-            "modelis": car.modelis,
-            "vardas": vardas,
-            "pavarde": pavarde,
-        }
-        for res, car, vardas, pavarde in rows
-    ]
 
 
 # Visas rezervacijų sąrašas skirtas darbuotojų peržiūrai.

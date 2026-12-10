@@ -12,7 +12,6 @@ import AccountTab from '../app/(tabs)/paskyra';
 import CarsTab from '../app/(tabs)/index';
 import ReservationsTab from '../app/(tabs)/rezervacijos';
 import MessagesTab from '../app/(tabs)/zinutes';
-import DesignPreviewScreen from '../app/perziura';
 
 // Expo Router kiekvieną failą aplanke paverčia ekranu, todėl čia tikrinamas išdėstymas diske
 // ir pačių ekranų elgesys. Tai nėra telefono ar tikros navigacijos bandymas.
@@ -31,10 +30,8 @@ const path = jest.requireActual<PathModule>('path');
 const mockRouter = { push: jest.fn(), navigate: jest.fn() };
 
 jest.mock('expo-router', () => {
-  const { Text } = jest.requireActual('react-native');
   const { useEffect } = jest.requireActual('react');
   return {
-    Redirect: ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>,
     Stack: { Screen: () => null },
     useRouter: () => mockRouter,
     // Fokusas imituojamas vieną kartą sumontavus ekraną.
@@ -78,11 +75,8 @@ beforeEach(() => {
 const APP_DIR = path.resolve(__dirname, '..', 'app');
 const TABS_DIR = path.join(APP_DIR, '(tabs)');
 
-const devFlag = globalThis as unknown as { __DEV__: boolean };
-const originalDev = devFlag.__DEV__;
 
 afterEach(() => {
-  devFlag.__DEV__ = originalDev;
 });
 
 function routeFiles(dir: string): string[] {
@@ -135,60 +129,9 @@ describe('skirtukų aplankas (tabs)', () => {
     expect(declared).toEqual(routeFiles(TABS_DIR));
   });
 
-  it('dizaino peržiūra yra šakniniame aplanke, o ne tarp skirtukų', () => {
-    expect(fs.existsSync(path.join(APP_DIR, 'perziura.tsx'))).toBe(true);
-    expect(fs.existsSync(path.join(TABS_DIR, 'perziura.tsx'))).toBe(false);
-  });
-
   it('senas pradinis ekranas nebesikerta su skirtukų pradžia', () => {
     expect(fs.existsSync(path.join(APP_DIR, 'index.tsx'))).toBe(false);
     expect(fs.existsSync(path.join(TABS_DIR, 'index.tsx'))).toBe(true);
-  });
-});
-
-describe('dizaino peržiūra', () => {
-  it('kūrimo režime rodo peržiūros turinį', async () => {
-    devFlag.__DEV__ = true;
-    await render(<DesignPreviewScreen />);
-
-    expect(screen.getByTestId('screen-preview')).toBeTruthy();
-    expect(screen.getByTestId('preview-note')).toBeTruthy();
-    expect(screen.queryByTestId('redirect')).toBeNull();
-  });
-
-  it('išleidimo režime turinys nerodomas, o naudotojas nukreipiamas į pradžią', async () => {
-    devFlag.__DEV__ = false;
-    await render(<DesignPreviewScreen />);
-
-    expect(screen.getByTestId('redirect')).toHaveTextContent('/');
-    expect(screen.queryByTestId('screen-preview')).toBeNull();
-    expect(screen.queryByTestId('preview-note')).toBeNull();
-    expect(screen.queryByTestId('preview-sheet')).toBeNull();
-  });
-});
-
-// Dizaino peržiūros nuoroda perkelta iš automobilių skirtuko į paskyros ekraną.
-describe('nuoroda į dizaino peržiūrą', () => {
-  it('paskyros ekrane jos nėra ir kūrimo režime', async () => {
-    devFlag.__DEV__ = true;
-    await render(<AccountTab />);
-    expect(screen.getByTestId('screen-account')).toBeTruthy();
-    expect(screen.queryByTestId('account-preview')).toBeNull();
-  });
-
-  it('išleidimo režime jos nėra nei paskyros, nei automobilių ekrane', async () => {
-    devFlag.__DEV__ = false;
-    await render(<AccountTab />);
-    expect(screen.getByTestId('screen-account')).toBeTruthy();
-    expect(screen.queryByTestId('account-preview')).toBeNull();
-  });
-
-  it('automobilių skirtuke jos nebėra ir kūrimo režime', async () => {
-    devFlag.__DEV__ = true;
-    await render(<CarsTab />);
-
-    expect(screen.getByTestId('screen-cars')).toBeTruthy();
-    expect(screen.queryByTestId('open-preview')).toBeNull();
   });
 });
 

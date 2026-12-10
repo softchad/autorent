@@ -6,7 +6,7 @@ import pytest
 from app.models.extra import Extra
 from app.services import pricing_service
 from app.services.pricing_service import ExtraPrice, PricingError
-from tests.helpers import API, ensure_extras, ensure_location, freeze_time, make_car, register_customer
+from tests.helpers import API, book_customer_car, ensure_extras, ensure_location, freeze_time, make_car, register_customer
 
 FULL = ExtraPrice("pilna_apsauga", "Pilna apsauga", Decimal("12.00"))
 SEAT = ExtraPrice("vaikiska_kedute", "Vaikiška kėdutė", Decimal("4.00"))
@@ -91,14 +91,10 @@ def test_quote_endpoint_returns_breakdown(client, auth_headers, api_setup):
     assert body["laisvas"] is True
 
 
-def test_quote_marks_booked_car_as_not_free_but_still_prices_it(client, auth_headers, api_setup):
+def test_quote_marks_booked_car_as_not_free_but_still_prices_it(client, db_session, auth_headers, api_setup):
     car_id, customer = make_car(client, auth_headers), register_customer(client)
-    resp = client.post(
-        f"{API}/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2026-12-02", "date_to": "2026-12-04"},
-        headers=customer["headers"],
-    )
-    assert resp.status_code == 200, resp.text
+    resp = book_customer_car(client, db_session, customer["headers"], {"automobilio_id": car_id, "date_from": "2026-12-02", "date_to": "2026-12-04"})
+    assert resp.status_code == 201, resp.text
 
     body = _quote(client, car_id).json()
 

@@ -5,7 +5,7 @@ import pytest
 from app.models.car import Car
 from app.models.client import Client
 from app.services import calendar_service, hold_service
-from tests.helpers import API, ensure_location, freeze_time, make_car, register_customer
+from tests.helpers import API, book_customer_car, ensure_location, freeze_time, make_car, register_customer
 
 TODAY = date(2026, 11, 25)
 BOOKING = (date(2026, 12, 1), date(2026, 12, 5))
@@ -101,14 +101,10 @@ def _calendar(client, car_id, **params):
     return client.get(f"{API}/public/cars/{car_id}/calendar", params={"metai": 2026, "menuo": 12, **params})
 
 
-def test_calendar_endpoint_shows_reservation(client, auth_headers, api_setup):
+def test_calendar_endpoint_shows_reservation(client, db_session, auth_headers, api_setup):
     car_id, customer = make_car(client, auth_headers), register_customer(client)
-    resp = client.post(
-        f"{API}/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": "2026-12-01", "date_to": "2026-12-05"},
-        headers=customer["headers"],
-    )
-    assert resp.status_code == 200, resp.text
+    resp = book_customer_car(client, db_session, customer["headers"], {"automobilio_id": car_id, "date_from": "2026-12-01", "date_to": "2026-12-05"})
+    assert resp.status_code == 201, resp.text
 
     body = _calendar(client, car_id).json()
 

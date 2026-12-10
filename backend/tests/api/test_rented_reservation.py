@@ -4,7 +4,7 @@ import pytest
 
 from app.models.employee import Employee
 from app.models.reservation import Reservation
-from tests.helpers import API, ensure_location, freeze_time, make_car, register_customer
+from tests.helpers import API, book_customer_car, ensure_location, freeze_time, make_car, register_customer
 
 NOW = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
 PERIOD = {"date_from": "2026-12-03", "date_to": "2026-12-07"}
@@ -39,10 +39,8 @@ def _rent_out(client, db_session, auth_headers, customer, car_id, reservation_id
 
 def test_rented_out_reservation_is_shown_to_customer_as_rented_not_cancelled(client, db_session, auth_headers):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
-    booked = client.post(
-        f"{API}/customer/reservations", json={"automobilio_id": car_id, **PERIOD}, headers=customer["headers"]
-    )
-    assert booked.status_code == 200, booked.text
+    booked = book_customer_car(client, db_session, customer["headers"], {"automobilio_id": car_id, **PERIOD})
+    assert booked.status_code == 201, booked.text
     reservation_id = booked.json()["rezervacijos_id"]
     confirmed = client.put(f"{API}/reservations/{reservation_id}", json={"busena": "patvirtinta"}, headers=auth_headers)
     assert confirmed.status_code == 200, confirmed.text

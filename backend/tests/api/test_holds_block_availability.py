@@ -5,9 +5,8 @@ import pytest
 
 from app.models.client import Client
 from app.services import hold_service
-from tests.helpers import API, ensure_location, freeze_time, make_car, register_customer
+from tests.helpers import API, book_customer_car, ensure_location, freeze_time, make_car, register_customer
 
-# Datos skaičiuojamos nuo tikros dienos, nes kliento rezervacijos schema ir busy-dates langas naudoja date.today().
 BASE_DAY = date.today()
 START = BASE_DAY + timedelta(days=7)
 END = START + timedelta(days=4)
@@ -26,43 +25,39 @@ def _hold(db_session, customer, car_id):
     return hold_service.create_hold(db_session, row, car_id, START, END)
 
 
-def _web_reserve(client, customer, car_id):
-    return client.post(
-        f"{API}/customer/reservations",
-        json={"automobilio_id": car_id, "date_from": FROM, "date_to": TO},
-        headers=customer["headers"],
-    )
+def _book(client, db_session, customer, car_id):
+    return book_customer_car(client, db_session, customer["headers"], {"automobilio_id": car_id, "date_from": FROM, "date_to": TO})
 
 
-def test_web_reservation_is_blocked_by_other_customers_hold(client, db_session, auth_headers):
+def test_customer_booking_is_blocked_by_other_customers_hold(client, db_session, auth_headers):
     car_id = make_car(client, auth_headers)
     holder, other = register_customer(client), register_customer(client)
     _hold(db_session, holder, car_id)
 
-    resp = _web_reserve(client, other, car_id)
+    resp = _book(client, db_session, other, car_id)
 
     assert resp.status_code == 409
 
 
-def test_own_hold_does_not_block_own_web_reservation(client, db_session, auth_headers):
+def test_own_hold_does_not_block_own_customer_booking(client, db_session, auth_headers):
     car_id = make_car(client, auth_headers)
     holder = register_customer(client)
     _hold(db_session, holder, car_id)
 
-    resp = _web_reserve(client, holder, car_id)
+    resp = _book(client, db_session, holder, car_id)
 
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
 
 
-def test_web_reservation_works_again_after_hold_expires(client, db_session, auth_headers, monkeypatch):
+def test_customer_booking_works_again_after_hold_expires(client, db_session, auth_headers, monkeypatch):
     car_id = make_car(client, auth_headers)
     holder, other = register_customer(client), register_customer(client)
     _hold(db_session, holder, car_id)
 
     freeze_time(monkeypatch, NOW + timedelta(minutes=hold_service.HOLD_MINUTES + 1))
-    resp = _web_reserve(client, other, car_id)
+    resp = _book(client, db_session, other, car_id)
 
-    assert resp.status_code == 200, resp.text
+    assert resp.status_code == 201, resp.text
 
 
 def test_staff_reservation_is_blocked_by_hold(client, db_session, auth_headers):
@@ -104,14 +99,17 @@ def test_car_detail_reports_held_car_as_not_free(client, db_session, auth_header
     assert body["laisvas_pasirinktu_laikotarpiu"] is False
 
 
-def test_busy_dates_include_held_days_only_while_hold_is_active(client, db_session, auth_headers, monkeypatch):
+def test_calendar_includes_hold_only_while_active(client, db_session, auth_headers, monkeypatch):
     car_id = make_car(client, auth_headers)
     _hold(db_session, register_customer(client), car_id)
-    held_days = {(START + timedelta(days=offset)).isoformat() for offset in range((END - START).days)}
 
-    during = set(client.get(f"{API}/public/cars/{car_id}/busy-dates").json()["busy_dates"])
+    def can_start():
+        response = client.get(
+            f"{API}/public/cars/{car_id}/calendar", params={"metai": START.year, "menuo": START.month}
+        )
+        assert response.status_code == 200, response.text
+        return next(day["galima_pradeti"] for day in response.json()["dienos"] if day["data"] == FROM)
+
+    assert not can_start()
     freeze_time(monkeypatch, NOW + timedelta(minutes=hold_service.HOLD_MINUTES + 1))
-    after = set(client.get(f"{API}/public/cars/{car_id}/busy-dates").json()["busy_dates"])
-
-    assert held_days <= during
-    assert not (held_days & after)
+    assert can_start()

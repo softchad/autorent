@@ -3,7 +3,6 @@ import { StyleSheet, Text } from 'react-native';
 import { MIN_TOUCH_SIZE } from '@/theme';
 import { getCarPhoto } from '@/theme/images';
 import { ExpandableSheet, resolveSnap } from './ExpandableSheet';
-import { FloatingCarSummary } from './FloatingCarSummary';
 import { gridLineCount } from './GridBackground';
 import { ReservationBar } from './ReservationBar';
 import { Screen } from './Screen';
@@ -83,13 +82,6 @@ describe('VehicleCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(screen.getByText('BMW X5')).toBeTruthy();
     expect(screen.getByText('/ diena')).toBeTruthy();
-  });
-});
-
-describe('FloatingCarSummary', () => {
-  it('perskaitoma vienu sakiniu', async () => {
-    await render(<FloatingCarSummary title="Tesla Model 3" subtitle="Kaunas" price="75,00 €" priceUnit="/ diena" image={getCarPhoto('Tesla')} />);
-    expect(screen.getByLabelText('Tesla Model 3. Kaunas. 75,00 € / diena')).toBeTruthy();
   });
 });
 
