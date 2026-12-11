@@ -27,6 +27,8 @@ export default function CreateInvoiceButton({
   getCarName,
   onCreated,
 }: Props) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [orderId, setOrderId] = useState<number | "">("");
   const [total, setTotal] = useState<number>(0);
@@ -44,6 +46,7 @@ export default function CreateInvoiceButton({
     setOrderId("");
     setTotal(0);
     setDate(localISO(new Date()));
+    setError(null);
     setOpen(true);
   };
 
@@ -55,8 +58,10 @@ export default function CreateInvoiceButton({
   };
 
   const handleSubmit = async () => {
+    setNotice(null);
+    setError(null);
     if (!orderId) {
-      alert("Pasirinkite užsakymą.");
+      setError("Pasirinkite užsakymą.");
       return;
     }
     try {
@@ -69,10 +74,10 @@ export default function CreateInvoiceButton({
       }).unwrap();
       await onCreated();
       setOpen(false);
-      alert("Sąskaita sėkmingai išrašyta!");
+      setNotice("Sąskaita sėkmingai išrašyta.");
     } catch (err) {
       // formatApiError, NE fiksuotas tekstas - backend'as gali grąžinti KONKREČIĄ, veiksmingą priežastį (pvz. "Šis užsakymas jau turi sąskaitą", kai dvi sesijos išrašo vienu metu), kurią staff turi pamatyti, ne bendrą "klaida" pranešimą.
-      alert(formatApiError(err, "Klaida išrašant sąskaitą."));
+      setError(formatApiError(err, "Klaida išrašant sąskaitą."));
       console.error(err);
     }
   };
@@ -86,6 +91,7 @@ export default function CreateInvoiceButton({
         + Nauja sąskaita
       </button>
 
+      {notice && <p role="status" className="text-sm text-fg">{notice}</p>}
       {open && (
         <BaseModal
           isOpen={open}
@@ -155,6 +161,7 @@ export default function CreateInvoiceButton({
               />
             </div>
           </div>
+          {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
         </BaseModal>
       )}
     </>

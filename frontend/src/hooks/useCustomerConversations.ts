@@ -95,6 +95,7 @@ export function useConversation(token: string | null, pokalbioId: number | null)
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -108,16 +109,16 @@ export function useConversation(token: string | null, pokalbioId: number | null)
       if (signal?.aborted || active.current !== identity) return;
       setConversation(data);
       // Be šito VIENA nepavykusi apklausa amžinai paliktų klaidos žinutę ekrane, net kai KITAS (po 5s) bandymas jau pavyksta.
-      setError(null);
+      setLoadError(null);
     } catch (e) {
       if (active.current === identity && !signal?.aborted && (e as { name?: string })?.name !== "AbortError") {
-        setError("Nepavyko įkelti pokalbio.");
+        setLoadError("Nepavyko įkelti pokalbio.");
       }
     }
   }, [token, pokalbioId, identity]);
 
   useEffect(() => {
-    setConversation(null); setError(null);
+    setConversation(null); setError(null); setLoadError(null);
     if (!pokalbioId) {
       setConversation(null);
       return;
@@ -182,7 +183,7 @@ export function useConversation(token: string | null, pokalbioId: number | null)
     [token, pokalbioId]
   );
 
-  return { conversation: conversation?.pokalbio_id === pokalbioId ? conversation : null, isLoading, sending, error, send, markSeen, refresh };
+  return { conversation: conversation?.pokalbio_id === pokalbioId ? conversation : null, isLoading, sending, error, loadError, send, markSeen, refresh };
 }
 
 // Naujo pokalbio sukūrimas - atskira funkcija, NE hook'as, nes kviečiama VIENKARTINIO veiksmo metu (naujo pokalbio formoje), ne komponento viso gyvavimo metu.

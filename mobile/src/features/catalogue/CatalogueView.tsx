@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import * as ExpoLocation from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { fetchCars } from '@/api/cars';
+import { geocodeAddress } from '@/api/geocode';
 import { toUserMessage } from '@/api/errors';
 import { Location, PublicCar } from '@/api/types';
 import { Avatar } from '@/components/Avatar';
@@ -21,7 +23,7 @@ import { DateRange } from './dateRange';
 import { DateRangeSheet } from './DateRangeSheet';
 import { CatalogueFilters, countActiveFilters, EMPTY_FILTERS, toQuery } from './filters';
 import { LocationSheet } from './LocationSheet';
-import { SORT_ORDERS, sortCars, SortOrder } from './sorting';
+import { SORT_ORDERS, sortCars, sortNearest, SortOrder } from './sorting';
 
 type Props = {
   filters: CatalogueFilters;
@@ -92,7 +94,7 @@ export function CatalogueView({
   today = vilniusDateOf(Date.now()),
   todayClosed = false,
 }: Props) {
-  const [sortOrder, setSortOrder] = useState<SortOrder>('recommended');
+  const [sortOrder, setSortOrder] = useState<SortOrder | 'closest'>('recommended');
   const [sortOpen, setSortOpen] = useState(false);
   const [criteria, setCriteria] = useState<Criteria>(criteriaOf(filters));
   const [openSheet, setOpenSheet] = useState<'location' | 'dates' | null>(null);
@@ -106,7 +108,50 @@ export function CatalogueView({
   const queryKey = JSON.stringify(toQuery(filters));
   const cars = useAsync((signal) => fetchCars(toQuery(filters), signal), [queryKey]);
 
-  const sorted = useMemo(() => (cars.data ? sortCars(cars.data, sortOrder) : []), [cars.data, sortOrder]);
+  const permission = useAsync(
+    async () => sortOpen ? (await ExpoLocation.getForegroundPermissionsAsync()).granted : false,
+    [sortOpen],
+  );
+  const addressKey = useMemo(() => cars.data?.length ? JSON.stringify(
+    [...new Set(cars.data.flatMap((car) => car.lokacija?.adresas ? [car.lokacija.adresas] : []))].sort(),
+  ) : null, [cars.data]);
+  const nearest = useAsync(async (signal) => {
+    if (sortOrder !== 'closest' || addressKey === null) return null;
+    if (!(await ExpoLocation.getForegroundPermissionsAsync()).granted) return { kind: 'denied' } as const;
+    const addresses: string[] = JSON.parse(addressKey);
+    if (!addresses.length) return null;
+    const position = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Balanced });
+    if (signal.aborted) return null;
+    const coordinates = await Promise.all(addresses.map(async (address) => {
+      try {
+        return [address, await geocodeAddress(address, signal)] as const;
+      } catch {
+        return [address, null] as const;
+      }
+    }));
+    return {
+      kind: 'ready',
+      position: { lat: position.coords.latitude, lng: position.coords.longitude },
+      branches: new Map(coordinates),
+    } as const;
+  }, [sortOrder, addressKey]);
+
+  const permissionRevoked = nearest.data?.kind === 'denied' || (sortOpen && permission.data === false);
+  useEffect(() => {
+    if (sortOrder === 'closest' && permissionRevoked) setSortOrder('recommended');
+  }, [permissionRevoked, sortOrder]);
+
+  const nearestCars = useMemo(() => {
+    if (!cars.data || nearest.data?.kind !== 'ready') return null;
+    return sortNearest(cars.data, nearest.data.position, nearest.data.branches);
+  }, [cars.data, nearest.data]);
+
+  const sorted = useMemo(() => {
+    if (!cars.data) return [];
+    if (sortOrder !== 'closest') return sortCars(cars.data, sortOrder);
+    return nearestCars ?? sortCars(cars.data, 'recommended');
+  }, [cars.data, nearestCars, sortOrder]);
+  const showNearestStatus = sortOrder === 'closest' && addressKey !== null && !permissionRevoked;
   const topPickIds = useMemo(() => new Set(
     cars.data && cars.data.length >= 4
       ? sortCars(cars.data, 'recommended').slice(0, 3).map((car) => car.automobilio_id)
@@ -182,9 +227,15 @@ export function CatalogueView({
           <Button label={filterLabel} onPress={() => { setSortOpen(false); onOpenFilters(); }} variant="secondary" icon="options-outline" style={styles.filterControl} testID="open-filters" />
         ) : null}
       </View>
+      {showNearestStatus && nearest.status === 'loading' && (
+        <Text accessibilityLiveRegion="polite" style={styles.sortValue}>{lt.catalogue.nearestLoading}</Text>
+      )}
+      {showNearestStatus && nearest.status !== 'loading' && !nearestCars && (
+        <ErrorView message={lt.catalogue.nearestError} onRetry={nearest.reload} />
+      )}
       {sortOpen ? (
         <View style={styles.sortMenu}>
-          {SORT_ORDERS.map((order) => (
+          {(permission.data && !permissionRevoked ? [...SORT_ORDERS, 'closest' as const] : SORT_ORDERS).map((order) => (
             <Pressable
               key={order}
               accessibilityRole="radio"

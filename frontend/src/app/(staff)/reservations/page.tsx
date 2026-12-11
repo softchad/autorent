@@ -198,7 +198,6 @@ export default function ReservationsPage() {
           buttonLabel="+ Nauja rezervacija"
           modalTitle="Nauja rezervacija"
           fields={reservationFields}
-          inlineValidation
           onCreate={async (data) => {
             try {
               await saveReservation(null, data);
@@ -278,7 +277,6 @@ export default function ReservationsPage() {
           title={`Rezervacija #${selected.rezervacijos_id}`}
           entity={selected}
           fields={editFields}
-          inlineValidation
           isOpen={modalOpen}
           onClose={() => {
             setModalOpen(false);

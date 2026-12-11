@@ -11,7 +11,6 @@ type Props<T extends Record<string, any>> = {
   // Partial<T> aprašo dalinį formos įrašą ir išlaiko ryšių ID laukus, pavyzdžiui, automobilio dabartine_vieta_id; EntityModal surenka reikšmes, o puslapio onCreate perduoda jas API.
   onCreate: (newData: Partial<T>) => Promise<void>;
   initial?: Partial<T>;
-  inlineValidation?: boolean;
   extraData?: {
     cars?: Record<string, unknown>[];
   };
@@ -25,7 +24,6 @@ export default function CreateEntityButton<T extends Record<string, any>>({
   fields,
   onCreate,
   initial = {},
-  inlineValidation,
   extraData,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
@@ -45,7 +43,6 @@ export default function CreateEntityButton<T extends Record<string, any>>({
           title={modalTitle}
           entity={initial as T}
           fields={fields}
-          inlineValidation={inlineValidation}
           isOpen={open}
           startInEdit
           extraData={extraData}

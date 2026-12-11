@@ -21,11 +21,13 @@ export default function ProfilePage() {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
+  const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState("");
 
   // Slaptažodžių sutapimo (naujas/pakartotas) patikra vyksta KLIENTO pusėje, PRIEŠ siunčiant į backend - backend'as (change_password auth.py) šios poros apskritai nežino, jam siunčiamas TIK "naujas_slaptazodis".
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSuccess(false);
     setMessage("");
     if (newPassword !== repeatPassword) {
       setMessage("Slaptažodžiai nesutampa.");
@@ -38,7 +40,7 @@ export default function ProfilePage() {
           naujas_slaptazodis: newPassword,
         },
       }).unwrap();
-      alert("Slaptažodis sėkmingai pakeistas.");
+      setSuccess(true);
       setOldPassword("");
       setNewPassword("");
       setRepeatPassword("");
@@ -145,7 +147,8 @@ export default function ProfilePage() {
           >
             {isChanging ? "Keičiama..." : "Išsaugoti pakeitimus"}
           </button>
-          {message && <p className="text-sm text-red-400">{message}</p>}
+          {success && <p role="status" className="text-sm">Slaptažodis sėkmingai pakeistas.</p>}
+          {message && <p role="alert" className="text-sm text-red-400">{message}</p>}
         </form>
       </section>
     </div>

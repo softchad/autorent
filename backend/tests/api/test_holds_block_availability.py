@@ -4,7 +4,9 @@ from datetime import date, datetime, time, timedelta, timezone
 import pytest
 
 from app.models.client import Client
-from app.services import hold_service
+from app.models.employee import Employee
+from app.models.order import Order
+from app.services import availability_service, hold_service
 from tests.helpers import API, book_customer_car, ensure_location, freeze_time, make_car, register_customer
 
 BASE_DAY = date.today()
@@ -113,3 +115,51 @@ def test_calendar_includes_hold_only_while_active(client, db_session, auth_heade
     assert not can_start()
     freeze_time(monkeypatch, NOW + timedelta(minutes=hold_service.HOLD_MINUTES + 1))
     assert can_start()
+
+
+@pytest.mark.parametrize("days_overdue", [0, 2])
+def test_unreturned_car_is_busy_today_and_tomorrow(client, db_session, auth_headers, days_overdue):
+    car_id = make_car(client, auth_headers)
+    customer = register_customer(client)
+    order = Order(
+        kliento_id=customer["kliento_id"],
+        automobilio_id=car_id,
+        darbuotojo_id=db_session.query(Employee.darbuotojo_id).first()[0],
+        nuomos_data=BASE_DAY - timedelta(days=4),
+        grazinimo_data=BASE_DAY - timedelta(days=days_overdue),
+        paemimo_vietos_id=1,
+        grazinimo_vietos_id=1,
+        bendra_kaina=80,
+        uzsakymo_busena="vykdoma",
+    )
+    db_session.add(order)
+    db_session.commit()
+    tomorrow = BASE_DAY + timedelta(days=1)
+    day_after = BASE_DAY + timedelta(days=2)
+
+    def listed_ids(path, start, end):
+        result = client.get(
+            f"{API}/{path}", headers=auth_headers, params={"date_from": start.isoformat(), "date_to": end.isoformat()}
+        )
+        assert result.status_code == 200, result.text
+        return {car["automobilio_id"] for car in result.json()}
+
+    for start, end in [(BASE_DAY, tomorrow), (tomorrow, day_after)]:
+        assert car_id not in listed_ids("public/cars", start, end)
+        assert car_id not in listed_ids("cars/available", start, end)
+        assert car_id in availability_service.get_busy_car_ids(db_session, start, end)
+        assert availability_service.car_has_conflict(db_session, car_id, start, end)
+        assert availability_service.get_busy_ranges_for_car(db_session, car_id, start, end) == [
+            (order.nuomos_data, day_after)
+        ]
+    assert car_id not in availability_service.get_busy_car_ids(db_session, day_after, day_after + timedelta(days=1))
+
+    completed = client.put(
+        f"{API}/orders/{order.uzsakymo_id}", headers=auth_headers, json={"uzsakymo_busena": "užbaigta"}
+    )
+    assert completed.status_code == 200, completed.text
+    assert car_id in listed_ids("public/cars", BASE_DAY, day_after)
+    assert car_id in listed_ids("cars/available", BASE_DAY, day_after)
+    assert car_id not in availability_service.get_busy_car_ids(db_session, BASE_DAY, day_after)
+    assert not availability_service.car_has_conflict(db_session, car_id, BASE_DAY, day_after)
+    assert not availability_service.get_busy_ranges_for_car(db_session, car_id, BASE_DAY, day_after)

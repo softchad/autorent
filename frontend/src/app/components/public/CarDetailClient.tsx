@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { LOCATIONS } from "@/utils/locations";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { clsx } from "clsx";
@@ -34,6 +36,8 @@ const STATUS_NOTE: Record<string, string> = {
 
 const euro = (amount: number) => `${amount.toLocaleString("lt-LT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
+const PickupMap = dynamic(() => import("./CarResultsMap"), { ssr: false });
+
 export default function CarDetailClient({
   id,
   initialBookingSearch,
@@ -53,7 +57,7 @@ export default function CarDetailClient({
   const preferences = useBookingOptions(id, initialBookingSearch);
   const { rules, selection, pickupHour, draft } = preferences;
 
-  const { car, isLoading, notFound, error: carError } = usePublicCar(id);
+  const { car, isLoading, notFound, error: carError, refresh: refreshCar } = usePublicCar(id);
   const [quoteRetry, setQuoteRetry] = useState(0);
   const price = usePriceQuote(draft ? { carId: id, from: draft.from, to: draft.to, extras: draft.extras } : null, quoteRetry);
   const quote = price.status === "ready" ? price.quote : null;
@@ -181,7 +185,7 @@ export default function CarDetailClient({
         )}
 
         {!isLoading && !notFound && carError && (
-          <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad-soft p-4 text-[13px] text-bad">{carError}</p>
+          <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad-soft p-4 text-[13px] text-bad">{carError}{" "}<button type="button" className="underline" onClick={refreshCar}>Bandyti dar kartą</button></p>
         )}
 
         {!isLoading && !notFound && car && (
@@ -248,6 +252,11 @@ export default function CarDetailClient({
                     address={car.lokacija.adresas}
                     when={selection.to ? `${shortDateLabel(selection.to)}, iki ${returnHour}:00` : `iki ${returnHour}:00`}
                   />
+                </div>
+              )}
+              {car.lokacija && LOCATIONS.some((place) => place.vietos_id === car.lokacija?.vietos_id) && (
+                <div role="region" aria-label="Paėmimo vietos žemėlapis" className="mt-4 h-64 overflow-hidden rounded-xl border border-line">
+                  <PickupMap pickup stats={{ [car.lokacija.vietos_id]: { count: 1, minPrice: car.kaina_parai } }} />
                 </div>
               )}
             </div>

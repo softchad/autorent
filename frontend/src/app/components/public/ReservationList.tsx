@@ -3,11 +3,11 @@ import type { CustomerReservation } from "@/hooks/useCustomerReservations";
 import { groupReservations } from "@/features/reservations/grouping";
 import { formatDateShort, formatMoney, pickupTime, stageLabel } from "@/features/reservations/format";
 
-export default function ReservationList({ reservations, isLoading, error }: {
-  reservations: CustomerReservation[]; isLoading: boolean; error: string | null;
+export default function ReservationList({ reservations, isLoading, error, retry }: {
+  reservations: CustomerReservation[]; isLoading: boolean; error: string | null; retry: () => void;
 }) {
   if (isLoading) return <p role="status">Kraunamos rezervacijos…</p>;
-  if (error) return <p role="alert" className="text-bad">{error}</p>;
+  if (error) return <p role="alert" className="text-bad">{error}{" "}<button type="button" className="underline" onClick={retry}>Bandyti dar kartą</button></p>;
   const { current, past } = groupReservations(reservations);
   return (
     <div className="space-y-6">

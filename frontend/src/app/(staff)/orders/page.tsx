@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmation";
+
 import { localISO } from "@/utils/formatLt";
 
 import { useState } from "react";
@@ -20,6 +22,9 @@ import { FiFile } from "react-icons/fi";
 
 // Užsakymų administravimas (sąrašas/paieška/statuso filtras/sąskaitos išrašymas/CRUD per modalą).
 export default function OrdersPage() {
+  const { confirmDelete, confirmation } = useDeleteConfirmation();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [selected, setSelected] = useState<OrderOut | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -75,6 +80,8 @@ export default function OrdersPage() {
         <button
           title={existing ? "Pergeneruoti sąskaitą" : "Išrašyti sąskaitą"}
           onClick={async () => {
+            setNotice(null);
+            setInvoiceError(null);
             try {
               await createInvoice({
                 invoiceCreate: {
@@ -84,9 +91,11 @@ export default function OrdersPage() {
                 },
               }).unwrap();
               await refetchInvoices();
-              alert(`Sąskaita užsakymui #${o.uzsakymo_id} sėkmingai ${existing ? "pergeneruota" : "išrašyta"}!`);
+              setInvoiceError(null);
+              setNotice(`Sąskaita užsakymui #${o.uzsakymo_id} sėkmingai ${existing ? "pergeneruota" : "išrašyta"}!`);
             } catch (err) {
-              alert(formatApiError(err, "Klaida išrašant sąskaitą."));
+              setNotice(null);
+              setInvoiceError(formatApiError(err, "Klaida išrašant sąskaitą."));
             }
           }}
           className="p-1.5 rounded-lg transition-all text-base text-dim hover:bg-amber-900/30 hover:text-amber-400"
@@ -106,21 +115,22 @@ export default function OrdersPage() {
             setEditMode(true);
             setModalOpen(true);
           }}
-          onDelete={async () => {
-            const confirmed = window.confirm(
-              `Ar tikrai norite ištrinti užsakymą #${o.uzsakymo_id}?`
-            );
-            if (!confirmed) return;
-            try {
-              await handleDelete(o.uzsakymo_id);
-            } catch (err) {
-              alert(
-                formatApiError(
-                  err,
-                  "Nepavyko ištrinti užsakymo. Jis gali būti susietas su kitais įrašais (pvz., sąskaitomis ar mokėjimais)."
-                )
-              );
-            }
+          onDelete={() => {
+            setNotice(null);
+            setInvoiceError(null);
+            confirmDelete(`Ar tikrai norite ištrinti užsakymą #${o.uzsakymo_id}?`, async () => {
+              try {
+                await handleDelete(o.uzsakymo_id);
+                setNotice("Užsakymas ištrintas.");
+              } catch (err) {
+                throw new Error(
+                  formatApiError(
+                    err,
+                    "Nepavyko ištrinti užsakymo. Jis gali būti susietas su kitais įrašais (pvz., sąskaitomis ar mokėjimais)."
+                  )
+                );
+              }
+            });
           }}
         />
         </div>
@@ -138,13 +148,15 @@ export default function OrdersPage() {
 
   // Backend (OrderUpdate schemas/order.py) TIKRAI pritaiko TIK šiuos 3 laukus - žr. išsamų komentarą useOrdersData.ts faile prie orderEditFields. Kiti "updated" laukai (klientas/automobilis/kaina ir t.t.) ČIA sąmoningai NEsiunčiami, nes jie backend'e visada būtų ignoruojami.
   const onSave = async (updated: OrderOut) => {
+    setNotice(null);
+    setInvoiceError(null);
     try {
       await saveOrder(selected!.uzsakymo_id, {
         uzsakymo_busena: updated.uzsakymo_busena,
         grazinimo_data: updated.grazinimo_data,
         turi_papildomas_paslaugas: updated.turi_papildomas_paslaugas,
       });
-      alert("Užsakymas sėkmingai išsaugotas!");
+      setNotice("Užsakymas sėkmingai išsaugotas!");
     } catch (err) {
       // META (ne alert) - EntityModal.commit() (žr. EntityModal.tsx) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
       throw new Error(conflictAwareErrorMessage(err, "Nepavyko išsaugoti užsakymo. Patikrinkite įvestus duomenis."));
@@ -155,6 +167,9 @@ export default function OrdersPage() {
 
   return (
     <div className="text-dim">
+      {confirmation}
+      {notice && <p role="status" className="mb-3 text-fg">{notice}</p>}
+      {invoiceError && <p role="alert" className="mb-3 text-red-400">{invoiceError}</p>}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-fg">Užsakymai</h1>
         <CreateEntityButton
@@ -166,9 +181,10 @@ export default function OrdersPage() {
           }}
           fields={orderFields}
           onCreate={async (data) => {
+            setNotice(null);
             try {
               await saveOrder(null, data);
-              alert("Užsakymas sėkmingai sukurtas!");
+              setNotice("Užsakymas sėkmingai sukurtas!");
             } catch (err) {
               // META (ne alert) - EntityModal.commit() (CreateEntityButton.tsx apgaubia tą pačią logiką) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
               throw new Error(conflictAwareErrorMessage(err, "Nepavyko sukurti užsakymo. Patikrinkite įvestus duomenis."));

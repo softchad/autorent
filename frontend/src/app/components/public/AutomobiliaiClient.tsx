@@ -1,5 +1,7 @@
 "use client";
 
+import { sortCars, type SortOrder } from "@/features/catalog/sorting";
+
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -25,13 +27,15 @@ const CarResultsMap = dynamic(() => import("./CarResultsMap"), {
   ),
 });
 
-type SortKey = "recommended" | "kaina_asc" | "closest" | "quality";
+type SortKey = SortOrder | "closest";
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "recommended", label: "Rekomenduojama" },
-  { value: "kaina_asc", label: "Pigiausi pirma" },
-  { value: "closest", label: "Arčiausiai žemėlapyje" },
-  { value: "quality", label: "Naujausi pirma" },
+  { value: "price_asc", label: "Pigiausi" },
+  { value: "price_desc", label: "Brangiausi" },
+  { value: "newest", label: "Naujausi" },
+  { value: "power", label: "Galingiausi" },
+  { value: "closest", label: "Arčiausiai" },
 ];
 
 const DEFAULT_CENTER = { lat: 55.2, lng: 23.9 };
@@ -170,7 +174,7 @@ export default function AutomobiliaiClient() {
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState<SearchValue>({ location: "", ...defaultDateRange() });
-  const { cars, isLoading, error } = usePublicCars({ dateFrom: search.dateFrom, dateTo: search.dateTo });
+  const { cars, isLoading, error, refresh } = usePublicCars({ dateFrom: search.dateFrom, dateTo: search.dateTo });
   const [sort, setSort] = useState<SortKey>("recommended");
   const [mapCenter, setMapCenter] = useState(DEFAULT_CENTER);
   // Sąraše užvestas ar fokusuotas automobilis – rodomas kortelėje žemėlapyje.
@@ -289,47 +293,23 @@ export default function AutomobiliaiClient() {
     return filteredExceptLocation.filter((c) => c.lokacija?.vietos_id === vietosId);
   }, [filteredExceptLocation, vietosId]);
 
-  // "Rekomenduojama" balas - derina kainą (žemesnė geriau, svoris 0.6) ir metus (naujesni
-  // geriau, svoris 0.4), normalizuota pagal šiuo metu matomus rezultatus. Naudojama ir
-  // numatytajam rūšiavimui, ir TOP 3 "Puikus pasiūlymas" ženkleliui (žr. CarRow).
-  const scoreById = useMemo(() => {
-    const map = new Map<number, number>();
-    if (filtered.length === 0) return map;
-    const prices = filtered.map((c) => c.kaina_parai);
-    const years = filtered.map((c) => c.metai);
-    const minP = Math.min(...prices), maxP = Math.max(...prices);
-    const minY = Math.min(...years), maxY = Math.max(...years);
-    filtered.forEach((c) => {
-      const priceScore = maxP > minP ? 1 - (c.kaina_parai - minP) / (maxP - minP) : 1;
-      const yearScore = maxY > minY ? (c.metai - minY) / (maxY - minY) : 1;
-      map.set(c.automobilio_id, priceScore * 0.6 + yearScore * 0.4);
-    });
-    return map;
-  }, [filtered]);
-
-  const topPickIds = useMemo(() => {
-    if (filtered.length < 4) return new Set<number>();
-    return new Set(
-      [...scoreById.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)
-    );
-  }, [scoreById, filtered.length]);
-
-  function carDistanceKm(car: PublicCar): number {
-    const loc = car.lokacija ? LOCATIONS.find((l) => l.vietos_id === car.lokacija!.vietos_id) : null;
-    if (!loc) return Infinity;
-    return distanceKm(mapCenter.lat, mapCenter.lng, loc.lat, loc.lng);
-  }
+  const recommended = useMemo(() => sortCars(filtered, "recommended"), [filtered]);
+  const topPickIds = useMemo(() => new Set(
+    recommended.length < 4 ? [] : recommended.slice(0, 3).map((car) => car.automobilio_id)
+  ), [recommended]);
 
   const sorted = useMemo(() => {
-    const copy = [...filtered];
-    if (sort === "kaina_asc") copy.sort((a, b) => a.kaina_parai - b.kaina_parai);
-    else if (sort === "quality") copy.sort((a, b) => b.metai - a.metai);
-    // Tos pačios vietos automobiliai lieka kartu (miesto antraštės), viduje – pigiausi pirma.
-    else if (sort === "closest") copy.sort((a, b) => carDistanceKm(a) - carDistanceKm(b) || (a.lokacija?.vietos_id ?? 0) - (b.lokacija?.vietos_id ?? 0) || a.kaina_parai - b.kaina_parai);
-    else copy.sort((a, b) => (scoreById.get(b.automobilio_id) ?? 0) - (scoreById.get(a.automobilio_id) ?? 0));
-    return copy;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, sort, mapCenter, scoreById]);
+    if (sort === "recommended") return recommended;
+    if (sort !== "closest") return sortCars(filtered, sort);
+
+    const carDistance = (car: PublicCar) => {
+      const loc = LOCATIONS.find((place) => place.vietos_id === car.lokacija?.vietos_id);
+      return loc ? distanceKm(mapCenter.lat, mapCenter.lng, loc.lat, loc.lng) : Infinity;
+    };
+    return [...filtered].sort((a, b) => carDistance(a) - carDistance(b)
+      || (a.lokacija?.vietos_id ?? 0) - (b.lokacija?.vietos_id ?? 0)
+      || a.kaina_parai - b.kaina_parai || a.automobilio_id - b.automobilio_id);
+  }, [filtered, sort, mapCenter, recommended]);
 
   // Žemėlapio taškai skaičiuojami BE vietos filtro (žr. filteredExceptLocation aukščiau),
   // kad visi padaliniai liktų matomi nepriklausomai nuo to, kuris šiuo metu pasirinktas.
@@ -491,7 +471,7 @@ export default function AutomobiliaiClient() {
           </h1>
           <p className="mt-0.5 text-[12.5px] text-muted">{searchDatesLabel(search.dateFrom, search.dateTo)}</p>
 
-          {error && <p className="mt-6 text-[13px] text-muted">{error}</p>}
+          {error && <p role="alert" className="mt-6 text-[13px] text-muted">{error}{" "}<button type="button" className="underline" onClick={refresh}>Bandyti dar kartą</button></p>}
 
           {!error && !isLoading && sorted.length === 0 && (
             <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">

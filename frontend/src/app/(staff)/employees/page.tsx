@@ -1,4 +1,6 @@
 "use client";
+
+import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmation";
 import { useState } from "react";
 import DataTable, { Column } from "@/app/components/DataTable";
 import { ActionButtons } from "@/app/components/ActionButtons";
@@ -15,6 +17,8 @@ type EmployeeCreate = EmployeeOut & { slaptazodis?: string; repeat_slaptazodis?:
 
 // Darbuotojų administravimo lentelė (sąrašas/paieška/rolės filtras/CRUD per modalą) - visa duomenų/API logika laikoma useEmployeesData.ts hook'e.
 export default function EmployeesPage() {
+  const { confirmDelete, confirmation } = useDeleteConfirmation();
+  const [notice, setNotice] = useState<string | null>(null);
   const { data: currentUser } = useGetCurrentUserQuery();
   // Administravimo veiksmai rodomi tik Administratorius vaidmeniui, kurį backend permissions.py atpažįsta kaip turintį Perm.ADMIN teisę.
   const isAdmin = currentUser?.pareigos === "Administratorius";
@@ -77,18 +81,18 @@ export default function EmployeesPage() {
           setEditMode(true);
           setModalOpen(true);
         }}
-        onDelete={async () => {
-          const ok = window.confirm(
-            `Ištrinti darbuotoją „${row.vardas} ${row.pavarde}“?`
-          );
-          if (!ok) return;
-          try {
-            await deleteEmployee({ employeeId: row.darbuotojo_id }).unwrap();
-            setSelectedEmployee(null);
-            await refetch();
-          } catch (err) {
-            alert(formatApiError(err, "Negalima ištrinti šio darbuotojo."));
-          }
+        onDelete={() => {
+          setNotice(null);
+          confirmDelete(`Ištrinti darbuotoją „${row.vardas} ${row.pavarde}“?`, async () => {
+            try {
+              await deleteEmployee({ employeeId: row.darbuotojo_id }).unwrap();
+              setSelectedEmployee(null);
+              await refetch();
+              setNotice("Darbuotojas ištrintas.");
+            } catch (err) {
+              throw new Error(formatApiError(err, "Negalima ištrinti šio darbuotojo."));
+            }
+          });
         }}
         // "view"/"edit" PRIVALO būti nurodyti ČIA (ne tik "delete") - ActionButtons "show" NESUJUNGIAMAS su numatytuoju {view:true,edit:true,delete:true}, jis PILNAI PAKEIČIAMAS, tad praleistas raktas reikštų PASLĖPTĄ mygtuką, ne numatytą "true". Trynimas backend'e reikalauja Perm.ADMIN (žr. employee.py delete_employee), ne vien Perm.EDIT kaip redagavimas - be šios patikros Vadybininkas (EDIT, ne ADMIN) matytų trynimo mygtuką, kurį paspaudus serveris VISTIEK atmestų su 403.
         show={{ view: true, edit: true, delete: isAdmin }}
@@ -100,6 +104,8 @@ export default function EmployeesPage() {
 
   return (
     <div className="space-y-6 text-dim">
+      {confirmation}
+      {notice && <p role="status" className="mb-3 text-fg">{notice}</p>}
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-fg ">Darbuotojai</h1>
         {isAdmin && (
@@ -108,6 +114,7 @@ export default function EmployeesPage() {
             modalTitle="Naujas darbuotojas"
             fields={creationFields}
             onCreate={async (data) => {
+              setNotice(null);
               // META (ne alert+return) - be šito nesutapimas parodytų perspėjimą, bet EntityModal.commit() (žr. EntityModal.tsx) VIS TIEK laikytų šį "onCreate" SĖKMINGU (jis normaliai grįžtų, nemesdamas klaidos) ir UŽDARYTŲ modalą, sukurdamas darbuotoją su pirmu slaptažodžiu - pakartojimo laukas realiai nebūtų patikrintas.
               if (data.slaptazodis !== data.repeat_slaptazodis) {
                 throw new Error("Slaptažodžiai nesutampa.");
@@ -128,7 +135,7 @@ export default function EmployeesPage() {
               try {
                 await createEmployee({ employeeCreate: prepared }).unwrap();
                 await refetch();
-                alert("Darbuotojas sukurtas sėkmingai!");
+                setNotice("Darbuotojas sukurtas sėkmingai!");
               } catch (e) {
                 // META (ne alert) - EntityModal.commit() sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
                 throw new Error(formatApiError(e, "Nepavyko sukurti darbuotojo."));
@@ -177,6 +184,7 @@ export default function EmployeesPage() {
           onClose={() => setModalOpen(false)}
           startInEdit={editMode}
           onSave={async (updated) => {
+            setNotice(null);
             try {
               await updateEmployee({
                 employeeId: selectedEmployee.darbuotojo_id,

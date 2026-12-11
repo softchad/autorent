@@ -33,7 +33,6 @@ export interface EntityModalProps<T extends Record<string, any>> {
   fields: FieldConfig<T>[];
   startInEdit?: boolean;
   noCancel?: boolean;
-  inlineValidation?: boolean;
   extraData?: {
     cars?: Record<string, unknown>[];
   };
@@ -53,7 +52,6 @@ export default function EntityModal<T extends Record<string, any>>({
   onSave,
   fields,
   noCancel,
-  inlineValidation = false,
   startInEdit = false,
   extraData,
   renderExtra,
@@ -151,8 +149,7 @@ export default function EntityModal<T extends Record<string, any>>({
 
     if (missing.length > 0) {
       const message = `Privalomi laukai: ${missing.join(", ")}`;
-      if (inlineValidation) setSaveError(message);
-      else alert(message);
+      setSaveError(message);
       return;
     }
     setSaveError(null);
@@ -283,7 +280,7 @@ export default function EntityModal<T extends Record<string, any>>({
       </div>
       {!isEditing && renderDetails?.(entity)}
       {isEditing && saveError && (
-        <p className="mt-3 whitespace-pre-wrap text-sm text-red-400">{saveError}</p>
+        <p role="alert" className="mt-3 whitespace-pre-wrap text-sm text-red-400">{saveError}</p>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmation";
+
 import { useState } from "react";
 import DataTable from "@/app/components/DataTable";
 import { ActionButtons } from "@/app/components/ActionButtons";
@@ -37,6 +39,8 @@ type Automobilis = NonNullable<
 
 // Automobilių parko administravimas (sąrašas/paieška/statuso filtras/žemėlapis/CRUD per modalą) - skirtingai nuo VIEŠO katalogo (/automobiliai), šis puslapis rodo VISUS automobilius (ir "servise"/"remonte"), su vidiniais laukais (VIN, numeris), kurių viešas katalogas niekada nerodo.
 export default function CarsPage() {
+  const { confirmDelete, confirmation } = useDeleteConfirmation();
+  const [notice, setNotice] = useState<string | null>(null);
   const { data: currentUser } = useGetCurrentUserQuery();
   // Trynimas backend'e reikalauja Perm.ADMIN (žr. car.py delete_car), ne vien Perm.EDIT kaip redagavimas - be šios patikros bet kuris EDIT teisę turintis darbuotojas (Mechanikas, Klientų aptarnavimas) matytų trynimo mygtuką, kurį paspaudus serveris VISTIEK atmestų su 403.
   const isAdmin = currentUser?.pareigos === "Administratorius";
@@ -92,24 +96,23 @@ export default function CarsPage() {
             setEditMode(true);
             setModalOpen(true);
           }}
-          onDelete={async () => {
-            const confirmed = window.confirm(
-              `Ar tikrai norite ištrinti automobilį „${a.marke} ${a.modelis}"?`
-            );
-            if (!confirmed) return;
-
-            try {
-              await deleteCar({ carId: a.automobilio_id }).unwrap();
-              setSelectedCar(null);
-              await refetchCars();
-            } catch (err) {
-              alert(
-                formatApiError(
-                  err,
-                  "Šio automobilio ištrinti negalima, nes jis susijęs su užsakymais ar kita informacija."
-                )
-              );
-            }
+          onDelete={() => {
+            setNotice(null);
+            confirmDelete(`Ar tikrai norite ištrinti automobilį „${a.marke} ${a.modelis}"?`, async () => {
+              try {
+                await deleteCar({ carId: a.automobilio_id }).unwrap();
+                setNotice("Automobilis ištrintas.");
+                setSelectedCar(null);
+                await refetchCars();
+              } catch (err) {
+                throw new Error(
+                  formatApiError(
+                    err,
+                    "Šio automobilio ištrinti negalima, nes jis susijęs su užsakymais ar kita informacija."
+                  )
+                );
+              }
+            });
           }}
           // "view"/"edit" PRIVALO būti nurodyti ČIA (ne tik "delete") - ActionButtons "show" NESUJUNGIAMAS su numatytuoju {view:true,edit:true,delete:true}, jis PILNAI PAKEIČIAMAS, tad praleistas raktas reikštų PASLĖPTĄ mygtuką, ne numatytą "true".
           show={{ view: true, edit: true, delete: isAdmin }}
@@ -122,6 +125,8 @@ export default function CarsPage() {
 
   return (
     <div>
+      {confirmation}
+      {notice && <p role="status" className="mb-3 text-fg">{notice}</p>}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-fg">Automobiliai</h1>
         <CreateEntityButton
@@ -129,6 +134,7 @@ export default function CarsPage() {
           modalTitle="Naujas automobilis"
           fields={carFields}
           onCreate={async (data) => {
+            setNotice(null);
             try {
               // "data" tipas (CreateEntityButton.tsx) yra Partial<Automobilis> - TypeScript tad kiekvieną CarCreate lauką laiko GALIMAI nesamu, nors RUNTIME metu EntityModal.commit() jau užtikrino, kad VISI "required: true" laukai (carFields, žr. useCarsData.ts) užpildyti.
               await createCar({ carCreate: data as CarCreate }).unwrap();
@@ -180,6 +186,7 @@ export default function CarsPage() {
           isOpen={isModalOpen}
           onClose={() => setModalOpen(false)}
           onSave={async (updated) => {
+            setNotice(null);
             try {
               // EntityModal grąžintas automobilio objektas perduodamas atnaujinimui; backend CarUpdate priima savo schemos laukus ir ignoruoja atsakymui skirtus automobilio_id bei links.
               await updateCar({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -50,9 +50,13 @@ export function usePublicCars(range?: DateRange) {
   const [error, setError] = useState<string | null>(null);
   const { dateFrom, dateTo } = range ?? {};
 
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+
   useEffect(() => {
     const controller = new AbortController();
     setIsLoading(true);
+    setError(null);
     fetch(`${API}/api/v1/public/cars${buildDateParams({ dateFrom, dateTo })}`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`status ${res.status}`);
@@ -72,9 +76,9 @@ export function usePublicCars(range?: DateRange) {
       .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
 
     return () => controller.abort();
-  }, [dateFrom, dateTo]);
+  }, [dateFrom, dateTo, revision]);
 
-  return { cars, isLoading, error };
+  return { cars, isLoading, error, refresh };
 }
 
 export function usePublicCar(id: number) {
@@ -82,6 +86,9 @@ export function usePublicCar(id: number) {
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,7 +117,7 @@ export function usePublicCar(id: number) {
       .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
 
     return () => controller.abort();
-  }, [id]);
+  }, [id, revision]);
 
-  return { car, isLoading, notFound, error };
+  return { car, isLoading, notFound, error, refresh };
 }

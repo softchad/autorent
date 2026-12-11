@@ -1,5 +1,7 @@
 "use client";
 
+import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmation";
+
 import { useState } from "react";
 import DataTable from "@/app/components/DataTable";
 import { ActionButtons } from "@/app/components/ActionButtons";
@@ -16,6 +18,8 @@ type Klientas = NonNullable<
 
 // Klientų administravimo lentelė (sąrašas/paieška/CRUD per modalą) - visa duomenų/API logika laikoma useClientsData.ts hook'e, šis komponentas tik renderina.
 export default function ClientsPage() {
+  const { confirmDelete, confirmation } = useDeleteConfirmation();
+  const [notice, setNotice] = useState<string | null>(null);
   const {
     filtered,
     isLoading,
@@ -62,23 +66,23 @@ export default function ClientsPage() {
             setEditMode(true);
             setModalOpen(true);
           }}
-          onDelete={async () => {
-            const ok = window.confirm(
-              `Ar tikrai norite ištrinti klientą ${k.vardas} ${k.pavarde}?`
-            );
-            if (!ok) return;
-
-            try {
-              // Backend (žr. client.py delete_client) baigtą/atšauktą užsakymą turintį klientą NE ištrina, bet ANONIMIZUOJA (vardas/el.paštas/telefonas pašalinami, įrašas lieka) - "anonymized: true" atsakyme sako, kuris atvejis realiai įvyko.
-              const anonymized = await removeClient(k.kliento_id);
-              if (anonymized) {
-                alert(
-                  "Klientas susietas su užsakymu/rezervacija, tad pilnai ištrinti negalima - jo asmeniniai duomenys pašalinti/anonimizuoti, o susiję įrašai palikti istorijai."
-                );
+          onDelete={() => {
+            setNotice(null);
+            confirmDelete(`Ar tikrai norite ištrinti klientą ${k.vardas} ${k.pavarde}?`, async () => {
+              try {
+                // Backend (žr. client.py delete_client) baigtą/atšauktą užsakymą turintį klientą NE ištrina, bet ANONIMIZUOJA (vardas/el.paštas/telefonas pašalinami, įrašas lieka) - "anonymized: true" atsakyme sako, kuris atvejis realiai įvyko.
+                const anonymized = await removeClient(k.kliento_id);
+                if (anonymized) {
+                  setNotice(
+                    "Klientas susietas su užsakymu/rezervacija, tad pilnai ištrinti negalima - jo asmeniniai duomenys pašalinti/anonimizuoti, o susiję įrašai palikti istorijai."
+                  );
+                } else {
+                  setNotice("Klientas ištrintas.");
+                }
+              } catch (e) {
+                throw new Error(e instanceof Error ? e.message : "Nepavyko ištrinti kliento.");
               }
-            } catch (e) {
-              alert(e instanceof Error ? e.message : "Nepavyko ištrinti kliento.");
-            }
+            });
           }}
         />
       ),
@@ -89,6 +93,8 @@ export default function ClientsPage() {
 
   return (
     <div className="text-dim">
+      {confirmation}
+      {notice && <p role="status" className="mb-3 text-fg">{notice}</p>}
       <div className="flex justify-between items-center mb-6 text-fg">
         <h1 className="text-2xl font-bold">Klientai</h1>
         <CreateEntityButton
@@ -96,6 +102,7 @@ export default function ClientsPage() {
           modalTitle="Naujas klientas"
           fields={clientFields}
           onCreate={async (data) => {
+            setNotice(null);
             try {
               await createClient(data);
             } catch (e) {
@@ -132,6 +139,7 @@ export default function ClientsPage() {
             setSelected(null);
           }}
           onSave={async (upd) => {
+            setNotice(null);
             try {
               await saveClient(selected.kliento_id, upd);
             } catch (e) {

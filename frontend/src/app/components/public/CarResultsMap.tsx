@@ -39,13 +39,15 @@ export default function CarResultsMap({
   highlightVietosId,
   onSelectLocation,
   onCenterChange,
+  pickup = false,
 }: {
   stats: Record<number, LocationStat>;
   // Vieta, pagal kurią filtruojamas sąrašas.
   activeVietosId?: number | null;
   // Sąraše pažymėto automobilio vieta.
   highlightVietosId?: number | null;
-  onSelectLocation: (vietosId: number) => void;
+  onSelectLocation?: (vietosId: number) => void;
+  pickup?: boolean;
   onCenterChange?: (lat: number, lng: number) => void;
 }) {
   const [map, setMap] = useState<LeafletMap | null>(null);
@@ -90,7 +92,7 @@ export default function CarResultsMap({
         zoomSnap={1}
         zoomControl={false}
         attributionControl={false}
-        scrollWheelZoom
+        scrollWheelZoom={!pickup}
         style={{ height: "100%", width: "100%" }}
       >
         {/* Viešos OpenStreetMap plytelės; tamsus stilius – CSS filtras globals.css. */}
@@ -103,11 +105,16 @@ export default function CarResultsMap({
             <Marker
               key={loc.vietos_id}
               position={[loc.lat, loc.lng]}
-              icon={cityIcon(loc.city, `${loc.name}: ${carsLabel(stat.count)} nuo ${stat.minPrice} € / parai`, stat, on)}
+              icon={pickup ? L.divIcon({
+                html: `<div class="map-pill on"><b>${loc.city}</b></div>`,
+                className: "map-pill-anchor",
+                iconSize: [0, 0],
+                iconAnchor: [0, 0],
+              }) : cityIcon(loc.city, `${loc.name}: ${carsLabel(stat.count)} nuo ${stat.minPrice} € / parai`, stat, on)}
               zIndexOffset={on ? 1000 : 0}
               eventHandlers={{
                 // Perjungimas – tėvo funkcinėje setState formoje: šis closure gali būti pasenęs.
-                click: () => onSelectLocation(loc.vietos_id),
+                click: () => onSelectLocation?.(loc.vietos_id),
               }}
             />
           );

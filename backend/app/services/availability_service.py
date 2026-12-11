@@ -8,7 +8,7 @@ from app.models.client import Client
 from app.models.order import Order
 from app.models.reservation import Reservation
 from app.models.hold import HOLD_ACTIVE, Hold
-from app.services import clock
+from app.services import booking_rules, clock
 
 
 # Aktyvūs (nepasibaigę) laikymai, kurie kertasi su [date_from, date_to). Laikymas blokuoja automobilį taip pat kaip rezervacija.
@@ -36,13 +36,27 @@ def _effective_window(date_from: date, date_to: date) -> tuple[date, date]:
     return date_from, date_to
 
 
+def _overdue_order(today: date):
+    return and_(Order.uzsakymo_busena == "vykdoma", Order.grazinimo_data <= today)
+
+
+def _overdue_end(today: date) -> date:
+    # Intervalo pabaiga neįtraukiama, todėl rytojui užblokuoti reikia poryt datos.
+    return today + timedelta(days=2)
+
+
 # SQL versija aukščiau esančio _effective_window principo - PRITAIKYTA ESAMOMS (DB) Uzsakymai eilutėms, ne tik NAUJAM, tikrinamam booking'ui. Be šios SQL pusės normalizacijos, esamas VIENOS DIENOS užsakymas (grazinimo_data == nuomos_data) NIEKADA nesikryžiuotų su jokiu kitu booking'u užklausos lygmenyje  - "Order.grazinimo_data > date_from" būtų False, kai esamo įrašo grazinimo_data == nuomos_data == date_from, nepriklausomai nuo to, ar automobilis tą dieną TIKRAI užimtas.
 # "effective_end > date_from" PERRAŠYTA kaip grynai loginė (NE aritmetinė) sąlyga - "Column + timedelta" SQL lygmenyje NEVEIKIA portabiliai (SQLite dialektas jį atmeta kompiliavimo metu; tikrinta tiesiogiai). Lygybė "pradžia + 1 diena > X" ⟺ "pradžia >= X" (sveikos dienos granuliacija), tad arifmetikos išvis nereikia.
-def _order_end_after(date_from: date):
-    return or_(
+def _order_end_after(date_from: date, today: date | None = None):
+    regular_end = or_(
         and_(Order.grazinimo_data <= Order.nuomos_data, Order.nuomos_data >= date_from),
         and_(Order.grazinimo_data > Order.nuomos_data, Order.grazinimo_data > date_from),
     )
+
+    if today is None or date_from >= _overdue_end(today):
+        return regular_end
+    return or_(regular_end, _overdue_order(today))
+
 
 # Šių automobilio_statusas reikšmių automobilis neišnuomojamas NEPRIKLAUSOMAI nuo pasirinktų datų (tai fizinė būsena, ne rezervacijos konfliktas) - naudojama IR public.py sąraše, IR kliento rezervacijos kūrime (customer.py), kad abi vietos neišsiskirtų, kas laikoma "laisvu" automobiliu.
 NOT_BOOKABLE_STATUSES = ["servise", "remonte"]
@@ -66,7 +80,7 @@ def get_busy_car_ids(db: Session, date_from: date, date_to: date) -> set[int]:
         .filter(
             Order.uzsakymo_busena.in_(BLOCKING_ORDER_STATUSES),
             Order.nuomos_data < date_to,
-            _order_end_after(date_from),
+            _order_end_after(date_from, booking_rules.today_vilnius()),
         )
         .all()
     }
@@ -88,20 +102,22 @@ def get_busy_ranges_for_car(
         )
         .all()
     )
+    today = booking_rules.today_vilnius()
     orders = (
-        db.query(Order.nuomos_data, Order.grazinimo_data)
+        db.query(Order.nuomos_data, Order.grazinimo_data, _overdue_order(today))
         .filter(
             Order.automobilio_id == automobilio_id,
             Order.uzsakymo_busena.in_(BLOCKING_ORDER_STATUSES),
             Order.nuomos_data < window_to,
-            _order_end_after(window_from),
+            _order_end_after(window_from, today),
         )
         .all()
     )
     # "pabaiga arba pradžia+1" ČIA (Python, NE SQL) - vienos dienos užsakymas (nuomos_data == grazinimo_data) kitaip grąžintų NULINIO PLOTIO intervalą, kuris kalendoriuje nepažymėtų NĖ VIENOS dienos kaip užimtos, nors automobilis tą dieną realiai užimtas.
     order_ranges = [
-        (o[0], o[1] if o[1] > o[0] else o[0] + timedelta(days=1))
-        for o in orders
+        (start, max(end, start + timedelta(days=1), _overdue_end(today)) if overdue
+         else max(end, start + timedelta(days=1)))
+        for start, end, overdue in orders
     ]
     hold_ranges = [
         (hold.pradzia, hold.pabaiga)
@@ -182,7 +198,7 @@ def car_has_conflict(
         Order.automobilio_id == automobilio_id,
         Order.uzsakymo_busena.in_(BLOCKING_ORDER_STATUSES),
         Order.nuomos_data < date_to,
-        _order_end_after(date_from),
+        _order_end_after(date_from, booking_rules.today_vilnius()),
     )
     if exclude_order_id is not None:
         order_query = order_query.filter(Order.uzsakymo_id != exclude_order_id)

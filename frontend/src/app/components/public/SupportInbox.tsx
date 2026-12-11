@@ -59,7 +59,7 @@ export default function SupportInbox({
   const [composing, setComposing] = useState(false);
   const [prefill, setPrefill] = useState(initialPrefill);
 
-  const { conversation, sending, error, send, markSeen } = useConversation(token, openId);
+  const { conversation, isLoading: detailLoading, sending, error, loadError: detailError, send, markSeen, refresh: refreshDetail } = useConversation(token, openId);
 
   // Kai atidarome pokalbį ar gauname naują žinutę jame, pažymime paskutinę matytą - priklauso IR nuo pokalbio_id, ne tik žinučių skaičiaus, kitaip persijungus iš vieno pokalbio į KITĄ su TOKIU PAT žinučių skaičiumi šis effect'as nepersileistų, ir naujo pokalbio paskutinė žinutė niekada nebūtų pažymėta kaip matyta.
   useEffect(() => {
@@ -113,6 +113,19 @@ export default function SupportInbox({
         }}
         onCancel={() => { setComposing(false); setPrefill(null); onPrefillConsumed?.(); }}
       />
+    );
+  }
+
+  if (openId && !conversation) {
+    return (
+      <div className={containerHeight}>
+        <button type="button" className="mb-3 text-xs text-muted" onClick={() => setOpenId(null)}>Visi pokalbiai</button>
+        {detailError && !detailLoading ? (
+          <p role="alert" className="text-sm text-red-400">{detailError}{" "}
+            <button type="button" className="underline" onClick={() => void refreshDetail()}>Bandyti dar kartą</button>
+          </p>
+        ) : <p role="status" className="text-sm text-muted">Įkeliamas pokalbis…</p>}
+      </div>
     );
   }
 
@@ -189,7 +202,10 @@ export default function SupportInbox({
             <FiSend /> {sending ? "..." : "Siųsti"}
           </button>
         </div>
-        {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-xs text-red-400">{error}</p>}
+        {detailError && <p role="alert" className="mt-1 text-xs text-red-400">{detailError}{" "}
+          <button type="button" className="underline" onClick={() => void refreshDetail()}>Bandyti dar kartą</button>
+        </p>}
       </div>
     );
   }
@@ -206,7 +222,7 @@ export default function SupportInbox({
       {isLoading && <p className="text-sm text-muted">Kraunama...</p>}
 
       {!isLoading && loadError && (
-        <p className="py-4 text-center text-sm text-red-400">{loadError}</p>
+        <p role="alert" className="py-4 text-center text-sm text-red-400">{loadError}{" "}<button type="button" className="underline" onClick={() => void refreshList()}>Bandyti dar kartą</button></p>
       )}
 
       {!isLoading && !loadError && conversations.length === 0 && (

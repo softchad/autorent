@@ -49,7 +49,7 @@ export default function AccountClient() {
       setProfileSaving(false);
     }
   };
-  const { reservations, isLoading: reservationsLoading, error: reservationsError } = useCustomerReservations(token);
+  const { reservations, isLoading: reservationsLoading, error: reservationsError, refresh: refreshReservations } = useCustomerReservations(token);
   const tab = searchParams.get("tab");
   const activeTab = tab === "rezervacijos" || tab === "pastas" ? tab : "profilis";
   const helpId = searchParams.get("pagalba");
@@ -180,7 +180,7 @@ export default function AccountClient() {
             )}
 
             {activeTab === "rezervacijos" && (
-              <ReservationList reservations={reservations} isLoading={reservationsLoading} error={reservationsError} />
+              <ReservationList reservations={reservations} isLoading={reservationsLoading} error={reservationsError} retry={() => void refreshReservations()} />
             )}
 
             {activeTab === "pastas" && (

@@ -1,3 +1,5 @@
+import * as ExpoLocation from 'expo-location';
+import { geocodeAddress } from '@/api/geocode';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as carsApi from '@/api/cars';
 import { ApiError } from '@/api/errors';
@@ -33,6 +35,13 @@ function nextMonthDays() {
 }
 
 jest.mock('@/api/cars');
+jest.mock('@/api/geocode');
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
+const getPermission = jest.mocked(ExpoLocation.getForegroundPermissionsAsync);
 const fetchCars = jest.mocked(carsApi.fetchCars);
 
 const CARS = [
@@ -76,7 +85,10 @@ function renderView(overrides: Partial<Parameters<typeof CatalogueView>[0]> = {}
   return { props, view: render(<CatalogueView {...props} />) };
 }
 
-beforeEach(() => fetchCars.mockReset());
+beforeEach(() => {
+  fetchCars.mockReset();
+  getPermission.mockResolvedValue({ granted: false } as ExpoLocation.PermissionResponse);
+});
 
 describe('CatalogueView', () => {
   it.each([
@@ -334,4 +346,52 @@ describe('CatalogueView – datų juodraštis', () => {
     await fireEvent.press(screen.getByTestId('search-submit'));
     expect(props.onChangeFilters).toHaveBeenCalledWith({ ...EMPTY_FILTERS, date_from: deviceToday(), date_to: addDays(deviceToday(), 1) });
   });
+});
+
+it('be vietos leidimo nerodo artimiausių rikiavimo', async () => {
+  fetchCars.mockResolvedValue(CARS);
+  await renderView().view;
+  await fireEvent.press(screen.getByTestId('sort-select'));
+  expect(getPermission).toHaveBeenCalled();
+  expect(screen.queryByTestId('sort-closest')).toBeNull();
+});
+
+it('gavus vietos leidimą rikiuoja pagal atstumą iki padalinio', async () => {
+  getPermission.mockResolvedValue({ granted: true } as ExpoLocation.PermissionResponse);
+  jest.mocked(ExpoLocation.getCurrentPositionAsync).mockResolvedValue({
+    coords: { latitude: 54.9, longitude: 23.9 },
+  } as ExpoLocation.LocationObject);
+  jest.mocked(geocodeAddress)
+    .mockResolvedValueOnce({ lat: 54.7, lng: 25.3 })
+    .mockResolvedValueOnce({ lat: 54.9, lng: 23.9 });
+  fetchCars.mockResolvedValue(CARS.map((car, index) => ({ ...car, lokacija: LOCATIONS[index] })));
+  const { props, view } = renderView();
+  const rendered = await view;
+  await screen.findByTestId('car-card-1');
+  await fireEvent.press(screen.getByTestId('sort-select'));
+  await fireEvent.press(await screen.findByTestId('sort-closest'));
+  await waitFor(() => {
+    expect(screen.getAllByTestId(/^car-card-\d+$/).map((card) => card.props.testID))
+      .toEqual(['car-card-2', 'car-card-1']);
+  });
+
+  const gps = jest.mocked(ExpoLocation.getCurrentPositionAsync);
+  gps.mockClear();
+  fetchCars.mockResolvedValueOnce(CARS.map((car, index) => ({ ...car, lokacija: LOCATIONS[index] })));
+  await pullToRefresh();
+  expect(screen.getAllByTestId(/^car-card-\d+$/).map((card) => card.props.testID))
+    .toEqual(['car-card-2', 'car-card-1']);
+  expect(gps).not.toHaveBeenCalled();
+
+  let rejectCars!: (reason: Error) => void;
+  fetchCars.mockReturnValueOnce(new Promise((_, reject) => { rejectCars = reject; }));
+  await rendered.rerender(<CatalogueView {...props} filters={{ ...props.filters, vietos_id: 1 }} />);
+  expect(screen.queryByText('Nepavyko nustatyti atstumo iki padalinių.')).toBeNull();
+  await act(async () => rejectCars(new Error('Katalogo klaida')));
+  expect(screen.queryByText('Nepavyko nustatyti atstumo iki padalinių.')).toBeNull();
+
+  getPermission.mockResolvedValue({ granted: false } as ExpoLocation.PermissionResponse);
+  await fireEvent.press(screen.getByTestId('sort-select'));
+  await waitFor(() => expect(screen.getByTestId('sort-select').props.accessibilityLabel).toContain('Rekomenduojama'));
+  expect(screen.queryByTestId('sort-closest')).toBeNull();
 });

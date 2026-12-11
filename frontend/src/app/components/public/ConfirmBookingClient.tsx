@@ -57,6 +57,8 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [holdRetry, setHoldRetry] = useState(0);
+  const [holdLoadFailed, setHoldLoadFailed] = useState(false);
   const [replay, setReplay] = useState<Attempt | null>(null);
   const attempt = useRef<Attempt | undefined>(undefined);
   const activeHold = useRef<HoldOut | null>(null);
@@ -94,6 +96,8 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
 
   useEffect(() => {
     const controller = new AbortController();
+    setHoldLoadFailed(false);
+    setError(null);
     fetchHold(token, holdId, controller.signal).then((value) => {
       if (controller.signal.aborted) return;
       activeHold.current = value;
@@ -105,10 +109,13 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
       setRemaining(value.busena === "aktyvus" ? remainingMs(value.galioja_iki, Date.now(), offset.current) : 0);
       setHold(value);
     }).catch((failure) => {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Nepavyko įkelti laikymo.");
+      if (!controller.signal.aborted) {
+        setError(failure instanceof Error ? failure.message : "Nepavyko įkelti laikymo.");
+        setHoldLoadFailed(true);
+      }
     });
     return () => controller.abort();
-  }, [carId, holdId, token]);
+  }, [carId, holdId, token, holdRetry]);
 
   useEffect(() => {
     if (hold?.busena !== "aktyvus") return;
@@ -223,7 +230,9 @@ function Confirmation({ carId, token, storageKey, params, holdId }: {
       {expired && !replay && <p role="status">Laikymas nebegalioja.</p>}
       {!hold && !error && <p role="status" className="text-muted">Įkeliamas laikymas…</p>}
       {hold && !draft && <p role="alert" className="text-bad">Nuorodoje trūksta galiojančių rezervavimo pasirinkimų.</p>}
-      {error && <p role="alert" className="text-bad">{error}</p>}
+      {error && <p role="alert" className="text-bad">{error}{" "}
+        {holdLoadFailed && <button type="button" className="underline" onClick={() => setHoldRetry((value) => value + 1)}>Bandyti dar kartą</button>}
+      </p>}
       {hold && !expired && !details && !replay && <button type="button" className="text-sky underline" onClick={refreshDetails}>
         Atnaujinti kainą ir sąlygas
       </button>}
