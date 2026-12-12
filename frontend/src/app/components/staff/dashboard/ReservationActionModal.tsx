@@ -72,6 +72,7 @@ export default function ReservationActionModal({ action, reservation: r, car, cl
         Rezervacija #{r.rezervacijos_id} · {car ? `${car.marke} ${car.modelis}` : `#${r.automobilio_id}`} · {clientName}
       </p>
       {action === "rent" && <p className="mt-2 text-muted">Rezervacijos suma su paslaugomis {reservationMoney(r.viso_kaina)}.</p>}
+      {action === "cancel" && <p className="mt-2 text-muted">Klientui atšaukimo mokestis netaikomas. Už pasirinktas paslaugas mokėti nereikės.</p>}
       {action === "cancel" && (
         <label className="mt-3 block">
           <span className="font-medium">Atšaukimo priežastis</span>

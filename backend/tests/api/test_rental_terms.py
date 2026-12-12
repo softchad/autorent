@@ -17,7 +17,7 @@ def _text(body, code):
 
 def test_terms_are_public_and_versioned(client):
     body = _terms(client)
-    assert body["versija"] == rental_terms.TERMS_VERSION == "2026-12-09"
+    assert body["versija"] == rental_terms.TERMS_VERSION == "2026-12-11"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", body["versija"])
 
 
@@ -32,7 +32,10 @@ def test_cancellation_text_matches_self_service_and_branch_rules(client):
     assert f"Likus bent {rental_terms.FREE_CANCELLATION_HOURS} val." in text
     assert "nemokamai atšaukti paskyroje arba programėlėje" in text
     assert f"Likus mažiau nei {rental_terms.FREE_CANCELLATION_HOURS} val." in text
-    assert "mokestis" not in text
+    assert "Lankstus atšaukimas" in text
+    assert "iki numatyto paėmimo laiko" in text
+    assert "lieka mokėtina paslaugos suma" in text
+    assert "už paslaugą mokėti nereikia" in text
 
 
 def test_pickup_text_matches_booking_rules(client):

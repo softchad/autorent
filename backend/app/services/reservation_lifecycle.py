@@ -1,5 +1,7 @@
 """Rezervacijos gyvavimo etapai ir kiekviename etape klientui leidžiami veiksmai. Gryna logika be DB."""
-from datetime import date
+from datetime import date, datetime
+
+from app.services import booking_rules
 
 # Etapai, kuriuos mato klientas. DB būsena (laukia / patvirtinta / atšaukta) kartu su datomis
 # ir atšaukimo tipu paverčiama vienu iš jų.
@@ -27,15 +29,19 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
 }
 
 
-def stage_of(busena: str, date_from: date, date_to: date, atsaukimo_tipas: str | None, today: date) -> str:
+def stage_of(
+    busena: str, date_from: date, date_to: date, atsaukimo_tipas: str | None,
+    pickup_hour: int | None, now_utc: datetime,
+) -> str:
     if busena == "atšaukta":
         # „Išnuomoti“ darbuotojų portale rezervaciją pažymi atšaukta ir sukuria užsakymą – klientui tai ne atšaukimas.
         return STAGE_RENTED if atsaukimo_tipas == "isnuomota" else STAGE_CANCELLED
+    before_pickup = now_utc < booking_rules.pickup_moment_utc(date_from, pickup_hour)
     if busena == "laukia":
-        return STAGE_PENDING if today < date_from else STAGE_NOT_CONFIRMED
-    if today < date_from:
+        return STAGE_PENDING if before_pickup else STAGE_NOT_CONFIRMED
+    if before_pickup:
         return STAGE_CONFIRMED
-    if today < date_to:
+    if now_utc.astimezone(booking_rules.VILNIUS).date() < date_to:
         return STAGE_ONGOING
     return STAGE_FINISHED
 

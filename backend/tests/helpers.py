@@ -145,7 +145,7 @@ def ensure_extras(db_session) -> dict:
     return {row.kodas: row for row in db_session.query(Extra).all()}
 
 
-def book_customer_car(client, db_session, headers, payload):
+def book_customer_car(client, db_session, headers, payload, *, pickup_hour=12, extras=None):
     overrides = client.app.dependency_overrides
     previous_get_db = overrides[get_db]
 
@@ -163,7 +163,12 @@ def book_customer_car(client, db_session, headers, payload):
         return client.post(
             f"{API}/customer/holds/{hold_id}/confirm",
             headers={**headers, "Idempotency-Key": str(uuid4())},
-            json={"paemimo_valanda": 12, "salygu_versija": rental_terms.TERMS_VERSION, "sutinku_su_salygomis": True},
+            json={
+                "paemimo_valanda": pickup_hour,
+                "paslaugos": extras or [],
+                "salygu_versija": rental_terms.TERMS_VERSION,
+                "sutinku_su_salygomis": True,
+            },
         )
     finally:
         overrides[get_db] = previous_get_db

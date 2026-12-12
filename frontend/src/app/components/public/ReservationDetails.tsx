@@ -10,7 +10,7 @@ import type { CustomerReservation } from "@/hooks/useCustomerReservations";
 import { pluralLt } from "@/features/catalog/catalog";
 import { isCurrent } from "@/features/reservations/grouping";
 import { RETURN_BY_HOUR } from "@/features/dashboard/today";
-import { cancellationState, freeUntil } from "@/features/reservations/cancellation";
+import { cancellationLines, cancellationState } from "@/features/reservations/cancellation";
 import { formatDateLong, formatMoney, pickupTime, stageLabel } from "@/features/reservations/format";
 import { buildTimeline, stepAccessibilityLabel } from "@/features/reservations/timeline";
 import PublicPageShell from "./PublicPageShell";
@@ -103,6 +103,11 @@ function ReservationView({ reservation, token, submitted, onUpdate }: {
           {reservation.atsaukimo_mokestis != null && <Row label="Atšaukimo mokestis" value={formatMoney(reservation.atsaukimo_mokestis)} />}
         </dl>
       </section>
+      {state.kind === "available" && (
+        <div className="space-y-1 text-sm text-muted">
+          {cancellationLines(state.preview).map((line) => <p key={line}>{line}</p>)}
+        </div>
+      )}
       {state.kind === "branch" && <p className="text-sm text-muted">Dėl rezervacijos atšaukimo kreipkitės į padalinį.</p>}
       <div className="flex flex-wrap gap-3">
         {state.kind === "available" && <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-bad px-4 py-2 text-bad">Atšaukti rezervaciją</button>}
@@ -178,9 +183,8 @@ function CancelReservationDialog({ reservation, token, onClose, onUpdate }: {
       <div className="fixed inset-0 grid place-items-center overflow-y-auto p-4">
         <DialogPanel className="w-full max-w-sm space-y-4 rounded-xl border border-line bg-s1 p-5 text-fg">
           <DialogTitle className="text-lg font-semibold">Atšaukti rezervaciją?</DialogTitle>
-          {state.kind === "available" && !refreshRequired ? state.preview.nemokamai ? (
-            <p>Atšaukimas nemokamas iki {freeUntil(state.preview.nemokamai_iki)}.</p>
-          ) : <p>Atšaukimo mokestis – {formatMoney(state.preview.mokestis)}.</p>
+          {state.kind === "available" && !refreshRequired
+            ? cancellationLines(state.preview).map((line) => <p key={line}>{line}</p>)
             : !refreshRequired && !message && <p>Šios rezervacijos savitarnoje atšaukti nebegalima.</p>}
           {message && <p role="alert" className="text-warn">{message}</p>}
           <div className="flex flex-wrap gap-3">

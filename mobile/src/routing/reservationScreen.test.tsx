@@ -70,7 +70,7 @@ describe('rezervacijos ekranas', () => {
     await fireEvent.press(screen.getByTestId('cancel-confirm'));
     await waitFor(() => expect(screen.queryByTestId('cancel-dialog')).toBeNull());
     expect(screen.queryByTestId('reservation-cancel')).toBeNull();
-    await act(async () => refreshed.resolve(makeReservation({ atsaukimas: { nemokamai: false, mokestis: 45, nemokamai_iki: '2026-11-29T12:00:00Z' } })));
+    await act(async () => refreshed.resolve(makeReservation({ atsaukimas: { lankstus: false, nemokamai: false, mokestis: 45, nemokamai_iki: '2026-11-29T12:00:00Z' } })));
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(jest.mocked(cancelReservation)).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId('reservation-cancel'));

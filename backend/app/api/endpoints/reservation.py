@@ -11,7 +11,7 @@ from utils.hateoas import generate_links  # naudojama create/update žemiau (pri
 from app.api.deps import get_current_user
 from app.api.permissions import require_perm, Perm
 
-from app.services import booking_rules, clock, pricing_service, reservation_lifecycle, reservation_service
+from app.services import cancellation_policy, clock, pricing_service, reservation_lifecycle, reservation_service
 
 router = APIRouter(
     prefix="/reservations",
@@ -32,12 +32,15 @@ def _reservation_links(res) -> list[dict]:
 def _reservation_out(
     reservation: Reservation, quote: pricing_service.Quote, links: list[dict],
 ) -> dict:
+    now = clock.utc_now()
     stage = reservation_lifecycle.stage_of(
         reservation.busena, reservation.rezervacijos_pradzia, reservation.rezervacijos_pabaiga,
-        reservation.atsaukimo_tipas, booking_rules.today_vilnius(),
+        reservation.atsaukimo_tipas, reservation.paemimo_valanda, now,
     )
+    preview, _ = cancellation_policy.customer_outcome(reservation, quote, stage, now)
     return {
         **reservation.__dict__,
+        "atsaukimas": preview,
         "kaina_parai": quote.kaina_parai,
         "dienu_skaicius": quote.paru_skaicius,
         "viso_kaina": quote.viso,
@@ -148,7 +151,7 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
     if changes.get("busena") == "atšaukta" and (not was_cancelled or changes.keys() == {"busena"}):
         stage = reservation_lifecycle.stage_of(
             existing.busena, existing.rezervacijos_pradzia, existing.rezervacijos_pabaiga,
-            existing.atsaukimo_tipas, booking_rules.today_vilnius(),
+            existing.atsaukimo_tipas, existing.paemimo_valanda, clock.utc_now(),
         )
         if stage not in (reservation_lifecycle.STAGE_PENDING, reservation_lifecycle.STAGE_CONFIRMED):
             raise HTTPException(status_code=409, detail="Šios rezervacijos atšaukti nebegalima.")
@@ -182,6 +185,7 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
         existing.atsaukimo_tipas = "darbuotojas"
         existing.atsaukta = clock.utc_now_naive()
         existing.atsaukimo_priezastis = reason
+        existing.atsaukimo_mokestis = 0
 
     db.commit()
     db.refresh(existing)

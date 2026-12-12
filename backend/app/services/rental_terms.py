@@ -40,7 +40,7 @@ def get_rental_info() -> dict:
 
 
 # Versija apima visą get_terms() turinį, įskaitant draudimo ir užsienio skyrius bei booking_rules valandas.
-TERMS_VERSION = "2026-12-09"
+TERMS_VERSION = "2026-12-11"
 
 FREE_CANCELLATION_HOURS = 48
 LATE_CANCELLATION_FEE_DAYS = 1
@@ -75,8 +75,10 @@ def _section_cancellation() -> dict:
         "kodas": "atsaukimas",
         "pavadinimas": "Atšaukimas",
         "punktai": [
-            f"Likus bent {FREE_CANCELLATION_HOURS} val. iki paėmimo rezervaciją galite nemokamai atšaukti paskyroje arba programėlėje.",
-            f"Likus mažiau nei {FREE_CANCELLATION_HOURS} val. dėl rezervacijos atšaukimo kreipkitės į padalinį.",
+            f"Likus bent {FREE_CANCELLATION_HOURS} val. iki paėmimo rezervaciją be lanksčios atšaukimo paslaugos galite nemokamai atšaukti paskyroje arba programėlėje.",
+            f"Likus mažiau nei {FREE_CANCELLATION_HOURS} val. be lanksčios atšaukimo paslaugos dėl rezervacijos atšaukimo kreipkitės į padalinį.",
+            "Pasirinkę paslaugą „Lankstus atšaukimas“, rezervaciją galite atšaukti iki numatyto paėmimo laiko. Nuomos mokestis netaikomas, lieka mokėtina paslaugos suma.",
+            "AutoRent atšaukus rezervaciją, atšaukimo mokestis netaikomas ir už paslaugą mokėti nereikia.",
         ],
     }
 

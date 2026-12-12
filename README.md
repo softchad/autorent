@@ -96,7 +96,7 @@ Sukurkite `autorent` bazę ir joje vykdykite:
 2. [database/seed.sql](database/seed.sql) – demonstraciniai duomenys.
 3. [database/triggers.sql](database/triggers.sql) – datų patikros. DBeaver aplinkoje kiekvieną `CREATE TRIGGER ... END` bloką vykdykite atskirai.
 
-Naujam diegimui `schema.sql` jau apima migracijas 001–005. Jų pakartotinai netaikykite. Atnaujinant senesnę bazę, taikomos tik trūkstamos [migracijos](database/migrations/) eilės tvarka.
+Naujam diegimui `schema.sql` jau apima migracijas 001–006. Jų pakartotinai netaikykite. Atnaujinant senesnę bazę, taikomos tik trūkstamos [migracijos](database/migrations/) eilės tvarka.
 
 **`seed.sql` išvalo duomenų lenteles ir įrašo pradinius duomenis. Jo nevykdykite bazėje, kurios įrašus norite išsaugoti.** Demonstracinė administratoriaus paskyra: `admin@autorent.lt` / `Admin123!`.
 

@@ -9,7 +9,7 @@ import { CancelDialog, consequenceLines, formatFreeUntil } from './CancelDialog'
 jest.mock('@/api/reservations');
 const cancel = jest.mocked(cancelReservation);
 const FREE = makeReservation();
-const PAID = makeReservation({ atsaukimas: { nemokamai: false, mokestis: 45, nemokamai_iki: '2026-11-29T12:00:00Z' } });
+const PAID = makeReservation({ atsaukimas: { lankstus: false, nemokamai: false, mokestis: 45, nemokamai_iki: '2026-11-29T12:00:00Z' } });
 function dialog(reservation = FREE) {
   const props = { onClose: jest.fn(), onDone: jest.fn(), onConditionsChanged: jest.fn() };
   return { props, view: render(<CancelDialog reservation={reservation} {...props} />) };
@@ -37,6 +37,17 @@ describe('atšaukimo pasekmė', () => {
 });
 
 describe('CancelDialog', () => {
+  it('lanksčiam atšaukimui rodo serverio terminą ir perduoda paslaugos sumą', async () => {
+    cancel.mockResolvedValue(makeReservation({ etapas: 'atsaukta', atsaukimo_mokestis: 12 }));
+    await dialog(makeReservation({
+      atsaukimas: { lankstus: true, nemokamai: false, mokestis: 12, nemokamai_iki: '2026-12-03T15:00:00Z' },
+    })).view;
+    expect(screen.getByText('Lankstus atšaukimas iki 2026 m. gruodžio 3 d. 17:00.')).toBeTruthy();
+    expect(screen.getByText('Nuomos mokestis netaikomas. Lieka mokėtina paslaugos suma 12,00 €.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
+    expect(cancel).toHaveBeenCalledWith(501, 12);
+  });
+
   it('rodo pasekmę prieš bet kokią užklausą; palikti rezervaciją nieko neatšaukia', async () => {
     const { props, view } = dialog();
     await view;

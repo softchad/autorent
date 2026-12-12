@@ -85,10 +85,11 @@ describe("šiandienos sąrašai", () => {
         res(3, "2026-12-05", "nuomos_laikas"),
         res(4, "2026-12-05", "nepatvirtinta_laiku", 12),
         res(5, "2026-12-06", "patvirtinta", 12),
+        res(6, "2026-12-05", "patvirtinta", 14),
       ],
       "2026-12-05",
     );
-    expect(rows.map((r) => r.rezervacijos_id)).toEqual([2, 3, 1]);
+    expect(rows.map((r) => r.rezervacijos_id)).toEqual([2, 3, 6, 1]);
   });
 
   it("grąžinimai: vėluojantys viršuje, grąžinti apačioje, ateities ir laukiami – ne", () => {

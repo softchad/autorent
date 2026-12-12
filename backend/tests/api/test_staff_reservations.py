@@ -86,7 +86,7 @@ def test_staff_cancellation_is_visible_to_customer(client, db_session, auth_head
     data = response.json()
     assert (data["busena"], data["etapas"], data["atsaukimo_tipas"]) == ("atšaukta", "atsaukta", "darbuotojas")
     assert data["atsaukta"] == NOW.replace(tzinfo=None).isoformat()
-    assert data["atsaukimo_mokestis"] is None
+    assert data["atsaukimo_mokestis"] == 0
     assert data["atsaukimo_priezastis"] == "Automobilis sugedo."
 
     customer_data = client.get(f"{API}/customer/reservations/{rid}", headers=customer["headers"]).json()
@@ -121,7 +121,7 @@ def test_staff_cannot_cancel_outside_allowed_stages(
     reservation.busena = status
     reservation.atsaukimo_tipas = reason
     db_session.commit()
-    freeze_time(monkeypatch, datetime.combine(today, NOW.timetz()))
+    freeze_time(monkeypatch, datetime.combine(today, NOW.replace(hour=17).timetz()))
 
     update = {"busena": "atšaukta"}
     if status != "atšaukta":

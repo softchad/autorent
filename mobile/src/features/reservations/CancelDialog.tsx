@@ -27,6 +27,12 @@ export function formatFreeUntil(isoMoment: string): string {
 }
 
 export function consequenceLines(preview: CancellationPreview): string[] {
+  if (preview.lankstus) {
+    return [
+      lt.cancelDialog.flexibleUntil(formatFreeUntil(preview.nemokamai_iki)),
+      lt.cancelDialog.flexibleFee(formatMoney(preview.mokestis)),
+    ];
+  }
   return preview.nemokamai
     ? [lt.cancelDialog.free, lt.cancelDialog.freeUntil(formatFreeUntil(preview.nemokamai_iki))]
     : [lt.cancelDialog.fee(formatMoney(preview.mokestis))];

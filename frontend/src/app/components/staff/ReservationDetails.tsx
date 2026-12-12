@@ -1,4 +1,5 @@
 import type { ReservationOut } from "@/store/autorentApi";
+import { cancellationLines } from "@/features/reservations/cancellation";
 import ReservationStageBadge from "./ReservationStageBadge";
 
 const money = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
@@ -72,6 +73,13 @@ export default function ReservationDetails({ reservation }: { reservation: Reser
           <span>{reservationMoney(reservation.viso_kaina)}</span>
         </div>
       </section>
+
+      {reservation.atsaukimas && (
+        <section className="space-y-1">
+          <h3 className="font-semibold">Kliento atšaukimas</h3>
+          {cancellationLines(reservation.atsaukimas).map((line) => <p key={line}>{line}</p>)}
+        </section>
+      )}
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>

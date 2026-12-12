@@ -307,7 +307,10 @@ export default function CarDetailClient({
                             <input type="checkbox" checked={selected} className="size-4 accent-sky"
                               disabled={!selected && preferences.extras.length >= MAX_DRAFT_EXTRAS}
                               onChange={() => preferences.changeExtras(toggleExtra(preferences.extras, extra.kodas))} />
-                            <span>{extra.pavadinimas}</span>
+                            <span>
+                              {extra.pavadinimas}
+                              {extra.aprasymas && <small className="block text-muted">{extra.aprasymas}</small>}
+                            </span>
                             <span className="ml-auto shrink-0 text-muted">+{euro(extra.kaina_parai)} / parai</span>
                           </label>
                         );

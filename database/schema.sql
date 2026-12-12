@@ -305,7 +305,8 @@ ALTER TABLE `Rezervavimas`
 INSERT INTO `Papildomos_Paslaugos` (`kodas`, `pavadinimas`, `aprasymas`, `kaina_parai`) VALUES
 ('pilna_apsauga',          'Pilna apsauga',          'Sumažina KASKO išskaitą nuo 500 € iki 0 €. Taikoma laikantis nuomos taisyklių.', 12.00),
 ('papildomas_vairuotojas', 'Papildomas vairuotojas', 'Automobilį galės vairuoti dar vienas sutartyje nurodytas asmuo.', 5.00),
-('vaikiska_kedute',        'Vaikiška kėdutė',        'Kėdutė vaikui nuo 9 iki 36 kg, sumontuojama prieš paėmimą.',     4.00);
+('vaikiska_kedute',        'Vaikiška kėdutė',        'Kėdutė vaikui nuo 9 iki 36 kg, sumontuojama prieš paėmimą.',     4.00),
+('lankstus_atsaukimas', 'Lankstus atšaukimas', 'Atšaukite iki numatyto paėmimo laiko. Nuomos mokestis netaikomas, lieka mokėtina paslaugos suma.', 3.00);
 
 -- Kokią nuomos sąlygų versiją ir kada (UTC) klientas priėmė patvirtindamas rezervaciją programėlėje.
 -- NULL – rezervacija sukurta svetainėje arba darbuotojo (ten sąlygų priėmimas nefiksuojamas).

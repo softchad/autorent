@@ -10,6 +10,7 @@ import { getCarPhoto } from '@/theme/images';
 import { formatDateLong, formatDays, formatMoney } from '@/utils/format';
 import { STAGE_TONES } from './ReservationCard';
 import { StatusTimeline } from './StatusTimeline';
+import { consequenceLines } from './CancelDialog';
 import { buildTimeline } from './timeline';
 
 type Props = { reservation: CustomerReservation; onCancel?: () => void; onContactSupport?: () => void };
@@ -67,6 +68,11 @@ export function ReservationDetailView({ reservation, onCancel, onContactSupport 
         {reservation.atsaukimo_mokestis !== null ? <Row label={lt.reservationDetail.cancellationFee} value={formatMoney(reservation.atsaukimo_mokestis)} /> : null}
         {reservation.salygu_versija ? <Row label={lt.reservationDetail.terms} value={reservation.salygu_versija} /> : null}
       </Card>
+      {reservation.atsaukimas && (
+        <Card style={styles.card}>
+          {consequenceLines(reservation.atsaukimas).map((line) => <Text key={line} style={typography.body}>{line}</Text>)}
+        </Card>
+      )}
       {onCancel && reservation.veiksmai.includes('atsaukti') && reservation.atsaukimas !== null ? (
         <Button label={lt.reservationDetail.cancel} accessibilityHint={lt.reservationDetail.cancelHint} onPress={onCancel} variant="secondary" testID="reservation-cancel" />
       ) : null}

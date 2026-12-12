@@ -152,6 +152,7 @@ export type ReservationStage =
 export type ReservationAction = 'perziureti' | 'atsaukti' | 'rasyti_pagalbai';
 
 export type CancellationPreview = {
+  lankstus: boolean;
   nemokamai: boolean;
   mokestis: number;
   nemokamai_iki: string;

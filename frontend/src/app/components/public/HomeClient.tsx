@@ -113,7 +113,7 @@ const whyUs = [
   {
     icon: FiCalendar,
     title: "Lankstus bendravimas",
-    desc: "Likus bent 48 val. iki paėmimo, rezervaciją nemokamai atšauk paskyroje arba programėlėje. Vėliau kreipkis į padalinį.",
+    desc: "Be lanksčios atšaukimo paslaugos nemokamai atšauk likus bent 48 val. iki paėmimo. Su paslauga gali atšaukti iki paėmimo laiko ir mokėti tik už paslaugą.",
   },
   {
     icon: FiZap,
@@ -184,7 +184,7 @@ const faqs = [
   },
   {
     q: "Ar galiu atšaukti arba pakeisti rezervaciją?",
-    a: "Likus bent 48 val. iki paėmimo, rezervaciją nemokamai atšauksi paskyroje arba programėlėje. Vėliau kreipkis į padalinį. Jei nori pakeisti datas, parašyk pagalbai.",
+    a: "Su paslauga „Lankstus atšaukimas“ gali atšaukti iki paėmimo laiko ir mokėti tik už paslaugą. Be paslaugos nemokamai atšauksi likus bent 48 val., vėliau kreipkis į padalinį. Jei nori pakeisti datas, parašyk pagalbai.",
   },
   {
     q: "Kaip veikia kuro politika?",

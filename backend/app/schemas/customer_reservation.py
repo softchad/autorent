@@ -45,6 +45,9 @@ class HoldConfirmRequest(BaseModel):
 
 
 class CancellationPreviewOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    lankstus: bool
     nemokamai: bool
     mokestis: float
     nemokamai_iki: datetime

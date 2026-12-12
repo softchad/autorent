@@ -108,7 +108,7 @@ export const ISSUED = "isnuomota";
 export function issueRows<R extends ReservationLike>(reservations: R[], today: IsoDate): R[] {
   const hour = (h: number | null) => h ?? DEFAULT_PICKUP_HOUR;
   return reservations
-    .filter((r) => r.rezervacijos_pradzia === today && (r.etapas === ISSUE_DUE || r.etapas === ISSUED))
+    .filter((r) => r.rezervacijos_pradzia === today && (r.etapas === "patvirtinta" || r.etapas === ISSUE_DUE || r.etapas === ISSUED))
     .sort((a, b) => hour(a.paemimo_valanda) - hour(b.paemimo_valanda) || a.rezervacijos_id - b.rezervacijos_id);
 }
 

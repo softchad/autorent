@@ -6,8 +6,9 @@ from sqlalchemy.orm import Query
 
 from app.models.car import Car
 from app.models.client import Client
+from app.models.extra import Extra
 from app.models.reservation import Reservation
-from app.services import cancellation_policy, rental_terms
+from app.services import booking_rules, cancellation_policy, rental_terms
 from tests.helpers import API, book_customer_car, ensure_extras, ensure_location, freeze_time, make_car, register_customer
 
 NOW = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
@@ -84,7 +85,7 @@ def test_detail_shows_stage_actions_and_free_cancellation(client, db_session, au
 
     assert body["etapas"] == "laukia_patvirtinimo"
     assert body["veiksmai"] == ["atsaukti", "perziureti", "rasyti_pagalbai"]
-    assert body["atsaukimas"] == {"nemokamai": True, "mokestis": 0.0, "nemokamai_iki": "2026-12-01T10:00:00Z"}
+    assert body["atsaukimas"] == {"lankstus": False, "nemokamai": True, "mokestis": 0.0, "nemokamai_iki": "2026-12-01T10:00:00Z"}
 
 
 def test_list_contains_same_lifecycle_fields(client, db_session, auth_headers):
@@ -157,7 +158,7 @@ def test_late_cancellation_with_fee_terms_shows_and_applies_one_day_fee(
     preview = _get_ok(client, customer, reservation_id)["atsaukimas"]
     resp = _cancel(client, customer, reservation_id, fee=preview["mokestis"])
 
-    assert preview == {"nemokamai": False, "mokestis": 45.0, "nemokamai_iki": "2026-12-01T10:00:00Z"}
+    assert preview == {"lankstus": False, "nemokamai": False, "mokestis": 45.0, "nemokamai_iki": "2026-12-01T10:00:00Z"}
     assert resp.status_code == 200, resp.text
     assert resp.json()["atsaukimo_mokestis"] == 45.0
     assert _cancellation_row(db_session, reservation_id)[1:] == ("klientas", (PICKUP_UTC - timedelta(hours=47, minutes=59)).replace(tzinfo=None), 45)
@@ -207,7 +208,7 @@ def test_cannot_cancel_after_pickup_time(client, db_session, auth_headers, monke
     _assert_not_cancelled(db_session, reservation_id, busena="patvirtinta")
 
 
-def test_confirmed_reservation_cannot_be_cancelled_on_pickup_day(client, db_session, auth_headers, monkeypatch):
+def test_confirmed_reservation_without_extra_requires_branch_before_pickup(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers, kaina_parai=45.0)
     reservation_id = _reserve(client, db_session, customer, car_id)
     _staff_set_status(client, auth_headers, reservation_id, "patvirtinta")
@@ -215,22 +216,21 @@ def test_confirmed_reservation_cannot_be_cancelled_on_pickup_day(client, db_sess
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=1))
     body = _get_ok(client, customer, reservation_id)
 
-    # Paėmimo dieną rezervacija jau laikoma prasidėjusia nuoma – atšaukimas tik per padalinį.
-    assert body["etapas"] == "nuomos_laikas"
+    assert body["etapas"] == "patvirtinta"
     assert body["atsaukimas"] is None
     assert _cancel(client, customer, reservation_id, fee=45.0).status_code == 409
     _assert_not_cancelled(db_session, reservation_id, busena="patvirtinta")
 
 
-def test_pending_reservation_not_confirmed_by_pickup_day_can_no_longer_be_cancelled(client, db_session, auth_headers, monkeypatch):
+def test_pending_reservation_before_pickup_still_waits_for_confirmation(client, db_session, auth_headers, monkeypatch):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
     reservation_id = _reserve(client, db_session, customer, car_id)
 
     freeze_time(monkeypatch, PICKUP_UTC - timedelta(hours=1))
     body = _get_ok(client, customer, reservation_id)
 
-    assert body["etapas"] == "nepatvirtinta_laiku"
-    assert body["veiksmai"] == ["perziureti"] and body["atsaukimas"] is None
+    assert body["etapas"] == "laukia_patvirtinimo"
+    assert body["veiksmai"] == ["perziureti", "rasyti_pagalbai"] and body["atsaukimas"] is None
 
 
 def test_repeated_cancel_is_idempotent(client, db_session, auth_headers):
@@ -337,3 +337,82 @@ def test_cancel_decides_on_fresh_row_not_stale_session_object(client, db_session
 
     assert resp.status_code == 409
     assert _cancellation_row(db_session, reservation_id)[:2] == ("atšaukta", "darbuotojas")
+
+
+@pytest.fixture
+def flexible_extra(db_session):
+    extra = db_session.query(Extra).filter_by(kodas="lankstus_atsaukimas").first() or Extra(
+                  kodas="lankstus_atsaukimas", pavadinimas="Lankstus atšaukimas",
+                  aprasymas="Atšaukimas iki paėmimo.", kaina_parai=3, aktyvi=True)
+    db_session.add(extra)
+    db_session.commit()
+    yield extra
+    extra.kaina_parai = 3
+    db_session.commit()
+
+
+@pytest.mark.parametrize("pickup_hour", [None, 17])
+@pytest.mark.parametrize("seconds_from_pickup", [-60, 0, 60])
+@pytest.mark.parametrize("flexible", [False, True])
+def test_customer_cancellation_at_pickup(
+    client, db_session, auth_headers, monkeypatch, flexible_extra, pickup_hour, seconds_from_pickup, flexible,
+):
+    customer, car_id = register_customer(client), make_car(client, auth_headers)
+    booked = book_customer_car(
+        client, db_session, customer["headers"], {"automobilio_id": car_id, **PERIOD},
+        pickup_hour=pickup_hour or 12, extras=[flexible_extra.kodas, "pilna_apsauga"] if flexible else [],
+    )
+    assert booked.status_code == 201, booked.text
+    reservation_id = booked.json()["rezervacijos_id"]
+    reservation = db_session.get(Reservation, reservation_id)
+    reservation.paemimo_valanda = pickup_hour
+    reservation.busena = "patvirtinta"
+    db_session.commit()
+    flexible_extra.kaina_parai = 5
+    db_session.commit()
+    pickup = booking_rules.pickup_moment_utc(reservation.rezervacijos_pradzia, pickup_hour)
+    freeze_time(monkeypatch, pickup + timedelta(seconds=seconds_from_pickup))
+
+    customer_view = _get_ok(client, customer, reservation_id)
+    staff_view = client.get(f"{API}/reservations/{reservation_id}", headers=auth_headers).json()
+    assert customer_view["etapas"] == staff_view["etapas"] == (
+        "patvirtinta" if seconds_from_pickup < 0 else "nuomos_laikas"
+    )
+    assert staff_view["atsaukimas"] == customer_view["atsaukimas"]
+    result = _cancel(client, customer, reservation_id, fee=12 if flexible else 0)
+    if flexible and seconds_from_pickup < 0:
+        assert customer_view["atsaukimas"] == {
+            "lankstus": True, "nemokamai": False, "mokestis": 12.0,
+            "nemokamai_iki": pickup.isoformat().replace("+00:00", "Z"),
+        }
+        assert result.status_code == 200, result.text
+        assert result.json()["atsaukimo_mokestis"] == 12.0
+    else:
+        assert customer_view["atsaukimas"] is None
+        assert result.status_code == 409, result.text
+        _assert_not_cancelled(db_session, reservation_id, busena="patvirtinta")
+
+
+@pytest.mark.parametrize("seconds_from_pickup", [-60, 0, 60])
+def test_staff_cancellation_with_flexible_extra_on_pickup_day(
+    client, db_session, auth_headers, monkeypatch, flexible_extra, seconds_from_pickup,
+):
+    customer, car_id = register_customer(client), make_car(client, auth_headers)
+    booked = book_customer_car(
+        client, db_session, customer["headers"], {"automobilio_id": car_id, **PERIOD},
+        extras=[flexible_extra.kodas],
+    )
+    assert booked.status_code == 201, booked.text
+    reservation_id = booked.json()["rezervacijos_id"]
+    freeze_time(monkeypatch, PICKUP_UTC + timedelta(seconds=seconds_from_pickup))
+    result = client.put(
+        f"{API}/reservations/{reservation_id}", headers=auth_headers,
+        json={"busena": "atšaukta", "atsaukimo_priezastis": "Automobilis nepasiekiamas"},
+    )
+    if seconds_from_pickup < 0:
+        assert result.status_code == 200, result.text
+        assert result.json()["atsaukimo_mokestis"] == 0
+        assert _get_ok(client, customer, reservation_id)["atsaukimo_mokestis"] == 0
+    else:
+        assert result.status_code == 409, result.text
+        _assert_not_cancelled(db_session, reservation_id)

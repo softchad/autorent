@@ -254,6 +254,7 @@ export default function ReservationsPage() {
             <p className="mt-2 text-muted">Rezervacijos suma su paslaugomis {reservationMoney(confirmation.reservation.viso_kaina)}.</p>
           )}
           {confirmation.action === "delete" && <p className="mt-2 text-muted">Ištrintos rezervacijos atkurti nepavyks.</p>}
+          {confirmation.action === "cancel" && <p className="mt-2 text-muted">Klientui atšaukimo mokestis netaikomas. Už pasirinktas paslaugas mokėti nereikės.</p>}
           {confirmation.action === "cancel" && (
             <label className="mt-3 block">
               <span className="font-medium">Atšaukimo priežastis</span>

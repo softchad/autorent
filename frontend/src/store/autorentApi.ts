@@ -1055,6 +1055,12 @@ export type ReservationExtraOut = {
   kaina_parai: number;
   suma: number;
 };
+export type CancellationPreviewOut = {
+  lankstus: boolean;
+  nemokamai: boolean;
+  mokestis: number;
+  nemokamai_iki: string;
+};
 export type ReservationOut = {
   kliento_id: number;
   automobilio_id: number;
@@ -1070,6 +1076,7 @@ export type ReservationOut = {
   salygu_versija: string | null;
   salygos_priimtos: string | null;
   etapas: string;
+  atsaukimas: CancellationPreviewOut | null;
   atsaukimo_tipas: string | null;
   atsaukta: string | null;
   atsaukimo_priezastis: string | null;
@@ -1379,11 +1386,6 @@ export type CustomerProfileUpdate = {
   telefono_nr?: string | null;
   gimimo_data?: string | null;
   dabartinis_slaptazodis?: string | null;
-};
-export type CancellationPreviewOut = {
-  nemokamai: boolean;
-  mokestis: number;
-  nemokamai_iki: string;
 };
 export type CustomerReservationOut = {
   rezervacijos_id: number;

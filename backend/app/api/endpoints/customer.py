@@ -1,4 +1,5 @@
 # Kliento savitarnos verslo endpointai (rezervacijų kūrimas ir sąrašas) - registracija/prisijungimas yra atskirai customer_auth.py faile, šis failas tik tai, ką JAU prisijungęs klientas gali daryti savo paskyroje.
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -17,7 +18,6 @@ from app.schemas.customer_reservation import (
 )
 from app.services import (
     availability_service,
-    booking_rules,
     cancellation_policy,
     clock,
     reservation_lifecycle,
@@ -69,42 +69,25 @@ def _to_out(db: Session, reservation: Reservation, car: Car) -> CustomerReservat
     )
 
 
-def _stage(reservation: Reservation) -> str:
+def _stage(reservation: Reservation, now_utc: datetime) -> str:
     return reservation_lifecycle.stage_of(
         reservation.busena, reservation.rezervacijos_pradzia, reservation.rezervacijos_pabaiga,
-        reservation.atsaukimo_tipas, booking_rules.today_vilnius(),
+        reservation.atsaukimo_tipas, reservation.paemimo_valanda, now_utc,
     )
-
-
-CANCEL_NOT_ALLOWED = "Šios rezervacijos atšaukti nebegalima"
-CANCEL_AT_BRANCH = "Dėl rezervacijos atšaukimo kreipkitės į padalinį."
-
-
-# Ta pati politika peržiūrai ir atšaukimui. Grąžina (pasekmė, None) arba (None, atsisakymo priežastis).
-# Vėlyvo atšaukimo mokestis taikomas tik klientui priėmus jį numatančią sąlygų versiją; kitaip vėlyvas atšaukimas – per padalinį.
-def _app_cancellation(reservation: Reservation, quote):
-    if not reservation_lifecycle.can(_stage(reservation), reservation_lifecycle.ACTION_CANCEL):
-        return None, CANCEL_NOT_ALLOWED
-    outcome = cancellation_policy.evaluate(
-        reservation.rezervacijos_pradzia, reservation.paemimo_valanda, quote.kaina_parai, quote.viso, clock.utc_now()
-    )
-    if not outcome.galima:
-        return None, CANCEL_NOT_ALLOWED
-    if not outcome.nemokamai and reservation.salygu_versija not in cancellation_policy.FEE_TERMS_VERSIONS:
-        return None, CANCEL_AT_BRANCH
-    return outcome, None
 
 
 # Etapas, leidžiami veiksmai ir atšaukimo pasekmė – apskaičiuojami kiekvienam atsakymui iš tų pačių taisyklių.
 def _lifecycle_fields(reservation: Reservation, quote) -> dict:
-    stage = _stage(reservation)
+    now = clock.utc_now()
+    stage = _stage(reservation, now)
     actions = reservation_lifecycle.allowed_actions(stage)
     preview = None
     if reservation_lifecycle.ACTION_CANCEL in actions:
-        outcome, _ = _app_cancellation(reservation, quote)
+        outcome, _ = cancellation_policy.customer_outcome(reservation, quote, stage, now)
         if outcome:
             preview = CancellationPreviewOut(
-                nemokamai=outcome.nemokamai, mokestis=float(outcome.mokestis), nemokamai_iki=outcome.nemokamai_iki
+                nemokamai=outcome.nemokamai, mokestis=float(outcome.mokestis), nemokamai_iki=outcome.nemokamai_iki,
+                lankstus=outcome.lankstus,
             )
         else:
             actions.remove(reservation_lifecycle.ACTION_CANCEL)
@@ -183,7 +166,8 @@ def cancel_reservation(
         return _to_out(db, reservation, car)
 
     quote = reservation_service.reservation_quote(db, reservation, car)
-    outcome, refusal = _app_cancellation(reservation, quote)
+    now = clock.utc_now()
+    outcome, refusal = cancellation_policy.customer_outcome(reservation, quote, _stage(reservation, now), now)
     if refusal:
         raise HTTPException(status_code=409, detail=refusal)
     # Klientas turi būti matęs būtent tą mokestį, kuris bus pritaikytas.

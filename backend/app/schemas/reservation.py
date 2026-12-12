@@ -3,7 +3,7 @@ from pydantic import BaseModel, StringConstraints, field_validator, model_valida
 from datetime import date, datetime
 from typing import List, Dict, Optional, Annotated
 
-from app.schemas.customer_reservation import ReservationExtraOut
+from app.schemas.customer_reservation import CancellationPreviewOut, ReservationExtraOut
 
 # Turi atitikti database/schema.sql ENUM reikšmes TIKSLIAI.
 VALID_BUSENA = {"patvirtinta", "atšaukta", "laukia"}
@@ -65,6 +65,7 @@ class ReservationOut(ReservationBase):
     salygu_versija: str | None
     salygos_priimtos: datetime | None
     etapas: str
+    atsaukimas: CancellationPreviewOut | None
     atsaukimo_tipas: str | None
     atsaukta: datetime | None
     atsaukimo_priezastis: str | None

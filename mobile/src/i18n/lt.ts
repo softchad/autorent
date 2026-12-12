@@ -459,6 +459,8 @@ confirm: {
     contactSupport: 'Rašyti pagalbai',
   },
   cancelDialog: {
+    flexibleUntil: (deadline: string) => `Lankstus atšaukimas iki ${deadline}.`,
+    flexibleFee: (fee: string) => `Nuomos mokestis netaikomas. Lieka mokėtina paslaugos suma ${fee}.`,
     title: 'Atšaukti rezervaciją?',
     free: 'Atšaukimas nemokamas.',
     freeUntil: (date: string) => `Nemokamai iki ${date} (Lietuvos laiku).`,

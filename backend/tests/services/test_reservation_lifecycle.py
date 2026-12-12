@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
 from app.services import reservation_lifecycle as lifecycle
+from app.services.booking_rules import pickup_moment_utc
 
 FROM, TO = date(2026, 12, 1), date(2026, 12, 5)
 
@@ -23,7 +24,7 @@ FROM, TO = date(2026, 12, 1), date(2026, 12, 5)
     ],
 )
 def test_stage_of(busena, tipas, today, expected):
-    assert lifecycle.stage_of(busena, FROM, TO, tipas, today) == expected
+    assert lifecycle.stage_of(busena, FROM, TO, tipas, None, datetime.combine(today, time(10), timezone.utc)) == expected
 
 
 def test_every_stage_has_a_rule_and_allows_viewing():
@@ -56,3 +57,14 @@ def test_unknown_stage_allows_nothing():
 def test_allowed_actions_are_sorted_and_stable():
     assert lifecycle.allowed_actions(lifecycle.STAGE_PENDING) == ["atsaukti", "perziureti", "rasyti_pagalbai"]
     assert lifecycle.allowed_actions(lifecycle.STAGE_FINISHED) == ["perziureti"]
+
+
+@pytest.mark.parametrize("hour", [None, 17])
+@pytest.mark.parametrize("status,before,after", [
+    ("laukia", lifecycle.STAGE_PENDING, lifecycle.STAGE_NOT_CONFIRMED),
+    ("patvirtinta", lifecycle.STAGE_CONFIRMED, lifecycle.STAGE_ONGOING),
+])
+def test_stage_changes_at_pickup(hour, status, before, after):
+    pickup = pickup_moment_utc(FROM, hour)
+    assert lifecycle.stage_of(status, FROM, TO, None, hour, pickup - timedelta(seconds=1)) == before
+    assert lifecycle.stage_of(status, FROM, TO, None, hour, pickup) == after
