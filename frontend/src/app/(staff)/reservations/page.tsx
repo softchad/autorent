@@ -15,8 +15,8 @@ import type { ReservationUpdate } from "@/store/autorentApi";
 import { rentOrderFrom } from "@/utils/rentOrder";
 import { useGetCurrentUserQuery, useCreateOrderMutation } from "@/store/autorentApi";
 import { FiCheck, FiMapPin } from "react-icons/fi";
-import Image from "next/image";
-import { getCarPhoto } from "@/utils/carPhoto";
+import CarPhoto from "@/app/components/public/CarPhoto";
+import { carStatusLabel } from "@/utils/carStatus";
 
 // Tipas IŠVEDAMAS iš paties hook'o grąžinamos reikšmės (ne importuojamas iš atskiro schemos failo) - jei useReservationData.ts pakeistų "reservations" lauko formą, šis tipas AUTOMATIŠKAI atsinaujintų.
 type Rezervacija = NonNullable<
@@ -291,12 +291,10 @@ export default function ReservationsPage() {
             if (!car) return null;
             return (
               <div className="flex gap-3 rounded-xl border border-line bg-page p-3">
-                <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-s2">
-                  <Image src={getCarPhoto(car)} alt={`${car.marke} ${car.modelis}`} fill sizes="96px" className="object-cover" />
-                </div>
+                <CarPhoto marke={car.marke} alt={`${car.marke} ${car.modelis}`} sizes="144px" className="flex w-36 shrink-0 items-center" />
                 <div className="min-w-0 text-sm">
                   <p className="font-semibold text-fg">{car.marke} {car.modelis} ({car.metai})</p>
-                  <p className="text-muted">{car.kaina_parai} €/parai &bull; {car.automobilio_statusas}</p>
+                  <p className="text-muted">{car.kaina_parai} €/parai &bull; {carStatusLabel(car.automobilio_statusas)}</p>
                   {car.lokacija && (
                     <p className="flex items-center gap-1 text-muted">
                       <FiMapPin className="shrink-0" /> {car.lokacija.pavadinimas}, {car.lokacija.miestas}

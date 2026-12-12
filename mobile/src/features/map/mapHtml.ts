@@ -1,4 +1,5 @@
 import { colors } from '@/theme/colors';
+import { GARAGE_PIN_ANCHOR, GARAGE_PIN_SIZE, garagePinCss, garagePinHtml, MAP_ATTRIBUTION, mapStyle } from './mapStyle';
 
 // Žemėlapis rodomas WebView viduje su Leaflet – taip pat kaip svetainėje, be API rakto.
 
@@ -25,13 +26,19 @@ const LEAFLET_VERSION = '1.9.4';
 const LEAFLET_CSS_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
 const LEAFLET_JS_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
 
-// OpenStreetMap plyteles patamsinamos CSS filtru; autorystes nuoroda lieka matoma.
+// Vektorinis žemėlapis: MapLibre piešia, „maplibre-gl-leaflet“ įdeda jį į Leaflet kaip sluoksnį (konkrečios versijos su SRI).
+const MAPLIBRE_VERSION = '5.24.1';
+const MAPLIBRE_CSS_SRI = 'sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=';
+const MAPLIBRE_JS_SRI = 'sha256-qcniqjbU1bY7Ex8nwScvGiiIPu7MDt3R4Nv65AM7x8k=';
+const MAPLIBRE_LEAFLET_VERSION = '0.1.4';
+const MAPLIBRE_LEAFLET_SRI = 'sha256-Hmz4yz61/ZCYeaob82o4P7UGyaWy27+rq85lopTdH8s=';
+
+// Atsarginės OpenStreetMap plytelės (be WebGL arba nepasiekus OpenFreeMap) patamsinamos CSS filtru; autorystės nuoroda lieka matoma.
 export const DEFAULT_TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const DEFAULT_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 
-// Spalvos sutampa su programėlės tema (theme/colors.ts): fonas, oranžinis žymeklis, žydras maršrutas.
+// Spalvos sutampa su programėlės tema (theme/colors.ts): fonas, žydras maršrutas.
 const MAP_BACKGROUND = colors.background;
-const MARKER_COLOR = colors.accent;
 const ROUTE_COLOR = colors.primary;
 
 export function isValidCoordinate(lat: number, lng: number): boolean {
@@ -110,9 +117,14 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
     route: validRoute(options.route),
     tilesUrl,
     darkTiles: tilesUrl === DEFAULT_TILES_URL,
+    // Pasirinktinės plytelės rodomos vietoj vektorinio žemėlapio.
+    vectorStyle: tilesUrl === DEFAULT_TILES_URL ? mapStyle : null,
+    vectorAttribution: MAP_ATTRIBUTION,
     attribution,
   });
   const cdn = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist`;
+  const maplibreCdn = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist`;
+  const maplibreLeafletCdn = `https://unpkg.com/@maplibre/maplibre-gl-leaflet@${MAPLIBRE_LEAFLET_VERSION}`;
 
   return `<!DOCTYPE html>
 <html lang="lt">
@@ -120,11 +132,14 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="${cdn}/leaflet.css" integrity="${LEAFLET_CSS_SRI}" crossorigin="">
+<link rel="stylesheet" href="${maplibreCdn}/maplibre-gl.css" integrity="${MAPLIBRE_CSS_SRI}" crossorigin="">
 <style>
   html, body, #map { height: 100%; margin: 0; background: ${MAP_BACKGROUND}; }
-  .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(0.8) saturate(0.35); }
-  .pin { width: 22px; height: 22px; border-radius: 50%; background: ${MARKER_COLOR}; border: 4px solid ${colors.text}; box-shadow: 0 0 0 6px rgba(255, 122, 26, 0.28); }
+  .dark-tiles { filter: grayscale(1) invert(1) brightness(0.75) contrast(0.85) sepia(0.35) hue-rotate(168deg) saturate(1.5); }
+  ${garagePinCss}
   .me { width: 16px; height: 16px; border-radius: 50%; background: ${ROUTE_COLOR}; border: 3px solid ${colors.text}; }
+  /* Žemiau telefono būsenos juostos, kad autorystė neuždengtų laiko ir ryšio piktogramų. */
+  .leaflet-top { top: 34px; }
   .leaflet-control-attribution { background: rgba(12, 17, 23, 0.78) !important; color: ${colors.textMuted} !important; font-size: 10px; }
   .leaflet-control-attribution a { color: ${colors.textMuted} !important; }
 </style>
@@ -133,6 +148,8 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
 <div id="map"></div>
 <div id="map-error" role="status" style="display:none;position:absolute;top:72px;left:20px;right:20px;padding:12px;background:${colors.surface};color:${colors.text};border-radius:12px;z-index:1000;font:14px sans-serif">Nepavyko parodyti žemėlapio. Paėmimo adresą rasite automobilio informacijoje.</div>
 <script src="${cdn}/leaflet.js" integrity="${LEAFLET_JS_SRI}" crossorigin=""></script>
+<script src="${maplibreCdn}/maplibre-gl.js" integrity="${MAPLIBRE_JS_SRI}" crossorigin=""></script>
+<script src="${maplibreLeafletCdn}/leaflet-maplibre-gl.js" integrity="${MAPLIBRE_LEAFLET_SRI}" crossorigin=""></script>
 <script>
   var data = ${data};
   var point = data.point;
@@ -140,10 +157,35 @@ export function buildMapHtml(point: MapPoint, options: MapOptions = {}): string 
   function reportOffline() { if (typeof window !== 'undefined' && window.ReactNativeWebView) { window.ReactNativeWebView.postMessage('map-offline'); } }
   if (typeof L === 'undefined') { document.getElementById('map-error').style.display = 'block'; reportOffline(); } else {
   var loadedTiles = 0, failedTiles = 0;
-  var map = L.map('map', { zoomControl: false }).setView([point.lat, point.lng], 15);
+  var map = L.map('map', { zoomControl: false, maxZoom: 18 }).setView([point.lat, point.lng], 15);
   map.attributionControl.setPosition('topright');
-  L.tileLayer(data.tilesUrl, { maxZoom: 19, subdomains: 'abcd', attribution: data.attribution, className: data.darkTiles ? 'dark-tiles' : '' }).on('tileload', function () { loadedTiles++; }).on('tileerror', function () { document.getElementById('map-error').style.display = 'block'; failedTiles++; if (loadedTiles === 0 && failedTiles >= 2) { reportOffline(); } }).addTo(map);
-  var pin = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+  function addTiles() {
+    L.tileLayer(data.tilesUrl, { maxZoom: 19, subdomains: 'abcd', attribution: data.attribution, className: data.darkTiles ? 'dark-tiles' : '' }).on('tileload', function () { loadedTiles++; }).on('tileerror', function () { document.getElementById('map-error').style.display = 'block'; failedTiles++; if (loadedTiles === 0 && failedTiles >= 2) { reportOffline(); } }).addTo(map);
+  }
+  // Tikrinama iš anksto: MapLibre be WebGL meta klaidą jau pridėjus sluoksnį ir jo nebepavyktų tvarkingai pašalinti.
+  function hasWebGl() {
+    try {
+      var canvas = document.createElement('canvas');
+      var context = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      var lose = context && context.getExtension('WEBGL_lose_context');
+      if (lose) { lose.loseContext(); }
+      return Boolean(context);
+    } catch (e) { return false; }
+  }
+  // Pagrindinis – vektorinis žemėlapis. Jei jo nepavyksta paleisti (nėra WebGL, nepasiekiamas OpenFreeMap), rodomos plytelės.
+  function addVector() {
+    var layer = null, settled = false;
+    function fallBack() { if (settled) { return; } settled = true; setTimeout(function () { if (layer) { try { layer.remove(); } catch (e) {} } addTiles(); }, 0); }
+    try {
+      layer = L.maplibreGL({ style: data.vectorStyle, attributionControl: { customAttribution: data.vectorAttribution } });
+      layer.addTo(map);
+      var gl = layer.getMaplibreMap();
+      gl.once('load', function () { settled = true; });
+      gl.on('error', fallBack);
+    } catch (e) { fallBack(); }
+  }
+  if (data.vectorStyle && typeof L.maplibreGL === 'function' && hasWebGl()) { addVector(); } else { addTiles(); }
+  var pin = L.divIcon({ className: '', html: '${garagePinHtml}', iconSize: ${JSON.stringify(GARAGE_PIN_SIZE)}, iconAnchor: ${JSON.stringify(GARAGE_PIN_ANCHOR)} });
   L.marker([point.lat, point.lng], { icon: pin, title: point.title }).addTo(map);
   var bounds = [[point.lat, point.lng]];
   if (data.user) {

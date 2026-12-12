@@ -5,15 +5,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { LOCATIONS } from "@/utils/locations";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { clsx } from "clsx";
 import PublicHeader from "./PublicHeader";
 import PublicFooter from "./PublicFooter";
 import BookingCalendar from "./BookingCalendar";
+import CarPhoto from "./CarPhoto";
 import SignInModal from "./SignInModal";
 import { SearchValue } from "./SearchForm";
 import { usePublicCar, usePublicCars } from "@/hooks/usePublicCars";
-import { getCarPhoto } from "@/utils/carPhoto";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { useCustomerAuth } from "@/app/providers/CustomerAuthProvider";
 import { createHold, releaseHold } from "@/api/booking";
@@ -191,14 +190,14 @@ export default function CarDetailClient({
         {!isLoading && !notFound && car && (
           <div className="mt-3 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_440px]">
             <div className="min-w-0">
-              <div className="relative h-[240px] overflow-hidden rounded-[14px] bg-s2 sm:h-[340px] lg:h-[420px]">
-                <Image
-                  src={getCarPhoto(car)}
+              <div className="relative h-[220px] overflow-hidden rounded-[14px] border border-line bg-[radial-gradient(ellipse_70%_60%_at_50%_42%,var(--color-s2),var(--color-page)_100%)] sm:h-[340px] lg:h-[400px]">
+                <CarPhoto
+                  marke={car.marke}
                   alt={`${car.marke} ${car.modelis}`}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover"
+                  sizes="(max-width: 1024px) 90vw, 760px"
+                  className="absolute left-1/2 top-[16%] w-[90%] max-w-[760px] -translate-x-1/2"
                   priority
+                  reflection
                 />
                 <span className="absolute bottom-3 left-3 rounded-md bg-page/75 px-2 py-1 text-[11px] text-fg-soft">
                   Iliustracinė nuotrauka

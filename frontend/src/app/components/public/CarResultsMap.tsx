@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMapEvents } from "react-leaflet";
 import L, { type Map as LeafletMap } from "leaflet";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { LOCATIONS } from "@/utils/locations";
 import { carsLabel } from "@/features/catalog/catalog";
+import DarkMapLayer, { garageIcon } from "@/features/map/DarkMapLayer";
 
 export type LocationStat = { count: number; minPrice: number };
 
@@ -90,13 +91,13 @@ export default function CarResultsMap({
         center={[55.2, 23.9]}
         zoom={7}
         zoomSnap={1}
+        maxZoom={18}
         zoomControl={false}
         attributionControl={false}
         scrollWheelZoom={!pickup}
         style={{ height: "100%", width: "100%" }}
       >
-        {/* Viešos OpenStreetMap plytelės; tamsus stilius – CSS filtras globals.css. */}
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={18} />
+        <DarkMapLayer />
         <CenterTracker onCenterChange={onCenterChange} />
         {activeLocations.map((loc) => {
           const stat = stats[loc.vietos_id];
@@ -105,12 +106,8 @@ export default function CarResultsMap({
             <Marker
               key={loc.vietos_id}
               position={[loc.lat, loc.lng]}
-              icon={pickup ? L.divIcon({
-                html: `<div class="map-pill on"><b>${loc.city}</b></div>`,
-                className: "map-pill-anchor",
-                iconSize: [0, 0],
-                iconAnchor: [0, 0],
-              }) : cityIcon(loc.city, `${loc.name}: ${carsLabel(stat.count)} nuo ${stat.minPrice} € / parai`, stat, on)}
+              title={pickup ? loc.name : undefined}
+              icon={pickup ? garageIcon : cityIcon(loc.city, `${loc.name}: ${carsLabel(stat.count)} nuo ${stat.minPrice} € / parai`, stat, on)}
               zIndexOffset={on ? 1000 : 0}
               eventHandlers={{
                 // Perjungimas – tėvo funkcinėje setState formoje: šis closure gali būti pasenęs.
@@ -135,7 +132,7 @@ export default function CarResultsMap({
         rel="noopener noreferrer"
         className="absolute bottom-1 right-1 z-[500] rounded bg-page/70 px-1.5 text-[10px] text-dim hover:text-fg"
       >
-        © OpenStreetMap
+        OpenFreeMap © OpenMapTiles © OpenStreetMap
       </a>
     </div>
   );

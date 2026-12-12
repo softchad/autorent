@@ -4,6 +4,7 @@ import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmat
 
 import { useState } from "react";
 import DataTable from "@/app/components/DataTable";
+import { carStatusLabel } from "@/utils/carStatus";
 import { ActionButtons } from "@/app/components/ActionButtons";
 import dynamic from "next/dynamic";
 
@@ -73,7 +74,11 @@ export default function CarsPage() {
       sortValue: (a: Automobilis) => `${a.marke} ${a.modelis}`,
     },
     { label: "Numeris", accessor: "numeris" },
-    { label: "Būsena", accessor: "automobilio_statusas" },
+    {
+      label: "Būsena",
+      accessor: (car: Automobilis) => carStatusLabel(car.automobilio_statusas),
+      sortValue: (car: Automobilis) => carStatusLabel(car.automobilio_statusas),
+    },
     { label: "Sėdimos vietos", accessor: "sedimos_vietos" },
     {
       label: "Kaina",

@@ -3,6 +3,7 @@ import "./globals.css";
 import Layout from "@/app/components/Layout";
 import ClientProvider from "@/app/components/ClientProvider";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import AuthGuard from "./providers/AuthGuard";
 import { CustomerAuthProvider } from "./providers/CustomerAuthProvider";
 import { palette } from "./theme";

@@ -1,24 +1,15 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
 import { LatLngExpression } from "leaflet";
 import { useEffect, useState, useRef } from "react";
-import L from "leaflet";
 import { useGeoCodeMutation } from "@/store/autorentApi";
 import { LOCATIONS } from "@/utils/locations";
+import { carsLabel } from "@/features/catalog/catalog";
+import DarkMapLayer, { garageIcon } from "@/features/map/DarkMapLayer";
 
 // Koordinačių talpykla — neleidžia to paties adreso geokuoduoti kelis kartus
 const coordCache = new Map<string, LatLngExpression>();
-
-// Leaflet nesugeba rasti ikonų pats, kai naudojamas Next.js — nurodome rankiniu būdu
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
 
 type Automobilis = {
   automobilio_id: number;
@@ -36,6 +27,19 @@ type Automobilis = {
 };
 
 type AutoWithCoords = Automobilis & { coords: LatLngExpression | null };
+
+// Tame pačiame taške stovintys automobiliai rodomi vienu garažo žymekliu, kitaip pasiekiamas būtų tik viršutinis.
+function groupByPlace(cars: AutoWithCoords[]) {
+  const groups = new Map<string, { key: string; coords: LatLngExpression; cars: AutoWithCoords[] }>();
+  for (const car of cars) {
+    if (!car.coords) continue;
+    const key = String(car.coords);
+    const group = groups.get(key);
+    if (group) group.cars.push(car);
+    else groups.set(key, { key, coords: car.coords, cars: [car] });
+  }
+  return [...groups.values()];
+}
 
 type MapComponentProps = { cars: Automobilis[] };
 
@@ -138,6 +142,8 @@ export default function MapComponent({ cars }: MapComponentProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cars]);
 
+  const groups = groupByPlace(carsWithCoords);
+
   return (
     <div className="relative z-0 p-4 mt-6 h-[500px]">
       {isLoading && (
@@ -151,42 +157,36 @@ export default function MapComponent({ cars }: MapComponentProps) {
       <MapContainer
         center={[55.1694, 23.8813]}
         zoom={7}
+        maxZoom={18}
         className="h-full w-full"
         scrollWheelZoom
       >
-        {/*
-          CARTO nemokamas "dark_all" žemėlapis dabar reikalauja API rakto (be jo
-          grąžina "API KEY REQUIRED" paveikslėlį vietoj tikro žemėlapio). Naudojame
-          standartinius nemokamus OpenStreetMap plytelius su CSS invert filtru
-          (žr. globals.css .leaflet-tile-pane), kad išliktų tamsus stilius.
-        */}
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <DarkMapLayer />
 
-        {carsWithCoords
-          .filter((c) => c.coords)
-          .map((c) => (
-            <Marker key={c.automobilio_id} position={c.coords!}>
+        {groups.map(({ key, coords, cars: groupCars }) => {
+          const place = groupCars[0].lokacija;
+          return (
+            <Marker key={key} position={coords} icon={garageIcon} title={`${place?.adresas ?? ""} · ${carsLabel(groupCars.length)}`}>
               <Popup>
-                <strong>
-                  {c.marke} {c.modelis}
-                </strong>
-                <br />
-                <b>Numeris:</b> {c.numeris}
-                <br />
-                <b>Adresas:</b> {c.lokacija?.adresas}
-                <br />
-                {c.lokacija?.miestas && (
-                  <>
-                    <b>Miestas:</b> {c.lokacija.miestas}
-                    <br />
-                  </>
-                )}
+                <strong>{place?.adresas}</strong>
+                <div className="mb-1 text-muted">
+                  {place?.miestas ? `${place.miestas} · ` : ""}
+                  {carsLabel(groupCars.length)}
+                </div>
+                <ul className="max-h-40 overflow-y-auto">
+                  {groupCars.map((car) => (
+                    <li key={car.automobilio_id} className="flex justify-between gap-4 py-0.5">
+                      <span>
+                        {car.marke} {car.modelis}
+                      </span>
+                      <span className="text-muted">{car.numeris}</span>
+                    </li>
+                  ))}
+                </ul>
               </Popup>
             </Marker>
-          ))}
+          );
+        })}
       </MapContainer>
     </div>
   );

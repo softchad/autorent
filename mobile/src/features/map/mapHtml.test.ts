@@ -8,6 +8,7 @@ import {
   type MapOptions,
   toSafeScriptJson,
 } from './mapHtml';
+import { garagePinHtml } from './mapStyle';
 
 const VILNIUS = { lat: 54.6862361, lng: 25.2859942, title: 'Vilnius Centras', address: 'Gedimino pr. 1, Vilnius' };
 const CUSTOM_TILES = 'https://tiles.example.com/{z}/{x}/{y}.png';
@@ -19,12 +20,15 @@ function dataOf(html: string) {
 }
 
 // Paleidžia sugeneruotą vidinį script su imituotu Leaflet ir DOM; grąžina, kas buvo iškviesta.
-function runMapScript(html: string, withLeaflet = true) {
+function runMapScript(html: string, withLeaflet = true, vector?: 'works' | 'no-webgl') {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
   expect(scripts).toHaveLength(1);
 
   const errorElement = { style: { display: 'none' } };
-  const document = { getElementById: jest.fn((id: string) => (id === 'map-error' ? errorElement : null)) };
+  const document = {
+    getElementById: jest.fn((id: string) => (id === 'map-error' ? errorElement : null)),
+    createElement: () => ({ getContext: () => (vector === 'works' ? { getExtension: () => null } : null) }),
+  };
   const layer = () => {
     const created = { addTo: jest.fn(), on: jest.fn() };
     created.addTo.mockReturnValue(created);
@@ -33,18 +37,29 @@ function runMapScript(html: string, withLeaflet = true) {
   };
   const map = { setView: jest.fn(), fitBounds: jest.fn(), attributionControl: { setPosition: jest.fn() } };
   map.setView.mockReturnValue(map);
+  // MapLibre sluoksnis: įvykių funkcijos saugomos, kad testas galėtų jas iškviesti.
+  const glHandlers: Record<string, () => void> = {};
+  const register = (name: string, handler: () => void) => {
+    glHandlers[name] = handler;
+  };
+  const vectorLayer = {
+    addTo: jest.fn(),
+    remove: jest.fn(),
+    getMaplibreMap: () => ({ once: register, on: register }),
+  };
   const L = {
     map: jest.fn(() => map),
     tileLayer: jest.fn(layer),
     divIcon: jest.fn((options: object) => ({ divIcon: options })),
     marker: jest.fn(layer),
     polyline: jest.fn(layer),
+    ...(vector ? { maplibreGL: jest.fn(() => vectorLayer) } : {}),
   };
 
   const posted: string[] = [];
   const win = { ReactNativeWebView: { postMessage: (message: string) => posted.push(message) } };
   new Function('L', 'document', 'window', scripts[0])(withLeaflet ? L : undefined, document, win);
-  return { L, map, errorElement, posted };
+  return { L, map, errorElement, posted, glHandlers, vectorLayer };
 }
 
 describe('isValidCoordinate', () => {
@@ -139,15 +154,17 @@ describe('buildMapHtml', () => {
     expect(html).toContain('Vilnius Centras');
   });
 
-  it('naudoja konkrečią Leaflet versiją su integrity atributais', () => {
+  it('naudoja konkrečias bibliotekų versijas su integrity atributais', () => {
     const html = buildMapHtml(VILNIUS);
     expect(html).toContain('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
-    expect(html.match(/integrity="sha256-/g)).toHaveLength(2);
+    expect(html).toContain('https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js');
+    expect(html).toContain('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js');
+    expect(html.match(/integrity="sha256-/g)).toHaveLength(5);
   });
 
   it('piktybinis adresas nesukuria naujos script žymos', () => {
     const html = buildMapHtml({ ...VILNIUS, address: '</script><script>window.x=1</script>' });
-    expect(html.match(/<script/g)).toHaveLength(2);
+    expect(html.match(/<script/g)).toHaveLength(4);
   });
 
   it('padalinio pavadinimas nepatenka į sugeneruotą HTML ar žymeklių šabloną', () => {
@@ -156,13 +173,13 @@ describe('buildMapHtml', () => {
     expect(html).not.toContain('bindPopup');
     expect(html).not.toContain('<img src=x');
     // Žymeklių HTML yra pastovus tekstas be jokių duomenų.
-    expect(html).toContain(`html: '<div class="pin"></div>'`);
+    expect(html).toContain(`html: '${garagePinHtml}'`);
   });
 
   it('žemėlapis tamsus ir rodo plytelių autorystę', () => {
     const html = buildMapHtml(VILNIUS);
     expect(html).toContain('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
-    expect(html).toContain('invert(100%)');
+    expect(html).toContain('invert(1)');
     expect(html).toContain("attributionControl.setPosition('topright')");
     expect(html).toContain('OpenStreetMap contributors');
     expect(html).toContain('background: #0C1117');
@@ -276,6 +293,49 @@ describe('sugeneruoto script vykdymas su imituotu Leaflet', () => {
     expect(errorElement.style.display).toBe('block');
     expect(L.map).not.toHaveBeenCalled();
     expect(html).toContain('Nepavyko parodyti žemėlapio');
+  });
+});
+
+describe('vektorinis žemėlapis ir atsarginės plytelės', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('veikiant MapLibre plytelės nekraunamos, o vėlesnė pavienė klaida žemėlapio nekeičia', () => {
+    const { L, glHandlers, vectorLayer } = runMapScript(buildMapHtml(VILNIUS), true, 'works');
+    glHandlers.load();
+    glHandlers.error();
+    jest.runAllTimers();
+
+    expect(vectorLayer.addTo).toHaveBeenCalledTimes(1);
+    expect(vectorLayer.remove).not.toHaveBeenCalled();
+    expect(L.tileLayer).not.toHaveBeenCalled();
+    expect(L.marker).toHaveBeenCalledTimes(1);
+  });
+
+  it('nepasiekus vektorinių duomenų vieną kartą pereinama prie OSM plytelių', () => {
+    const { L, glHandlers, vectorLayer } = runMapScript(buildMapHtml(VILNIUS), true, 'works');
+    glHandlers.error();
+    glHandlers.error();
+    jest.runAllTimers();
+
+    expect(vectorLayer.remove).toHaveBeenCalledTimes(1);
+    expect(L.tileLayer).toHaveBeenCalledTimes(1);
+    expect(L.tileLayer).toHaveBeenCalledWith(DEFAULT_TILES_URL, expect.objectContaining({ className: 'dark-tiles' }));
+  });
+
+  it('be WebGL rodomos plytelės ir žymeklis', () => {
+    const { L, vectorLayer } = runMapScript(buildMapHtml(VILNIUS), true, 'no-webgl');
+
+    expect(vectorLayer.addTo).not.toHaveBeenCalled();
+    expect(L.tileLayer).toHaveBeenCalledTimes(1);
+    expect(L.marker).toHaveBeenCalledTimes(1);
+  });
+
+  it('pasirinktinės plytelės naudojamos vietoj vektorinio žemėlapio', () => {
+    const { L, vectorLayer } = runMapScript(buildMapHtml(VILNIUS, { tilesUrl: CUSTOM_TILES, attribution: 'Tiekėjas' }), true, 'works');
+
+    expect(vectorLayer.addTo).not.toHaveBeenCalled();
+    expect(L.tileLayer).toHaveBeenCalledWith(CUSTOM_TILES, expect.anything());
   });
 });
 

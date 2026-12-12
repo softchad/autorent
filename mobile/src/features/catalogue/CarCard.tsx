@@ -68,12 +68,13 @@ export function CarCard({ car, onPress, topPick = false, accessibilityHint = lt.
       tag={place ? `${car.metai} · ${place}` : String(car.metai)}
       highlighted={topPick}
       badge={topPick ? (
+        // Platusis ženklelis viršuje: po juo, virš kapoto, telpa tik trumpasis, tad automobilis lieka neuždengtas.
         <View style={styles.badges}>
+          {availabilityBadge(car)}
           <View style={styles.topPick}>
             <Ionicons name="star" size={13} color={colors.background} />
             <Text style={styles.topPickText}>{lt.car.topPick}</Text>
           </View>
-          {availabilityBadge(car)}
         </View>
       ) : availabilityBadge(car)}
       onPress={onPress}

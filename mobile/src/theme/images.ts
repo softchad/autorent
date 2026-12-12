@@ -9,22 +9,26 @@ export const mapImages = {
   offline: require('../../assets/map-offline.png') as ImageSourcePropType,
 };
 
-// Iliustracinės nuotraukos pagal markę, ne konkretaus automobilio nuotraukos.
+// Iliustracinės nuotraukos pagal markę, ne konkretaus automobilio: vaizdas iš šono permatomu fonu, visos vienodo dydžio ir mastelio.
 const BRAND_PHOTOS: Record<string, ImageSourcePropType> = {
-  audi: require('../../assets/cars/audi.jpg'),
-  bmw: require('../../assets/cars/bmw.jpg'),
-  ford: require('../../assets/cars/ford.jpg'),
-  honda: require('../../assets/cars/honda.jpg'),
-  mercedes: require('../../assets/cars/mercedes.jpg'),
-  nissan: require('../../assets/cars/nissan.jpg'),
-  skoda: require('../../assets/cars/skoda.jpg'),
-  tesla: require('../../assets/cars/tesla.jpg'),
-  toyota: require('../../assets/cars/toyota.jpg'),
-  volkswagen: require('../../assets/cars/volkswagen.jpg'),
+  audi: require('../../assets/cars/audi.webp'),
+  bmw: require('../../assets/cars/bmw.webp'),
+  ford: require('../../assets/cars/ford.webp'),
+  honda: require('../../assets/cars/honda.webp'),
+  mercedes: require('../../assets/cars/mercedes.webp'),
+  nissan: require('../../assets/cars/nissan.webp'),
+  skoda: require('../../assets/cars/skoda.webp'),
+  tesla: require('../../assets/cars/tesla.webp'),
+  toyota: require('../../assets/cars/toyota.webp'),
+  volkswagen: require('../../assets/cars/volkswagen.webp'),
 };
 
+// Kraštinių santykis, kad rodant nuotrauką nereikėtų spėlioti aukščio.
+export const CAR_PHOTO_RATIO = 1560 / 600;
+
+// Kai markė savo nuotraukos neturi: iškirptas automobilis iš svetainės pradinio puslapio.
 const FALLBACK_PHOTO: ImageSourcePropType =
-  require('../../assets/cars/fallback.jpg');
+  require('../../assets/cars/fallback.webp');
 
 const PLAIN_LETTERS: Record<string, string> = {
   ą: 'a',

@@ -4,16 +4,15 @@ import { sortCars, type SortOrder } from "@/features/catalog/sorting";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { clsx } from "clsx";
 import { FiChevronDown, FiList, FiMap, FiSlash, FiX } from "react-icons/fi";
 import PublicHeader from "./PublicHeader";
+import CarPhoto from "./CarPhoto";
 import { SearchValue } from "./SearchForm";
 import { usePublicCars, PublicCar } from "@/hooks/usePublicCars";
-import { getCarPhoto } from "@/utils/carPhoto";
 import { LOCATIONS, distanceKm } from "@/utils/locations";
 import { defaultDateRange } from "@/utils/formatLt";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
@@ -139,13 +138,11 @@ function CarRow({
       onMouseEnter={onSelect}
       onFocus={onSelect}
       className={clsx(
-        "-ml-3 grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-line py-[9px] pl-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky",
+        "-ml-3 grid grid-cols-[112px_minmax(0,1fr)_auto] sm:grid-cols-[136px_minmax(0,1fr)_auto] lg:grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-line py-[9px] pl-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky",
         selected && "bg-gradient-to-r from-sky/[0.08] to-transparent shadow-[inset_3px_0_0_var(--color-sky)]",
       )}
     >
-      <div className="relative h-[62px] w-24 overflow-hidden rounded-lg bg-s2">
-        <Image src={getCarPhoto(car)} alt="" fill sizes="96px" className="object-cover" />
-      </div>
+      <CarPhoto marke={car.marke} alt="" sizes="136px" className="flex min-h-[62px] items-center" />
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 text-[15px] font-bold leading-tight text-fg [font-stretch:108%]">
           <span className="truncate">
@@ -514,7 +511,8 @@ export default function AutomobiliaiClient() {
 
         <div
           className={clsx(
-            "min-h-0",
+            // isolate: Leaflet sluoksnių z-index (iki 800) lieka žemėlapyje ir neuždengia filtrų bei rikiavimo meniu.
+            "isolate min-h-0",
             mapOpen ? "fixed inset-0 z-50 lg:relative lg:inset-auto lg:z-auto" : "relative hidden lg:block",
           )}
           role={mapOpen ? "dialog" : undefined}
@@ -547,9 +545,15 @@ export default function AutomobiliaiClient() {
           )}
 
           {selectedCar && (
-            <div className="absolute bottom-6 left-4 right-20 z-[600] overflow-hidden rounded-[14px] border border-line bg-s1/95 shadow-2xl shadow-black/50 backdrop-blur sm:left-6 sm:right-auto sm:w-[300px]">
-              <div className="relative h-[150px] bg-s2">
-                <Image src={getCarPhoto(selectedCar)} alt={`${selectedCar.marke} ${selectedCar.modelis}`} fill sizes="300px" className="object-cover" />
+            <div className="absolute bottom-6 left-4 right-20 z-[600] rounded-[14px] border border-line bg-s1/95 shadow-2xl shadow-black/50 backdrop-blur sm:left-6 sm:right-auto sm:w-[300px]">
+              {/* Automobilis „stovi“ ant kortelės: viršutinė jo dalis iškyla virš krašto į žemėlapį. */}
+              <div className="relative h-[62px]">
+                <CarPhoto
+                  marke={selectedCar.marke}
+                  alt={`${selectedCar.marke} ${selectedCar.modelis}`}
+                  sizes="250px"
+                  className="absolute bottom-0 left-3 w-[250px]"
+                />
                 <button
                   type="button"
                   aria-label="Uždaryti kortelę"

@@ -35,13 +35,11 @@ export function ReservationDetailView({ reservation, onCancel, onContactSupport 
   return (
     <View testID="reservation-detail">
       <LinearGradient colors={[colors.primarySoft, colors.surfaceAlt]} style={styles.hero}>
-        <View style={styles.heroRow}>
-          <View style={styles.heroText}>
-            <Text style={typography.caption}>{lt.reservations.number(reservation.rezervacijos_id)}</Text>
-            <Text style={styles.title} accessibilityRole="header">{reservation.marke} {reservation.modelis}</Text>
-          </View>
-          <Image source={getCarPhoto(reservation.marke)} style={styles.photo} resizeMode="contain" accessible={false} />
+        <View style={styles.heroText}>
+          <Text style={typography.caption}>{lt.reservations.number(reservation.rezervacijos_id)}</Text>
+          <Text style={styles.title} accessibilityRole="header">{reservation.marke} {reservation.modelis}</Text>
         </View>
+        <Image source={getCarPhoto(reservation.marke)} style={styles.photo} resizeMode="contain" accessible={false} />
         <View style={styles.badge}>
           <Badge label={lt.reservations.stage[reservation.etapas]} tone={STAGE_TONES[reservation.etapas]} testID="stage-badge" />
         </View>
@@ -92,10 +90,9 @@ export function ReservationDetailView({ reservation, onCancel, onContactSupport 
 
 const styles = StyleSheet.create({
   hero: { padding: spacing.lg, borderRadius: radius.card, borderWidth: 1, borderColor: colors.brand, marginBottom: spacing.lg },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroText: { flex: 1, gap: spacing.sm },
+  heroText: { gap: spacing.sm },
   title: { ...typography.title, fontSize: 25, lineHeight: 32 },
-  photo: { width: 104, height: 88 },
+  photo: { width: '100%', height: 104, marginTop: spacing.md },
   badge: { alignItems: 'flex-start', marginTop: spacing.md },
   card: { backgroundColor: colors.surfaceAlt, borderRadius: radius.card },
   cardTitle: { ...typography.heading, marginBottom: spacing.lg },

@@ -10,7 +10,7 @@ import { ExpandableSheet } from '@/components/ExpandableSheet';
 import { ReservationBar } from '@/components/ReservationBar';
 import { lt } from '@/i18n/lt';
 import { colors, MIN_TOUCH_SIZE, radius, spacing, typography } from '@/theme';
-import { getCarPhoto } from '@/theme/images';
+import { CAR_PHOTO_RATIO, getCarPhoto } from '@/theme/images';
 import { formatMoney } from '@/utils/format';
 
 // Serviso / remonto būsenos automobilio rezervuoti negalima (tą patį tikrina serveris).
@@ -51,6 +51,8 @@ const COLLAPSED_HEIGHT = 132;
 const SHEET_BORDER = 1;
 // Kokią ekrano dalį užima išskleistas lapas.
 const EXPANDED_SHARE = 0.75;
+// Virš lapo stovinčio automobilio plotis.
+const FLOATING_CAR_WIDTH = 236;
 
 type Props = {
   car: PublicCar;
@@ -85,7 +87,7 @@ export function CarDetailView({ car, children, backdrop, pickupExtras, statusBad
       <View style={styles.stage} onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         {backdrop ?? (
           <View style={styles.fill} testID="car-photo-backdrop">
-            <Image source={photo} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors />
+            <Image source={photo} style={styles.photo} resizeMode="contain" accessibilityIgnoresInvertColors />
             <LinearGradient colors={['rgba(12, 17, 23, 0.55)', 'rgba(12, 17, 23, 0)', 'rgba(12, 17, 23, 0.9)']} locations={[0, 0.35, 1]} style={styles.photo} />
           </View>
         )}
@@ -104,9 +106,12 @@ export function CarDetailView({ car, children, backdrop, pickupExtras, statusBad
           testID="car-sheet"
           header={
             <View style={styles.sheetHeader} onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)} testID="car-sheet-header">
-              <View style={styles.imageFrame} pointerEvents="none">
-                <Image source={photo} style={styles.thumbnail} resizeMode="cover" accessible={false} />
-              </View>
+              {/* Automobilis „stovi“ ant lapo krašto virš žemėlapio; be žemėlapio jis jau rodomas fone. */}
+              {backdrop ? (
+                <View style={styles.floatingCar} pointerEvents="none">
+                  <Image source={photo} style={styles.floatingPhoto} resizeMode="contain" accessible={false} />
+                </View>
+              ) : null}
               <View style={styles.headingRow}>
                 <View style={styles.headingText}>
                   <Text style={typography.heading} accessibilityRole="header">
@@ -188,25 +193,15 @@ const styles = StyleSheet.create({
   photo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   sheetHeader: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 2 },
-  headingRow: { minHeight: 72, justifyContent: 'center', paddingRight: 136 },
-  imageFrame: {
+  headingRow: { minHeight: 56, justifyContent: 'center' },
+  floatingCar: {
     position: 'absolute',
-    right: spacing.lg,
-    top: -MIN_TOUCH_SIZE - 56,
-    width: 128,
-    height: 112,
-    padding: 3,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors.surfaceAlt,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 6,
+    right: spacing.md,
+    top: -MIN_TOUCH_SIZE - FLOATING_CAR_WIDTH / CAR_PHOTO_RATIO + 10,
+    width: FLOATING_CAR_WIDTH,
+    height: FLOATING_CAR_WIDTH / CAR_PHOTO_RATIO,
   },
-  thumbnail: { width: '100%', height: '100%', borderRadius: radius.lg - 5, backgroundColor: colors.surface },
+  floatingPhoto: { width: '100%', height: '100%' },
   headingText: { flex: 1, gap: spacing.xs },
   statusBadge: { marginTop: spacing.xs },
   warning: {

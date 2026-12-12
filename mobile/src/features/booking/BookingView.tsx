@@ -70,7 +70,7 @@ export function BookingView(props: Props) {
           <Text style={styles.carMeta}>{car.metai} · {car.kebulo_tipas}</Text>
           <Text style={styles.carMeta}>{car.pavaru_deze} · {car.kuro_tipas}</Text>
         </View>
-        <Image source={getCarPhoto(car.marke)} style={styles.carPhoto} resizeMode="cover" accessible={false} />
+        <Image source={getCarPhoto(car.marke)} style={styles.carPhoto} resizeMode="contain" accessible={false} />
       </LinearGradient>
 
       <Card style={styles.section}>
@@ -181,8 +181,6 @@ export function BookingView(props: Props) {
 
 const styles = StyleSheet.create({
   carHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.md,
     marginBottom: spacing.xl,
     padding: spacing.lg,
@@ -191,8 +189,8 @@ const styles = StyleSheet.create({
     borderColor: colors.brand,
     backgroundColor: colors.surfaceAlt,
   },
-  carIdentity: { flex: 1, gap: spacing.xs },
-  carPhoto: { width: 104, height: 96, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.brand },
+  carIdentity: { gap: spacing.xs },
+  carPhoto: { width: '100%', height: 104 },
   carTitle: { ...typography.title, fontSize: 23, lineHeight: 30 },
   carMeta: { ...typography.caption, color: colors.textMuted },
   section: { backgroundColor: colors.surfaceAlt, borderRadius: radius.lg },

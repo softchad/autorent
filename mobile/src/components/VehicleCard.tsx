@@ -23,7 +23,7 @@ type Props = {
   testID?: string;
 };
 
-// Didelė automobilio kortelė: nuotrauka per visą plotą, tekstas apačioje ant tamsėjančio fono.
+// Didelė automobilio kortelė: automobilis be rėmelio ant tamsaus fono, viršuje pavadinimas, apačioje kaina.
 export function VehicleCard({ title, subtitle, price, priceUnit, image, onPress, accessibilityLabel, accessibilityHint, badge, highlighted = false, tag, testID }: Props) {
   return (
     <Pressable
@@ -35,9 +35,8 @@ export function VehicleCard({ title, subtitle, price, priceUnit, image, onPress,
       style={({ pressed }) => [styles.card, highlighted && styles.highlighted, pressed && styles.pressed]}
     >
       <View style={styles.image}>
-        <Image source={image} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
-        {/* Apačioje nuotrauka užtamsinama, kad baltas tekstas būtų įskaitomas ant bet kokios nuotraukos. */}
-        <LinearGradient colors={['rgba(12, 17, 23, 0.94)', 'rgba(12, 17, 23, 0.05)', 'rgba(12, 17, 23, 0.96)']} locations={[0.25, 0.6, 1]} style={styles.shade} />
+        <LinearGradient colors={[colors.surface, colors.surfaceAlt, colors.background]} locations={[0, 0.62, 1]} style={styles.stage} />
+        <Image source={image} style={styles.car} resizeMode="contain" accessibilityIgnoresInvertColors />
         {badge ? <View style={styles.badge}>{badge}</View> : null}
         {tag ? (
           <View style={styles.tag}>
@@ -79,10 +78,11 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.985 }], borderColor: colors.primary },
   highlighted: { borderColor: colors.accent },
   image: { flex: 1, justifyContent: 'flex-end' },
-  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' },
+  // Automobilis stovi tarp antraštės ir kainos, tad teksto neuždengia.
+  car: { position: 'absolute', left: 0, bottom: 60, width: '100%', height: 140 },
   heading: { position: 'absolute', top: spacing.lg, left: spacing.lg, right: spacing.lg, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  badge: { position: 'absolute', top: 96, left: spacing.lg },
+  stage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  badge: { position: 'absolute', top: 76, left: spacing.lg },
   tag: {
     position: 'absolute',
     bottom: spacing.lg,
