@@ -24,6 +24,9 @@ class Order(Base):
     # Užsakymo bazinis paros įkainis išsaugomas prieš nuolaidą, kad net nulinės galutinės sumos nuomą būtų galima teisingai pratęsti.
     bazine_kaina_parai = Column(Numeric(18, 8), nullable=True)
 
+    # Rezervacija, iš kurios sukurtas užsakymas; pagal ją sąskaitoje išvardijamos papildomos paslaugos.
+    rezervacijos_id = Column(Integer, ForeignKey("Rezervavimas.rezervacijos_id", ondelete="SET NULL"), nullable=True)
+
     # Santykiai - leidžia Python kode rašyti "order.saskaita"/"order.klientas", vietoj atskirų užklausų pagal ID.
     saskaita = relationship("Invoice", back_populates="uzsakymas", uselist=False)
     klientas = relationship("Client", back_populates="uzsakymai")

@@ -48,14 +48,6 @@ export default function InvoicesPage() {
   const [pdfInvoice, setPdfInvoice] = useState<InvoiceOut | null>(null);
   const [orderModalOrder, setOrderModalOrder] = useState<OrderOut | null>(null);
 
-  // Bendra PDF/atsisiuntimo komponentams reikalinga info apie SUSIJUSĮ užsakymą (automobilio pavadinimas, nuomos/grąžinimo datos) - viena funkcija, naudojama VISŲ TRIJŲ vietų žemiau (lentelės eilutėje, atsisiuntimo mygtuke, PDF lange), kad paieškos/formatavimo logika nebūtų kartojama tris kartus.
-  const getOrderInfo = (orderId: number) => {
-    const o = orders.find((ord) => ord.uzsakymo_id === orderId);
-    return o
-      ? { carName: getCarName(o.automobilio_id), nuomos_data: String(o.nuomos_data), grazinimo_data: String(o.grazinimo_data) }
-      : undefined;
-  };
-
   // Lentelės stulpelių aprašas DataTable'ui.
   const columns = [
     { label: "Sąskaitos nr.", accessor: "invoice_id" },
@@ -102,10 +94,7 @@ export default function InvoicesPage() {
             onView={() => setPdfInvoice(s)}
             show={{ view: true, edit: false, delete: false }}
           />
-          <InvoiceDownloadButton
-            invoice={s}
-            orderInfo={getOrderInfo(s.order_id)}
-          />
+          <InvoiceDownloadButton invoice={s} />
         </div>
       ),
     },
@@ -162,7 +151,6 @@ export default function InvoicesPage() {
       {pdfInvoice && (
         <InvoicePdfModal
           invoice={pdfInvoice}
-          orderInfo={getOrderInfo(pdfInvoice.order_id)}
           onClose={() => setPdfInvoice(null)}
         />
       )}

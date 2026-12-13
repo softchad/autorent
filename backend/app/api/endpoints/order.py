@@ -33,11 +33,12 @@ def _order_out(order) -> dict:
         ],
     }
 
-# Grąžina VISŲ užsakymų sąrašą - reikalauja bent VIEW teisės.
+# Grąžina VISŲ užsakymų sąrašą (naujausi pirmi) - reikalauja bent VIEW teisės.
 @router.get("/", response_model=list[schemas.OrderOut], operation_id="getAllOrders",
             dependencies=[Depends(require_perm(Perm.VIEW))])
 def get_all_orders(db: Session = Depends(get_db)):
-    orders = db.query(Order).all()
+    # Naujausi viršuje, kad ką tik sukurtas užsakymas būtų pirmame puslapyje.
+    orders = db.query(Order).order_by(Order.uzsakymo_id.desc()).all()
     return [_order_out(order) for order in orders]
 
 # Naujo užsakymo kūrimas - patikrina DVI persidengimo taisykles (tas pats automobilis - ir Uzsakymai, IR Rezervavimas lentelėse, tas pats klientas) PRIEŠ įrašant, kad vienas automobilis nebūtų priskirtas dviem užsakymams/rezervacijoms tomis pačiomis dienomis, ir klientas negalėtų vienu metu nuomotis dviejų automobilių.
@@ -100,7 +101,7 @@ def create_order(order: schemas.OrderCreate, db: Session = Depends(get_db)):
             raise HTTPException(status_code=409, detail="Klientas jau turi kitą rezervuotą automobilį tomis dienomis.")
 
     base_rate = Decimal(str(order.bendra_kaina)) / Decimal(max(1, (order.grazinimo_data - order.nuomos_data).days))
-    created = Order(**order.model_dump(exclude={"rezervacijos_id"}), bazine_kaina_parai=base_rate)
+    created = Order(**order.model_dump(), bazine_kaina_parai=base_rate)
     db.add(created)
     if converting_reservation:
         # "atšaukta" ČIA reiškia "pakeista realiu užsakymu", NE "klientas atšaukė" - rezervacija ir užsakymas yra DVI atskiros lentelės/eilutės, ir be šio žingsnio KONVERTUOTA rezervacija toliau blokuotų busimus booking'us kaip "kitas", nesusijęs įrašas . COMMIT'inama VIENA transakcija KARTU su naujo užsakymo įrašymu - jei Order įrašymas nepavyktų, rezervacijos būsena NEpasikeistų.

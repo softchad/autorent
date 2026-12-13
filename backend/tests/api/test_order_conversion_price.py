@@ -123,3 +123,27 @@ def test_conversion_of_legacy_reservation_matches_server_quote(client, db_sessio
     assert order.status_code == 200, order.text
     assert order.json()["bendra_kaina"] == reservation.json()["viso_kaina"]
     assert order.json()["turi_papildomas_paslaugas"] is False
+
+
+# Sąskaitoje nuoma ir paslaugos rodomos atskirai, o išrašyta sąskaita nebekinta net pratęsus užsakymą.
+def test_invoice_itemises_extras_and_survives_order_change(client, db_session, auth_headers):
+    db_session.query(Extra).filter_by(kodas="pilna_apsauga").one().kaina_parai = 12
+    db_session.commit()
+    customer, car_id, reservation_id = _approved_reservation(client, auth_headers, ["pilna_apsauga"], 228.0)
+    order = _convert(client, db_session, auth_headers, customer, car_id, reservation_id).json()
+    created = client.post(
+        f"{API}/invoices/", json={"order_id": order["uzsakymo_id"], "total": 228.0, "invoice_date": "2026-12-03"}, headers=auth_headers,
+    )
+    assert created.status_code == 200, created.text
+    details = created.json()["duomenys"]
+    assert [(line["kiekis"], line["vienetas"], line["kaina"], line["suma"]) for line in details["eilutes"]] == [
+        (4, "para", 45.0, 180.0), (4, "para", 12.0, 48.0),
+    ]
+    assert details["salygos"] == {"versija": rental_terms.TERMS_VERSION, "priimta": "2026-11-25"}
+    assert details["pardavejas"]["pvm"] == "Ne PVM mokėtojas"
+    assert (details["nuo"], details["iki"]) == (PERIOD["date_from"], PERIOD["date_to"])
+
+    extended = client.put(f"{API}/orders/{order['uzsakymo_id']}", json={"grazinimo_data": "2026-12-09"}, headers=auth_headers)
+    assert extended.status_code == 200, extended.text
+    issued = next(i for i in client.get(f"{API}/invoices/", headers=auth_headers).json() if i["invoice_id"] == created.json()["invoice_id"])
+    assert issued["duomenys"] == details

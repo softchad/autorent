@@ -3,26 +3,24 @@
 import { useEffect, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
 import InvoicePdfDocument from "./InvoicePdfDocument";
-import type { OrderInfo } from "./InvoicePdfDocument";
 import type { InvoiceOut } from "@/store/autorentApi";
 
 interface Props {
   invoice: InvoiceOut;
-  orderInfo?: OrderInfo;
   onClose: () => void;
 }
 
 // PDF peržiūros langas - generuoja sąskaitą KLIENTO naršyklėje ir rodo ją <iframe> viduje (žr. InvoiceDownloadButton.tsx dėl TO PAČIO generavimo, bet be peržiūros).
-export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) {
+export default function InvoicePdfModal({ invoice, onClose }: Props) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // "cancelled" apsauga - "orderInfo" (žr. invoices/page.tsx getOrderInfo) yra NAUJAS objektas KASKART kviečiantis puslapis perrenderina, tad šis efektas gali paleisti NAUJĄ PDF generavimą, kol SENAS dar nebaigtas; be "cancelled" patikros senas, PAVĖLAVĘS "then" galėtų UŽRAŠYTI naujesnį blobUrl senu PDF'u ir "atsarginė" url NIEKADA nebūtų atlaisvinta (nutekėjimas).
+  // "cancelled": langą uždarius arba pakeitus sąskaitą, vėluojantis senas PDF nebepakeičia naujo ir jo URL atlaisvinamas.
   useEffect(() => {
     let cancelled = false;
     let url: string | null = null;
     setError(null);
-    pdf(<InvoicePdfDocument invoice={invoice} orderInfo={orderInfo} />)
+    pdf(<InvoicePdfDocument invoice={invoice} />)
       .toBlob()
       .then((blob) => {
         if (cancelled) return;
@@ -38,7 +36,7 @@ export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) 
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [invoice, orderInfo]);
+  }, [invoice]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -49,9 +47,9 @@ export default function InvoicePdfModal({ invoice, orderInfo, onClose }: Props) 
         {/* Lango antraštė */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-line">
           <div>
-            <p className="text-xs text-gray-400 uppercase tracking-widest">Sąskaita-faktūra</p>
+            <p className="text-xs text-gray-400 uppercase tracking-widest">Sąskaita faktūra</p>
             <h2 className="text-fg font-semibold text-lg">
-              Nr. {invoice.invoice_id} &mdash;{" "}
+              {invoice.duomenys.serija} Nr. {invoice.invoice_id},{" "}
               {invoice.client_first_name} {invoice.client_last_name}
             </h2>
           </div>

@@ -359,3 +359,15 @@ CREATE INDEX `idx_rezervavimas_klientas_pradzia` ON `Rezervavimas` (`kliento_id`
 -- Darbuotojo įrašyta atšaukimo priežastis matoma tik darbuotojų portale.
 ALTER TABLE `Rezervavimas`
   ADD COLUMN `atsaukimo_priezastis` VARCHAR(500) NULL;
+
+-- Iš kurios rezervacijos sukurtas užsakymas (NULL – užsakymas be rezervacijos arba sukurtas prieš šį pakeitimą).
+-- Reikalinga, kad sąskaitoje papildomos paslaugos būtų išvardytos atskirai.
+ALTER TABLE `Uzsakymai`
+  ADD COLUMN `rezervacijos_id` INTEGER NULL,
+  ADD CONSTRAINT `fk_uzsakymai_rezervacija` FOREIGN KEY (`rezervacijos_id`)
+    REFERENCES `Rezervavimas` (`rezervacijos_id`) ON DELETE SET NULL;
+
+-- Pardavėjas, automobilis, laikotarpis, eilutės ir priimtos sąlygos išrašymo momentu.
+-- NULL – sąskaita išrašyta prieš šį pakeitimą; jos turinys sudaromas iš dabartinio užsakymo.
+ALTER TABLE `Saskaitos`
+  ADD COLUMN `duomenys` JSON NULL;

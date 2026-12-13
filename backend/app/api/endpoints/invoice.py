@@ -11,6 +11,7 @@ from app.models import client as klientas_model
 from app.models.invoice import Invoice
 from app.api.deps import get_current_user
 from app.api.permissions import require_perm, Perm
+from app.services import invoice_service
 
 router = APIRouter(
     prefix="/invoices",
@@ -47,9 +48,12 @@ def get_all_invoices(db: Session = Depends(get_db)):
             Order.uzsakymo_busena.label("status"),
             func.coalesce(Invoice.gavejo_vardas, klientas_model.Client.vardas).label("client_first_name"),
             func.coalesce(Invoice.gavejo_pavarde, klientas_model.Client.pavarde).label("client_last_name"),
+            Invoice.duomenys.label("duomenys"),
         )
         .join(Order, Invoice.uzsakymo_id == Order.uzsakymo_id)
         .join(klientas_model.Client, Order.kliento_id == klientas_model.Client.kliento_id)
+        # Naujausios viršuje, kad ką tik išrašyta sąskaita būtų pirmame puslapyje.
+        .order_by(Invoice.saskaitos_id.desc())
     )
     # "query.column_descriptions" - SQLAlchemy žino visų .label()'intų stulpelių pavadinimus; čia jie naudojami, kad kiekvieną grąžintą eilutę (tuple) paverstume į žodyną su tais pačiais vardais.
     keys = [col["name"] for col in query.column_descriptions]
@@ -60,6 +64,13 @@ def get_all_invoices(db: Session = Depends(get_db)):
         if isinstance(d["invoice_date"], datetime):
             d["invoice_date"] = d["invoice_date"].date()
         raw_data.append(d)
+    # Prieš 007 migraciją išrašytos sąskaitos turinio neturi, todėl jis sudaromas iš dabartinio užsakymo.
+    legacy = {d["order_id"]: d["total"] for d in raw_data if d["duomenys"] is None}
+    if legacy:
+        orders = db.query(Order).filter(Order.uzsakymo_id.in_(list(legacy))).all()
+        details = invoice_service.build_details(db, [(order, legacy[order.uzsakymo_id]) for order in orders])
+        for d in raw_data:
+            d["duomenys"] = d["duomenys"] or details[d["order_id"]]
     return [
         {
             **invoice,
@@ -79,6 +90,8 @@ def create_invoice(invoice: InvoiceCreate, db: Session = Depends(get_db)):
     order = db.query(Order).filter(Order.uzsakymo_id == invoice.order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Užsakymas nerastas")
+    if order.uzsakymo_busena == "atšaukta":
+        raise HTTPException(status_code=409, detail="Atšauktam užsakymui sąskaitos išrašyti negalima.")
     # Praktiškai NIEKADA neįvyksta (Order.kliento_id yra NOT NULL užsienio raktas į Klientai, kurio ištrinti negalima, kol yra susietų užsakymų) - bet patikra palikta kaip apsauga nuo nenuspėtų duomenų nesuderinamumų.
     client = db.query(klientas_model.Client).filter(klientas_model.Client.kliento_id == order.kliento_id).first()
     if not client:
@@ -90,6 +103,7 @@ def create_invoice(invoice: InvoiceCreate, db: Session = Depends(get_db)):
         saskaitos_data=invoice.invoice_date,
         gavejo_vardas=client.vardas,
         gavejo_pavarde=client.pavarde,
+        duomenys=invoice_service.build_details(db, [(order, invoice.total)])[order.uzsakymo_id],
     )
     db.add(created)
     try:
@@ -109,6 +123,7 @@ def create_invoice(invoice: InvoiceCreate, db: Session = Depends(get_db)):
         "status": order.uzsakymo_busena,
         "client_first_name": client.vardas,
         "client_last_name": client.pavarde,
+        "duomenys": created.duomenys,
         "links": generate_invoice_links(created)
     }
 

@@ -1,5 +1,5 @@
 # SQLAlchemy modelis - Python klasė, kuri atitinka "Saskaitos" DB lentelę (žr. database/schema.sql).
-from sqlalchemy import Column, Integer, Numeric, Date, ForeignKey, String
+from sqlalchemy import JSON, Column, Integer, Numeric, Date, ForeignKey, String
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 from app.models.order import Order
@@ -16,6 +16,8 @@ class Invoice(Base):
     # Gavėjo vardas ir pavardė priklauso išrašytam dokumentui, todėl vėlesni profilio pakeitimai jų nekeičia.
     gavejo_vardas = Column(String(255), nullable=True)
     gavejo_pavarde = Column(String(255), nullable=True)
+    # Visas spausdinamas turinys išrašymo momentu (žr. services/invoice_service.py); NULL – sena sąskaita.
+    duomenys = Column(JSON(none_as_null=True), nullable=True)
 
     # Leidžia Python kode rašyti "invoice.uzsakymas" (susietas užsakymas), vietoj atskiros užklausos pagal uzsakymo_id.
     uzsakymas = relationship(Order, back_populates="saskaita")

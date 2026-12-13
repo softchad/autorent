@@ -1,4 +1,9 @@
-import { Document, Page, View, Text, StyleSheet, Font } from "@react-pdf/renderer";
+import { Document, Font, G, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import type { InvoiceOut } from "@/store/autorentApi";
+import { BRAND_PATHS, BRAND_VIEWBOX, LIGHTS } from "@/app/components/BrandMark";
+import { pluralLt } from "@/features/catalog/catalog";
+import { formatMoney } from "@/features/reservations/format";
+import { SLOGAN } from "@/utils/brand";
 
 Font.register({
   family: "Roboto",
@@ -7,448 +12,126 @@ Font.register({
     { src: "/fonts/Roboto-Bold.ttf", fontWeight: "bold" },
   ],
 });
-import type { InvoiceOut } from "@/store/autorentApi";
+// Be šito ilgi lietuviški žodžiai būtų skaidomi pagal anglų kalbos kėlimo taisykles.
+Font.registerHyphenationCallback((word) => [word]);
 
-const NAVY = "#05001D";
-const TEAL = "#0F597B";
-const WHITE = "#FFFFFF";
-const GRAY = "#2E2E2E";
-const LIGHT_BG = "#F0F4F8";
-const BORDER = "#DDE3EA";
-
-// Šviesaus fono ženkleliai - skaitomi IR nespalvotai (juodas tekstas šviesiame fone, aiškus kraštas); raktai TIKSLIAI sutampa su backend'o VALID_BUSENA (schemas/order.py), nes "invoice.status" realiai yra order.uzsakymo_busena, ne atskira sąskaitos būsena.
-const statusColors: Record<string, { bg: string; text: string; border: string }> = {
-  laukiama: { bg: "#FEF3C7", text: "#92400E", border: "#92400E" },
-  patvirtinta: { bg: "#DBEAFE", text: "#1E3A5F", border: "#1E3A5F" },
-  vykdoma: { bg: "#E0F2FE", text: "#0C4A6E", border: "#0C4A6E" },
-  užbaigta: { bg: "#DCF5E6", text: "#166534", border: "#166534" },
-  atšaukta: { bg: "#FEE2E2", text: "#991B1B", border: "#991B1B" },
-};
-
-export type OrderInfo = {
-  carName: string;
-  nuomos_data: string;
-  grazinimo_data: string;
-};
+// Lapas taupo dažus: baltas fonas, juodas tekstas, plonos linijos. Spalvoti tik logotipo žibintai, todėl nespalvotas spaudinys atrodo taip pat.
+const INK = "#000000";
+const LOGO_HEIGHT = 20;
 
 const s = StyleSheet.create({
-  page: {
-    fontFamily: "Roboto",
-    backgroundColor: WHITE,
-    paddingBottom: 60,
-  },
-
-  // Antraštė - baltas fonas taupo dažus, NAVY tekstas lieka pastorintas
-  header: {
-    backgroundColor: WHITE,
-    paddingHorizontal: 40,
-    paddingVertical: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  brandName: {
-    fontSize: 26,
-    fontFamily: "Roboto", fontWeight: "bold",
-    color: NAVY,
-    letterSpacing: 3,
-  },
-  brandTagline: {
-    fontSize: 9,
-    color: GRAY,
-    marginTop: 3,
-    letterSpacing: 1,
-  },
-  invoiceLabel: {
-    fontSize: 11,
-    color: TEAL,
-    letterSpacing: 3,
-    textAlign: "right",
-    marginBottom: 4,
-  },
-  invoiceNumber: {
-    fontSize: 22,
-    fontFamily: "Roboto", fontWeight: "bold",
-    color: NAVY,
-    textAlign: "right",
-  },
-
-  // Teal juostelė - viena spalvota linija, minimalus dažų naudojimas
-  accentBar: {
-    height: 4,
-    backgroundColor: TEAL,
-  },
-
-  // Informacijos skiltis
-  infoSection: {
-    flexDirection: "row",
-    paddingHorizontal: 40,
-    paddingTop: 28,
-    paddingBottom: 20,
-  },
-  infoLeft: {
-    flex: 1,
-    paddingRight: 20,
-  },
-  infoRight: {
-    flex: 1,
-    paddingLeft: 20,
-    borderLeftWidth: 1,
-    borderLeftColor: BORDER,
-  },
-  infoFieldLabel: {
-    fontSize: 7,
-    color: GRAY,
-    letterSpacing: 1.5,
-    marginBottom: 3,
-    marginTop: 12,
-  },
-  infoFieldValue: {
-    fontSize: 12,
-    color: NAVY,
-    fontFamily: "Roboto", fontWeight: "bold",
-  },
-  clientName: {
-    fontSize: 18,
-    fontFamily: "Roboto", fontWeight: "bold",
-    color: NAVY,
-    marginBottom: 2,
-  },
-  // Ženklelis - tik kraštas, matomas net nespalvotai atspausdinus
-  statusBadge: {
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    alignSelf: "flex-start",
-    marginTop: 4,
-    borderWidth: 1,
-  },
-  statusText: {
-    fontSize: 8,
-    fontFamily: "Roboto", fontWeight: "bold",
-    letterSpacing: 1,
-  },
-
-  // Nuomos informacijos eilutė
-  rentalSection: {
-    paddingHorizontal: 40,
-    marginBottom: 16,
-  },
-  rentalSectionTitle: {
-    fontSize: 8,
-    color: GRAY,
-    letterSpacing: 2,
-    marginBottom: 6,
-  },
-  rentalGrid: {
-    flexDirection: "row",
-    backgroundColor: LIGHT_BG,
-    borderRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  rentalCol: {
-    flex: 1,
-  },
-  rentalLabel: {
-    fontSize: 7,
-    color: GRAY,
-    letterSpacing: 1.5,
-    marginBottom: 3,
-  },
-  rentalValue: {
-    fontSize: 10,
-    color: NAVY,
-    fontFamily: "Roboto", fontWeight: "bold",
-  },
-
-  // Skiriamoji linija
-  divider: {
-    height: 1,
-    backgroundColor: BORDER,
-    marginHorizontal: 40,
-    marginVertical: 4,
-  },
-
-  // Lentelė
-  tableSection: {
-    paddingHorizontal: 40,
-    marginTop: 20,
-  },
-  tableSectionTitle: {
-    fontSize: 8,
-    color: GRAY,
-    letterSpacing: 2,
-    marginBottom: 8,
-  },
-  // Lentelės antraštė - baltas fonas, NAVY tekstas, TIK teal linija apačioje
-  tableHeader: {
-    flexDirection: "row",
-    backgroundColor: WHITE,
-    borderBottomWidth: 2,
-    borderBottomColor: TEAL,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    marginBottom: 2,
-  },
-  tableHeaderText: {
-    fontSize: 8,
-    color: NAVY,
-    fontFamily: "Roboto", fontWeight: "bold",
-    letterSpacing: 1,
-  },
-  tableRow: {
-    flexDirection: "row",
-    backgroundColor: LIGHT_BG,
-    borderRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginTop: 2,
-  },
-  colDescription: { flex: 3 },
-  colOrder: { flex: 1, textAlign: "center" },
-  colAmount: { flex: 1, textAlign: "right" },
-  tableRowText: {
-    fontSize: 10,
-    color: NAVY,
-  },
-  tableRowTextBold: {
-    fontSize: 10,
-    fontFamily: "Roboto", fontWeight: "bold",
-    color: NAVY,
-  },
-
-  // Bendra suma - baltas fonas su TEAL kraštu kairėje
-  totalSection: {
-    paddingHorizontal: 40,
-    marginTop: 20,
-    alignItems: "flex-end",
-  },
-  totalBox: {
-    backgroundColor: WHITE,
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    borderRightWidth: 1,
-    borderRightColor: BORDER,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    borderLeftWidth: 4,
-    borderLeftColor: TEAL,
-    borderRadius: 4,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    minWidth: 200,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  totalLabel: {
-    fontSize: 9,
-    color: GRAY,
-    letterSpacing: 2,
-  },
-  totalAmount: {
-    fontSize: 20,
-    fontFamily: "Roboto", fontWeight: "bold",
-    color: NAVY,
-  },
-
-  // Pastaba
-  noteSection: {
-    paddingHorizontal: 40,
-    marginTop: 24,
-  },
-  noteBox: {
-    backgroundColor: "#EBF4FA",
-    borderLeftWidth: 3,
-    borderLeftColor: TEAL,
-    borderRadius: 3,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  noteText: {
-    fontSize: 8,
-    color: NAVY,
-    lineHeight: 1.5,
-  },
-
-  // Poraštė - baltas fonas su TEAL linija viršuje
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: WHITE,
-    borderTopWidth: 2,
-    borderTopColor: TEAL,
-    paddingHorizontal: 40,
-    paddingVertical: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  footerLeft: {
-    fontSize: 8,
-    color: GRAY,
-  },
-  footerRight: {
-    fontSize: 8,
-    color: GRAY,
-    textAlign: "right",
-  },
+  page: { fontFamily: "Roboto", fontSize: 10, lineHeight: 1.45, color: INK, backgroundColor: "#FFFFFF", paddingVertical: 44, paddingHorizontal: 48 },
+  bold: { fontWeight: "bold" },
+  row: { flexDirection: "row", justifyContent: "space-between" },
+  logo: { flexDirection: "row", alignItems: "center", gap: 10 },
+  name: { fontSize: 15, fontWeight: "bold", letterSpacing: 4, lineHeight: 1 },
+  slogan: { fontSize: 8.5, marginTop: 7 },
+  title: { fontSize: 14, fontWeight: "bold", lineHeight: 1, marginBottom: 7 },
+  parties: { flexDirection: "row", gap: 32, marginTop: 32, marginBottom: 28 },
+  party: { flex: 1 },
+  label: { fontSize: 8.5, marginBottom: 3 },
+  line: { flexDirection: "row", paddingVertical: 7, borderBottomWidth: 0.5, borderBottomColor: INK },
+  head: { fontSize: 8.5, paddingVertical: 5, borderTopWidth: 0.5, borderTopColor: INK },
+  description: { flex: 1, paddingRight: 12 },
+  quantity: { width: 70, textAlign: "right" },
+  money: { width: 85, textAlign: "right" },
+  detail: { fontSize: 8.5 },
+  total: { flexDirection: "row", justifyContent: "flex-end", alignItems: "baseline", gap: 24, marginTop: 12, fontSize: 13, fontWeight: "bold" },
+  notes: { marginTop: 32, gap: 3 },
 });
 
-// "lt-LT" data formatas PDF'e - diena.mėnuo.metai tvarka, ne JAV formatas.
-function formatDate(d: string | Date) {
-  return new Date(d).toLocaleDateString("lt-LT");
-}
-
-// Dienų skaičius tarp nuomos pradžios/pabaigos - "Math.max(1, ...)" apsaugo nuo 0 dienų, jei abi datos sutaptų.
-function rentalDays(start: string, end: string): number {
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  return Math.max(1, Math.ceil(ms / (1000 * 60 * 60 * 24)));
-}
-
-// Būsenos ženklelis PDF'e - "?? {...}" atsarginis pilkas variantas, jei būsena nepažįstama (žr. statusColors aukščiau).
-function StatusBadge({ status }: { status: string }) {
-  const color = statusColors[status] ?? { bg: "#F3F4F6", text: "#374151", border: "#9CA3AF" };
+function Logo() {
+  const pair = (d: string, fill: string) => (
+    <>
+      <Path d={d} fill={fill} />
+      <G transform="translate(804, 0) scale(-1, 1)"><Path d={d} fill={fill} /></G>
+    </>
+  );
   return (
-    <View style={[s.statusBadge, { backgroundColor: color.bg, borderColor: color.border }]}>
-      <Text style={[s.statusText, { color: color.text }]}>
-        {status.toUpperCase()}
-      </Text>
-    </View>
+    <Svg viewBox={BRAND_VIEWBOX} style={{ height: LOGO_HEIGHT, width: (LOGO_HEIGHT * 804) / 284 }}>
+      <Path d={BRAND_PATHS.roof} fill={INK} />
+      <Path d={BRAND_PATHS.hood} fill={INK} />
+      {pair(BRAND_PATHS.mirror, INK)}
+      {pair(BRAND_PATHS.light, LIGHTS.sky)}
+    </Svg>
   );
 }
 
-// @react-pdf/renderer dokumentas - A4 sąskaitos PDF, generuojamas KLIENTO naršyklėje (žr. InvoiceDownloadButton.tsx); "orderInfo" pasirenkamas, nes nuomos informacija žemiau rodoma TIK kai jis yra.
-export default function InvoicePdfDocument({
-  invoice,
-  orderInfo,
-}: {
-  invoice: InvoiceOut;
-  orderInfo?: OrderInfo;
-}) {
+const quantityLabel = (quantity: number, unit: string) =>
+  `${quantity} ${unit === "para" ? pluralLt(quantity, "para", "paros", "parų") : unit}`;
+
+// Vieno A4 lapo sąskaita. Visas turinys ateina iš serverio (invoice.duomenys), todėl pakartotinai atspausdinta sąskaita nesikeičia.
+export default function InvoicePdfDocument({ invoice }: { invoice: InvoiceOut }) {
+  const details = invoice.duomenys;
+  const seller = details.pardavejas;
   return (
-    <Document
-      title={`AutoRent sąskaita nr. ${invoice.invoice_id}`}
-      author="AutoRent"
-    >
+    <Document title={`AutoRent sąskaita faktūra ${details.serija} ${invoice.invoice_id}`} author="AutoRent" language="lt">
       <Page size="A4" style={s.page}>
-
-        {/* Antraštė */}
-        <View style={s.header}>
+        <View style={s.row}>
           <View>
-            <Text style={s.brandName}>AUTORENT</Text>
-            <Text style={s.brandTagline}>AUTOMOBILIŲ NUOMA</Text>
-          </View>
-          <View>
-            <Text style={s.invoiceLabel}>SĄSKAITA-FAKTŪRA</Text>
-            <Text style={s.invoiceNumber}>Nr. {invoice.invoice_id}</Text>
-          </View>
-        </View>
-
-        {/* Teal juostelė */}
-        <View style={s.accentBar} />
-
-        {/* Informacijos skiltys */}
-        <View style={s.infoSection}>
-          <View style={s.infoLeft}>
-            <Text style={s.infoFieldLabel}>IŠRAŠYMO DATA</Text>
-            <Text style={s.infoFieldValue}>{formatDate(invoice.invoice_date)}</Text>
-
-            <Text style={s.infoFieldLabel}>SĄSKAITOS NR.</Text>
-            <Text style={s.infoFieldValue}>#{invoice.invoice_id}</Text>
-
-            <Text style={s.infoFieldLabel}>BŪSENA</Text>
-            <StatusBadge status={invoice.status} />
-          </View>
-
-          <View style={s.infoRight}>
-            <Text style={s.infoFieldLabel}>KLIENTAS</Text>
-            <Text style={s.clientName}>
-              {invoice.client_first_name} {invoice.client_last_name}
-            </Text>
-
-            <Text style={s.infoFieldLabel}>UŽSAKYMO NR.</Text>
-            <Text style={s.infoFieldValue}>#{invoice.order_id}</Text>
-          </View>
-        </View>
-
-        {/* Nuomos informacija - rodoma TIK kai turima užsakymo info */}
-        {orderInfo && (
-          <View style={s.rentalSection}>
-            <Text style={s.rentalSectionTitle}>NUOMOS INFORMACIJA</Text>
-            <View style={s.rentalGrid}>
-              <View style={s.rentalCol}>
-                <Text style={s.rentalLabel}>AUTOMOBILIS</Text>
-                <Text style={s.rentalValue}>{orderInfo.carName}</Text>
-              </View>
-              <View style={s.rentalCol}>
-                <Text style={s.rentalLabel}>NUOMOS LAIKOTARPIS</Text>
-                <Text style={s.rentalValue}>
-                  {formatDate(orderInfo.nuomos_data)} – {formatDate(orderInfo.grazinimo_data)}
-                </Text>
-              </View>
-              <View style={s.rentalCol}>
-                <Text style={s.rentalLabel}>DIENŲ SKAIČIUS</Text>
-                <Text style={s.rentalValue}>
-                  {rentalDays(orderInfo.nuomos_data, orderInfo.grazinimo_data)} d.
-                </Text>
-              </View>
+            <View style={s.logo}>
+              <Logo />
+              <Text style={s.name}>AUTORENT</Text>
             </View>
+            <Text style={s.slogan}>{SLOGAN}</Text>
           </View>
-        )}
-
-        <View style={s.divider} />
-
-        {/* Lentelė */}
-        <View style={s.tableSection}>
-          <Text style={s.tableSectionTitle}>PASLAUGOS</Text>
-
-          <View style={s.tableHeader}>
-            <Text style={[s.tableHeaderText, s.colDescription]}>APRAŠYMAS</Text>
-            <Text style={[s.tableHeaderText, s.colOrder]}>UŽSAKYMAS</Text>
-            <Text style={[s.tableHeaderText, s.colAmount]}>SUMA</Text>
-          </View>
-
-          <View style={s.tableRow}>
-            <Text style={[s.tableRowText, s.colDescription]}>
-              {orderInfo
-                ? `Automobilio nuoma — ${orderInfo.carName}`
-                : "Automobilio nuoma"}
-            </Text>
-            <Text style={[s.tableRowText, s.colOrder]}>#{invoice.order_id}</Text>
-            <Text style={[s.tableRowTextBold, s.colAmount]}>
-              {Number(invoice.total).toFixed(2)} €
-            </Text>
+          <View>
+            <Text style={s.title}>SĄSKAITA FAKTŪRA</Text>
+            <Text>Serija {details.serija} Nr. {invoice.invoice_id}</Text>
+            <Text>Išrašyta {invoice.invoice_date}</Text>
           </View>
         </View>
 
-        {/* Bendra suma */}
-        <View style={s.totalSection}>
-          <View style={s.totalBox}>
-            <Text style={s.totalLabel}>IŠ VISO</Text>
-            <Text style={s.totalAmount}>{Number(invoice.total).toFixed(2)} €</Text>
+        <View style={s.parties}>
+          <View style={s.party}>
+            <Text style={s.label}>Pardavėjas</Text>
+            <Text style={s.bold}>{seller.pavadinimas}</Text>
+            <Text>Įmonės kodas {seller.imones_kodas}</Text>
+            <Text>{seller.pvm}</Text>
+            <Text>{seller.adresas}</Text>
+            <Text>{seller.telefonas}, {seller.el_pastas}</Text>
+          </View>
+          <View style={s.party}>
+            <Text style={s.label}>Pirkėjas</Text>
+            <Text style={s.bold}>{invoice.client_first_name} {invoice.client_last_name}</Text>
+            <Text>Užsakymo Nr. {invoice.order_id}</Text>
           </View>
         </View>
 
-        {/* Pastaba */}
-        <View style={s.noteSection}>
-          <View style={s.noteBox}>
-            <Text style={s.noteText}>
-              Ši sąskaita-faktūra yra automatiškai sugeneruota AutoRent sistemos.
-              Kilus klausimų, kreipkitės el. paštu: buhaltere@autorent.lt
-            </Text>
+        <View style={[s.line, s.head]}>
+          <Text style={s.description}>Aprašymas</Text>
+          <Text style={s.quantity}>Kiekis</Text>
+          <Text style={s.money}>Kaina</Text>
+          <Text style={s.money}>Suma</Text>
+        </View>
+        {details.eilutes.map((line, index) => (
+          <View key={index} style={s.line} wrap={false}>
+            <View style={s.description}>
+              <Text>{line.pavadinimas}</Text>
+              {index === 0 && (
+                <Text style={s.detail}>
+                  {details.automobilis}, {details.valstybinis_numeris}, {details.nuo} – {details.iki}
+                </Text>
+              )}
+            </View>
+            <Text style={s.quantity}>{quantityLabel(line.kiekis, line.vienetas)}</Text>
+            <Text style={s.money}>{formatMoney(line.kaina)}</Text>
+            <Text style={s.money}>{formatMoney(line.suma)}</Text>
           </View>
+        ))}
+        <View style={s.total}>
+          <Text>Iš viso</Text>
+          <Text>{formatMoney(Number(invoice.total))}</Text>
         </View>
 
-        {/* Poraštė */}
-        <View style={s.footer} fixed>
-          <Text style={s.footerLeft}>AutoRent © {new Date().getFullYear()}</Text>
-          <Text style={s.footerRight}>autorent.lt</Text>
+        <View style={s.notes}>
+          <Text>{details.apmokejimas}</Text>
+          <Text>
+            {details.salygos
+              ? `Nuomos sąlygos: versija ${details.salygos.versija}, priimta ${details.salygos.priimta}, autorent.lt/nuomos-taisykles`
+              : "Nuomos sąlygos: autorent.lt/nuomos-taisykles"}
+          </Text>
         </View>
-
       </Page>
     </Document>
   );

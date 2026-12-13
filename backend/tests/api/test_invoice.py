@@ -228,3 +228,21 @@ def test_invoice_recipient_survives_profile_change(prepared_order, auth_headers,
     invoices = client.get("/api/v1/invoices/", headers=auth_headers).json()
     issued = next(invoice for invoice in invoices if invoice["invoice_id"] == original["invoice_id"])
     assert issued["client_first_name"] == original["client_first_name"]
+
+
+# Atšauktam užsakymui sąskaita neišrašoma; taisyklė galioja ir tiesioginei užklausai, ne tik portalo mygtukui.
+def test_cancelled_order_cannot_be_invoiced(example_invoice_data, auth_headers):
+    order_id = example_invoice_data["order_id"]
+    cancelled = client.put(f"/api/v1/orders/{order_id}", json={"uzsakymo_busena": "atšaukta"}, headers=auth_headers)
+    assert cancelled.status_code == 200, cancelled.text
+
+    response = client.post("/api/v1/invoices/", json=example_invoice_data, headers=auth_headers)
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Atšauktam užsakymui sąskaitos išrašyti negalima."
+    assert all(i["order_id"] != order_id for i in client.get("/api/v1/invoices/", headers=auth_headers).json())
+
+
+def test_orders_are_listed_newest_first(prepared_order, auth_headers):
+    ids = [order["uzsakymo_id"] for order in client.get("/api/v1/orders/", headers=auth_headers).json()]
+    assert ids[0] == prepared_order
+    assert ids == sorted(ids, reverse=True)

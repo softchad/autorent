@@ -1234,6 +1234,36 @@ export type ResolveRequest = {
 export type SeenRequest = {
   zinutes_id: number;
 };
+export type InvoiceSeller = {
+  pavadinimas: string;
+  imones_kodas: string;
+  adresas: string;
+  pvm: string;
+  telefonas: string;
+  el_pastas: string;
+};
+export type InvoiceLine = {
+  pavadinimas: string;
+  kiekis: number;
+  vienetas: string;
+  kaina: number;
+  suma: number;
+};
+export type InvoiceTerms = {
+  versija: string;
+  priimta: string;
+};
+export type InvoiceDetails = {
+  serija: string;
+  pardavejas: InvoiceSeller;
+  automobilis: string;
+  valstybinis_numeris: string;
+  nuo: string;
+  iki: string;
+  eilutes: InvoiceLine[];
+  apmokejimas: string;
+  salygos: InvoiceTerms | null;
+};
 export type InvoiceOut = {
   order_id: number;
   total: number;
@@ -1243,6 +1273,7 @@ export type InvoiceOut = {
   status: string;
   client_first_name: string;
   client_last_name: string;
+  duomenys: InvoiceDetails;
   links: {
     [key: string]: any;
   }[];

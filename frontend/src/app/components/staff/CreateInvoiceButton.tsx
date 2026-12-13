@@ -35,9 +35,9 @@ export default function CreateInvoiceButton({
   const [date, setDate] = useState(() => localISO(new Date()));
   const [createInvoice, { isLoading }] = useCreateInvoiceMutation();
 
-  // Užsakymai, kurie DAR NETURI susietos sąskaitos - jau nusąskaitytus praleidžia iš sąrašo.
+  // Siūlomi tik užsakymai be sąskaitos; atšauktam užsakymui jos išrašyti negalima (invoice.py create_invoice).
   const availableOrders = useMemo(
-    () => orders.filter((o) => !invoices.some((inv) => inv.order_id === o.uzsakymo_id)),
+    () => orders.filter((o) => o.uzsakymo_busena !== "atšaukta" && !invoices.some((inv) => inv.order_id === o.uzsakymo_id)),
     [orders, invoices]
   );
 
@@ -136,7 +136,7 @@ export default function CreateInvoiceButton({
               </select>
               {availableOrders.length === 0 && (
                 <p className="text-xs text-muted mt-1">
-                  Visi užsakymai jau turi sąskaitas.
+                  Nėra užsakymų, kuriems galima išrašyti sąskaitą.
                 </p>
               )}
             </div>
