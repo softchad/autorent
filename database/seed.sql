@@ -289,16 +289,16 @@ INSERT INTO `Uzsakymai` (
 (5, 29, 1, '2026-10-09', '2026-10-15', 5, 5, 330.00, 'užbaigta', FALSE),
 (6, 22, 9, '2026-10-13', '2026-10-27', 7, 6, 700.00, 'vykdoma', FALSE),
 (5, 29, 7, '2026-10-16', '2026-10-21', 8, 8, 275.00, 'vykdoma', TRUE),
-(4, 27, 10, '2026-10-18', '2026-10-21', 9, 3, 300.00, 'vykdoma', FALSE),
+(4, 37, 10, '2026-10-18', '2026-10-21', 9, 3, 300.00, 'vykdoma', FALSE),
 (8, 27, 6, '2026-10-18', '2026-10-25', 4, 4, 700.00, 'vykdoma', FALSE),
 (3, 28, 8, '2026-10-19', '2026-11-02', 9, 8, 420.00, 'vykdoma', FALSE),
 (2, 25, 7, '2026-10-20', '2026-10-24', 2, 2, 180.00, 'patvirtinta', FALSE),
-(1, 25, 6, '2026-10-22', '2026-10-25', 1, 5, 135.00, 'laukiama', FALSE),
+(1, 55, 6, '2026-10-22', '2026-10-25', 1, 5, 135.00, 'laukiama', FALSE),
 (4, 27, 9, '2026-10-25', '2026-10-29', 7, 10, 400.00, 'patvirtinta', FALSE),
 (3, 23, 2, '2026-10-28', '2026-11-01', 10, 7, 320.00, 'laukiama', FALSE);
 
 -- ----------------------------------------------------------------
--- Rezervavimas (35 + 708 + 17 papildomų = 760 eil.) — išankstinis, ateities susidomėjimas (šiandien .. vasaris), NESUSIETAS automatiškai su Uzsakymai (žinomas, sąmoningas apribojimas - rezervacija NEpersikelia į užsakymą automatiškai, darbuotojas kuria užsakymą atskirai); papildomas 708 eil. blokas žemiau užtikrina, kad KIEKVIENAM automobiliui lapkritis-vasaris mėnesiai turėtų bent ~40% užimtų dienų (kalendoriaus demonstracijai).
+-- Rezervavimas (35 + 708 + 17 papildomų = 760 eil., įkėlus lieka 680, žr. failo pabaigą) — išankstinis, ateities susidomėjimas (šiandien .. vasaris), NESUSIETAS automatiškai su Uzsakymai (žinomas, sąmoningas apribojimas - rezervacija NEpersikelia į užsakymą automatiškai, darbuotojas kuria užsakymą atskirai); papildomas 708 eil. blokas žemiau užtikrina, kad KIEKVIENAM automobiliui lapkritis-vasaris mėnesiai turėtų bent ~40% užimtų dienų (kalendoriaus demonstracijai).
 -- ----------------------------------------------------------------
 
 INSERT INTO `Rezervavimas` (
@@ -1185,31 +1185,31 @@ INSERT INTO `Pokalbiai` (
     '2026-05-21 09:00:00', '2026-05-21 09:40:00'),
 (2, 9,    'Noriu pakeisti atsiėmimo vietą',              'atsiemimas_grazinimas','laukiama_kliento', 13,
     NULL, 1, 2,
-    '2026-05-23 11:15:00', '2026-05-23 11:50:00'),
+    '2026-10-19 11:15:00', '2026-10-19 11:50:00'),
 (3, NULL, 'Neveikia kondicionierius automobilyje',       'automobilis',           'atvira',           7,
     NULL, 1, NULL,
-    '2026-05-27 08:30:00', '2026-05-27 08:30:00'),
+    '2026-10-20 16:30:00', '2026-10-20 16:30:00'),
 (5, 1,    'Klausimas dėl sąskaitos sumos',                'saskaita',              'sprendziama',      22,
     NULL, 2, 2,
-    '2026-06-02 10:00:00', '2026-06-02 10:30:00'),
+    '2026-10-20 10:00:00', '2026-10-20 10:30:00'),
 (7, 10,   'Kaip pakeisti telefono numerį paskyroje?',    'paskyra',               'isspresta',        NULL,
     'Klientas pats pasikeitė telefono numerį paskyros profilio skiltyje.', 3, 3,
     '2026-06-10 16:00:00', '2026-06-10 16:20:00'),
 (1, NULL, 'Ar taikomi nuolaidų kodai nuolatiniams klientams?', 'kita',             'atvira',           NULL,
     NULL, 1, NULL,
-    '2026-10-15 09:00:00', '2026-10-15 09:00:00'),
+    '2026-10-20 18:10:00', '2026-10-20 18:10:00'),
 (2, 9, 'Pamirstas slaptazodis', 'paskyra', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (pamirstas slaptazodis).', 2, 2, '2026-01-01 13:00:00', '2026-01-01 15:00:00'),
 (10, 10, 'Bendras klausimas apie nuomos sąlygas', 'kita', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (bendras klausimas apie nuomos sąlygas).', 2, 2, '2026-02-04 15:00:00', '2026-02-05 10:00:00'),
 (6, 9, 'Ar galima pakeisti rezervacijos datą?', 'rezervacija', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (ar galima pakeisti rezervacijos datą?).', 3, 3, '2026-02-21 09:00:00', '2026-02-22 17:00:00'),
 (2, 9, 'Pamirstas slaptazodis', 'paskyra', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (pamirstas slaptazodis).', 2, 2, '2026-03-23 16:00:00', '2026-03-24 02:00:00'),
-(7, 2, 'PVM sąskaitos faktūros klausimas', 'saskaita', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (pvm sąskaitos faktūros klausimas).', 2, 2, '2026-04-12 09:00:00', '2026-04-12 17:00:00'),
+(7, 2, 'Sąskaita įmonės vardu', 'saskaita', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (sąskaita įmonės vardu).', 2, 2, '2026-04-12 09:00:00', '2026-04-12 17:00:00'),
 (3, 5, 'Klausimas apie automobilio komplektaciją', 'automobilis', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (klausimas apie automobilio komplektaciją).', 2, 2, '2026-04-19 13:00:00', '2026-04-19 17:00:00'),
-(2, 2, 'Klausimas apie automobilio komplektaciją', 'automobilis', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (klausimas apie automobilio komplektaciją).', 2, 2, '2026-04-27 10:00:00', '2026-04-28 03:00:00'),
+(2, 2, 'Klausimas apie automobilio komplektaciją', 'automobilis', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (klausimas apie automobilio komplektaciją).', 2, 2, '2026-04-27 10:00:00', '2026-04-28 09:00:00'),
 (4, 9, 'Pamirstas slaptazodis', 'paskyra', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (pamirstas slaptazodis).', 2, 2, '2026-05-10 08:00:00', '2026-05-11 04:00:00'),
 (4, 3, 'Ar galima pakeisti rezervacijos datą?', 'rezervacija', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (ar galima pakeisti rezervacijos datą?).', 3, 3, '2026-07-02 12:00:00', '2026-07-03 07:00:00'),
 (10, 3, 'Vėlavimas atsiimant automobilį', 'atsiemimas_grazinimas', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (vėlavimas atsiimant automobilį).', 2, 2, '2026-07-05 10:00:00', '2026-07-05 13:00:00'),
 (1, 7, 'Vėlavimas atsiimant automobilį', 'atsiemimas_grazinimas', 'isspresta', NULL, 'Klausimas išspręstas pokalbio metu (vėlavimas atsiimant automobilį).', 2, 2, '2026-08-17 14:00:00', '2026-08-17 20:00:00'),
-(7, NULL, 'Ar galima pakeisti rezervacijos datą?', 'rezervacija', 'atvira', NULL, NULL, 1, NULL, '2026-10-11 15:00:00', '2026-10-11 15:00:00');
+(7, NULL, 'Ar galima pakeisti rezervacijos datą?', 'rezervacija', 'atvira', NULL, NULL, 1, NULL, '2026-10-19 15:00:00', '2026-10-19 15:00:00');
 
 INSERT INTO `Pokalbio_Zinutes` (
     `pokalbio_id`, `autoriaus_tipas`, `kliento_id`, `darbuotojo_id`, `tekstas`, `sukurimo_data`
@@ -1218,19 +1218,19 @@ INSERT INTO `Pokalbio_Zinutes` (
 (1, 'darbuotojas', NULL, 5,    'Sveiki, taip, galime pratęsti. Papildomos 2 dienos kainuotų 80€. Ar patvirtinate?', '2026-05-21 09:20:00'),
 (1, 'klientas',    1,    NULL, 'Taip, prašau patvirtinti.',                                                        '2026-05-21 09:35:00'),
 (1, 'darbuotojas', NULL, 5,    'Patvirtinta, rezervacija atnaujinta. Iki pasimatymo!',                             '2026-05-21 09:40:00'),
-(2, 'klientas',    2,    NULL, 'Ar galima automobilį atsiimti Kaune, o grąžinti Vilniuje?',                        '2026-05-23 11:15:00'),
-(2, 'darbuotojas', NULL, 9,    'Taip, bet taikomas 15€ pervežimo mokestis. Ar sutinkate su šia sąlyga?',           '2026-05-23 11:50:00'),
-(3, 'klientas',    3,    NULL, 'Sveiki, automobilyje neveikia kondicionierius, ar galite patikrinti?',             '2026-05-27 08:30:00'),
-(4, 'klientas',    5,    NULL, 'Sąskaitoje suma 200€, bet man buvo žadėta 180€ su nuolaida. Kodėl skirtumas?',     '2026-06-02 10:00:00'),
-(4, 'darbuotojas', NULL, 1,    'Patikrinsiu su buhalterija ir atsakysiu artimiausiu metu.',                        '2026-06-02 10:30:00'),
+(2, 'klientas',    2,    NULL, 'Ar galima automobilį atsiimti Kaune, o grąžinti Vilniuje?',                        '2026-10-19 11:15:00'),
+(2, 'darbuotojas', NULL, 9,    'Automobilis grąžinamas tame pačiame padalinyje. Galime pasiūlyti automobilį Vilniuje. Ar tiktų?',           '2026-10-19 11:50:00'),
+(3, 'klientas',    3,    NULL, 'Sveiki, automobilyje neveikia kondicionierius, ar galite patikrinti?',             '2026-10-20 16:30:00'),
+(4, 'klientas',    5,    NULL, 'Sąskaitoje suma 200€, bet man buvo žadėta 180€ su nuolaida. Kodėl skirtumas?',     '2026-10-20 10:00:00'),
+(4, 'darbuotojas', NULL, 1,    'Patikrinsiu su buhalterija ir atsakysiu artimiausiu metu.',                        '2026-10-20 10:30:00'),
 (5, 'klientas',    7,    NULL, 'Sveiki, kaip galėčiau pasikeisti telefono numerį paskyroje?',                     '2026-06-10 16:00:00'),
 (5, 'darbuotojas', NULL, 10,   'Sveiki, tai galite padaryti patys - paskyros puslapyje, skiltyje "Profilis".',     '2026-06-10 16:10:00'),
 (5, 'klientas',    7,    NULL, 'Ačiū, radau, pavyko!',                                                             '2026-06-10 16:20:00'),
-(6, 'klientas',    1,    NULL, 'Ar turite nuolaidų kodų nuolatiniams klientams?',                                  '2026-10-15 09:00:00'),
+(6, 'klientas',    1,    NULL, 'Ar turite nuolaidų kodų nuolatiniams klientams?',                                  '2026-10-20 18:10:00'),
 (7, 'klientas', 2, NULL, 'Nepavyksta prisijungti, ar galite atstatyti slaptažodį?', '2026-01-01 13:00:00'),
 (7, 'darbuotojas', NULL, 9, 'Prisijungimo atstatymas galimas per nuorodą Pamiršau slaptažodį prisijungimo lange.', '2026-01-01 15:00:00'),
 (8, 'klientas', 10, NULL, 'Koks minimalus vairuotojo amžius nuomai?', '2026-02-04 15:00:00'),
-(8, 'darbuotojas', NULL, 10, 'Minimalus amžius - 21 metai ir vairuotojo pažymėjimas ne mažiau 2 metų.', '2026-02-05 10:00:00'),
+(8, 'darbuotojas', NULL, 10, 'Vairuotojas turi būti sulaukęs 18 metų ir turėti galiojantį vairuotojo pažymėjimą.', '2026-02-05 10:00:00'),
 (9, 'klientas', 6, NULL, 'Sveiki, norėčiau pakeisti rezervacijos datą savaitei vėliau, ar įmanoma?', '2026-02-21 09:00:00'),
 (9, 'darbuotojas', NULL, 9, 'Sveiki, taip, galime perkelti datą be papildomo mokesčio, jei automobilis laisvas.', '2026-02-22 04:00:00'),
 (9, 'klientas', 6, NULL, 'Puiku, dėkoju!', '2026-02-22 17:00:00'),
@@ -1238,10 +1238,10 @@ INSERT INTO `Pokalbio_Zinutes` (
 (10, 'darbuotojas', NULL, 9, 'Prisijungimo atstatymas galimas per nuorodą Pamiršau slaptažodį prisijungimo lange.', '2026-03-24 02:00:00'),
 (11, 'klientas', 7, NULL, 'Ar galite išrašyti sąskaitą įmonės vardu, ne asmeniui?', '2026-04-12 09:00:00'),
 (11, 'darbuotojas', NULL, 2, 'Taip, atsiųskite įmonės rekvizitus ir perrašysime sąskaitą.', '2026-04-12 17:00:00'),
-(12, 'klientas', 3, NULL, 'Ar automobilyje yra žieminės padangos šiuo metu?', '2026-04-19 13:00:00'),
-(12, 'darbuotojas', NULL, 5, 'Taip, visi mūsų automobiliai šiuo sezonu su žieminėmis padangomis.', '2026-04-19 17:00:00'),
-(13, 'klientas', 2, NULL, 'Ar automobilyje yra žieminės padangos šiuo metu?', '2026-04-27 10:00:00'),
-(13, 'darbuotojas', NULL, 2, 'Taip, visi mūsų automobiliai šiuo sezonu su žieminėmis padangomis.', '2026-04-28 03:00:00'),
+(12, 'klientas', 3, NULL, 'Ar automobilyje yra navigacija?', '2026-04-19 13:00:00'),
+(12, 'darbuotojas', NULL, 5, 'Komplektacija nurodyta kiekvieno automobilio puslapyje.', '2026-04-19 17:00:00'),
+(13, 'klientas', 2, NULL, 'Ar automobilyje yra navigacija?', '2026-04-27 10:00:00'),
+(13, 'darbuotojas', NULL, 2, 'Komplektacija nurodyta kiekvieno automobilio puslapyje.', '2026-04-28 09:00:00'),
 (14, 'klientas', 4, NULL, 'Nepavyksta prisijungti, ar galite atstatyti slaptažodį?', '2026-05-10 08:00:00'),
 (14, 'darbuotojas', NULL, 9, 'Prisijungimo atstatymas galimas per nuorodą Pamiršau slaptažodį prisijungimo lange.', '2026-05-11 04:00:00'),
 (15, 'klientas', 4, NULL, 'Sveiki, norėčiau pakeisti rezervacijos datą savaitei vėliau, ar įmanoma?', '2026-07-02 12:00:00'),
@@ -1251,10 +1251,65 @@ INSERT INTO `Pokalbio_Zinutes` (
 (16, 'darbuotojas', NULL, 3, 'Ne, pusvalandžio vėlavimas visiškai priimtinas, lauksime.', '2026-07-05 13:00:00'),
 (17, 'klientas', 1, NULL, 'Atvyksiu pusvalandžiu vėliau nei sutarta, ar tai problema?', '2026-08-17 14:00:00'),
 (17, 'darbuotojas', NULL, 7, 'Ne, pusvalandžio vėlavimas visiškai priimtinas, lauksime.', '2026-08-17 20:00:00'),
-(18, 'klientas', 7, NULL, 'Sveiki, norėčiau pakeisti rezervacijos datą savaitei vėliau, ar įmanoma?', '2026-10-11 15:00:00');
+(18, 'klientas', 7, NULL, 'Sveiki, norėčiau pakeisti rezervacijos datą savaitei vėliau, ar įmanoma?', '2026-10-19 15:00:00');
 
 -- Vidinė pastaba prie 4-ojo pokalbio (sąskaitos ginčas) - matoma TIK darbuotojams.
 INSERT INTO `Pokalbio_Pastabos` (`pokalbio_id`, `darbuotojo_id`, `tekstas`, `sukurimo_data`) VALUES
-(4, 1, 'Patikrinau - nuolaidos kodas nebuvo pritaikytas sistemoje per klaidą, reikia rankiniu būdu perskaičiuoti sąskaitą.', '2026-06-02 10:35:00');
+(4, 1, 'Patikrinau - nuolaidos kodas nebuvo pritaikytas sistemoje per klaidą, reikia rankiniu būdu perskaičiuoti sąskaitą.', '2026-10-20 10:35:00');
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ----------------------------------------------------------------
+-- Datos pastumiamos iki įkėlimo dienos, kad demonstracija bet kada atrodytų kaip šiandien veikianti įmonė.
+-- Aukščiau įrašytų duomenų „šiandien“: 2026-10-21 (užsakymai, sąskaitos, pokalbiai, automobiliai) ir 2026-11-18 (rezervacijos).
+-- ----------------------------------------------------------------
+
+SET @senas_saugus_rezimas = @@SQL_SAFE_UPDATES;
+SET SQL_SAFE_UPDATES = 0;
+SET @dienos = DATEDIFF(CURDATE(), '2026-10-21');
+SET @rezervaciju_dienos = DATEDIFF(CURDATE(), '2026-11-18');
+
+UPDATE `Klientai` SET `registracijos_data` = `registracijos_data` + INTERVAL @dienos DAY;
+UPDATE `Automobiliai` SET `technikines_galiojimas` = `technikines_galiojimas` + INTERVAL @dienos DAY;
+UPDATE `Uzsakymai` SET
+  `nuomos_data` = `nuomos_data` + INTERVAL @dienos DAY,
+  `grazinimo_data` = `grazinimo_data` + INTERVAL @dienos DAY;
+-- Būsimo užsakymo sąskaita išrašyta iš anksto, todėl jos data – ne vėlesnė nei dabar.
+UPDATE `Saskaitos` SET `saskaitos_data` = LEAST(`saskaitos_data` + INTERVAL @dienos DAY, NOW());
+UPDATE `Pokalbiai` SET
+  `sukurimo_data` = `sukurimo_data` + INTERVAL @dienos DAY,
+  `atnaujinimo_data` = `atnaujinimo_data` + INTERVAL @dienos DAY;
+UPDATE `Pokalbio_Zinutes` SET `sukurimo_data` = `sukurimo_data` + INTERVAL @dienos DAY;
+UPDATE `Pokalbio_Pastabos` SET `sukurimo_data` = `sukurimo_data` + INTERVAL @dienos DAY;
+UPDATE `Rezervavimas` SET
+  `rezervacijos_pradzia` = `rezervacijos_pradzia` + INTERVAL @rezervaciju_dienos DAY,
+  `rezervacijos_pabaiga` = `rezervacijos_pabaiga` + INTERVAL @rezervaciju_dienos DAY;
+
+-- Nelieka praeityje pamirštų rezervacijų: nepatvirtintų laiku ir prasidėjusių, bet neišduotų.
+DELETE FROM `Rezervavimas`
+WHERE `rezervacijos_pradzia` < CURDATE()
+  AND (`busena` = 'laukia' OR (`busena` = 'patvirtinta' AND `rezervacijos_pabaiga` >= CURDATE()))
+  AND `rezervacijos_id` NOT IN (SELECT `rezervacijos_id` FROM `Pokalbiai` WHERE `rezervacijos_id` IS NOT NULL);
+
+-- Darbuotojo patvirtinimo laukia tik artimiausios savaitės rezervacijos, tolimesnės jau patvirtintos.
+UPDATE `Rezervavimas` SET `busena` = 'patvirtinta'
+WHERE `busena` = 'laukia' AND `rezervacijos_pradzia` > CURDATE() + INTERVAL 7 DAY;
+
+-- Rezervacija nepersidengia su to paties automobilio aktyvia nuoma.
+DELETE r FROM `Rezervavimas` r
+JOIN `Uzsakymai` u ON u.`automobilio_id` = r.`automobilio_id`
+  AND u.`uzsakymo_busena` IN ('laukiama', 'patvirtinta', 'vykdoma')
+  AND u.`nuomos_data` < r.`rezervacijos_pabaiga` AND r.`rezervacijos_pradzia` < u.`grazinimo_data`
+WHERE r.`busena` <> 'atšaukta'
+  AND r.`rezervacijos_id` NOT IN (SELECT `rezervacijos_id` FROM `Pokalbiai` WHERE `rezervacijos_id` IS NOT NULL);
+
+-- Prasidėjęs patvirtintas užsakymas jau išduotas klientui.
+UPDATE `Uzsakymai` SET `uzsakymo_busena` = 'vykdoma'
+WHERE `uzsakymo_busena` = 'patvirtinta' AND `nuomos_data` < CURDATE() AND `grazinimo_data` >= CURDATE();
+
+-- Išnuomoti rodomi tik tie automobiliai, kuriuos šiuo metu turi klientas.
+UPDATE `Automobiliai` SET `automobilio_statusas` = 'laisvas' WHERE `automobilio_statusas` = 'isnuomotas';
+UPDATE `Automobiliai` SET `automobilio_statusas` = 'isnuomotas'
+WHERE `automobilio_id` IN (SELECT `automobilio_id` FROM `Uzsakymai` WHERE `uzsakymo_busena` = 'vykdoma');
+
+SET SQL_SAFE_UPDATES = @senas_saugus_rezimas;
