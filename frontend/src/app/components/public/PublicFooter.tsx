@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { FaFacebook, FaXTwitter, FaYoutube, FaInstagram } from "react-icons/fa6";
+import { SLOGAN } from "@/utils/brand";
 import { BrandLockup } from "@/app/components/BrandMark";
 
 const companyLinks = [
@@ -37,7 +38,7 @@ export default function PublicFooter() {
           <div>
             <BrandLockup light="sky" className="mb-3" />
             <p className="text-sm text-muted leading-relaxed">
-              Automobilių nuoma be rūpesčių, nuo paieškos iki grąžinimo.
+              {SLOGAN}.
             </p>
           </div>
 
@@ -99,7 +100,7 @@ export default function PublicFooter() {
 
         <div className="mt-10 border-t border-line pt-6 flex flex-col-reverse items-center gap-4 sm:flex-row sm:justify-between">
           <div className="flex flex-col items-center gap-1 sm:items-start">
-            <p className="text-xs text-dim">© {new Date().getFullYear()} AutoRent. Visos teisės saugomos.</p>
+            <p className="text-xs text-dim" suppressHydrationWarning>© {new Date().getFullYear()} AutoRent. Visos teisės saugomos.</p>
             <p className="flex items-center gap-1.5 text-xs text-dim">
               <span className="flex h-3 w-4 flex-col overflow-hidden rounded-[2px]">
                 <span className="flex-1 bg-[#FDB913]" />

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import HomeClient from "@/app/components/public/HomeClient";
+import { SLOGAN } from "@/utils/brand";
 
 // Specialus Next.js eksportas (metadata) - sistema PATI sudeda šiuos laukus į <head> (title/description), skaito IR paieškos sistemos, IR nuorodos peržiūra soc. tinkluose.
 export const metadata: Metadata = {
-  title: "AutoRent: automobilių nuoma internetu visoje Lietuvoje",
+  title: `${SLOGAN}: AutoRent`,
   description:
     "Peržiūrėk AutoRent automobilių parką internetu be registracijos. Palygink kainas pagal kuro tipą ir kėbulo klasę, atsiimk viename iš 10 miestų Lietuvoje.",
 };

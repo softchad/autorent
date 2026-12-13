@@ -1,4 +1,4 @@
-"""Nuomos sąlygų tekstai, kuriuos per /public/rental-info rodo mobilioji programėlė."""
+"""Visi nuomos sąlygų tekstai: svetainė, programėlė ir rezervacijos patvirtinimas juos gauna tik iš čia."""
 
 from app.services import booking_rules
 
@@ -40,7 +40,7 @@ def get_rental_info() -> dict:
 
 
 # Versija apima visą get_terms() turinį, įskaitant draudimo ir užsienio skyrius bei booking_rules valandas.
-TERMS_VERSION = "2026-12-11"
+TERMS_VERSION = "2026-12-12"
 
 FREE_CANCELLATION_HOURS = 48
 LATE_CANCELLATION_FEE_DAYS = 1
@@ -54,6 +54,7 @@ def _section_price() -> dict:
             "Nuomos kaina skaičiuojama taip: nuomos parų skaičius × paros kaina, pridėjus pasirinktas papildomas paslaugas.",
             "Kaina užfiksuojama rezervacijos patvirtinimo metu ir vėliau nesikeičia.",
             "Kaina nepriklauso nuo pilietybės ar gyvenamosios šalies.",
+            "Už nuomą sumokama padalinyje atsiimant automobilį.",
         ],
     }
 
@@ -65,7 +66,9 @@ def _section_pickup() -> dict:
         "punktai": [
             f"Automobilis paimamas pirmą nuomos dieną nuo {booking_rules.PICKUP_FROM_HOUR}:00 iki {booking_rules.PICKUP_TO_HOUR}:00 jūsų pasirinktu laiku.",
             f"Automobilis grąžinamas paskutinę nuomos dieną iki {booking_rules.RETURN_BY_HOUR}:00 tame pačiame padalinyje.",
-            "Atsiimant reikia galiojančio vairuotojo pažymėjimo ir asmens dokumento.",
+            "Vairuotojas turi būti sulaukęs 18 metų.",
+            "Atsiimant reikia galiojančio vairuotojo pažymėjimo ir asmens dokumento. Rekomenduojame turėti ir rezervacijos patvirtinimą.",
+            "Automobilį grąžinkite su tokiu pačiu kuro kiekiu, koks užfiksuotas perdavimo metu.",
         ],
     }
 

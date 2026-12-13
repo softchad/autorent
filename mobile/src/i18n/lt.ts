@@ -28,7 +28,8 @@ export const lt = {
   },
   // Pirmojo paleidimo ekranas.
   onboarding: {
-    headline: 'Atrask automobilį, kuris tavo kelionę pavers ypatinga.',
+    // Vienintelis AutoRent šūkis. Svetainėje ir sąskaitoje tas pats tekstas – frontend/src/utils/brand.ts: keičiant pakeisti abu.
+    headline: 'Automobilių nuoma be rūpesčių visoje Lietuvoje',
     slide: 'Pradėk kelionę',
     slideHint: 'Patraukite mygtuką į dešinę arba aktyvinkite jį, kad pradėtumėte naudotis programėle',
     skip: 'Tęsti',

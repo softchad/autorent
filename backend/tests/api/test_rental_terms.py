@@ -17,7 +17,7 @@ def _text(body, code):
 
 def test_terms_are_public_and_versioned(client):
     body = _terms(client)
-    assert body["versija"] == rental_terms.TERMS_VERSION == "2026-12-11"
+    assert body["versija"] == rental_terms.TERMS_VERSION == "2026-12-12"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", body["versija"])
 
 
@@ -47,6 +47,13 @@ def test_pickup_text_matches_booking_rules(client):
 def test_pickup_section_requires_identity_document_and_driving_licence(client):
     text = _text(_terms(client), "paemimas")
     assert "galiojančio vairuotojo pažymėjimo ir asmens dokumento" in text
+
+
+def test_terms_include_age_fuel_and_payment_rules(client):
+    body = _terms(client)
+    assert "sulaukęs 18 metų" in _text(body, "paemimas")
+    assert "tokiu pačiu kuro kiekiu" in _text(body, "paemimas")
+    assert "sumokama padalinyje atsiimant" in _text(body, "kaina")
 
 
 def test_price_section_states_country_neutrality(client):

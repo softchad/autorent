@@ -42,14 +42,6 @@ export default function RentalTermsContent() {
           </ul>
         </section>
       ))}
-      <section>
-        <h2 className="mb-2 text-lg font-semibold text-fg">Amžius, dokumentai ir kuras</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
-          <li>Vairuotojas turi būti sulaukęs 18 metų.</li>
-          <li>Atsiimant automobilį rekomenduojame turėti rezervacijos patvirtinimą.</li>
-          <li>Automobilį grąžinkite su tokiu pačiu kuro kiekiu, koks užfiksuotas perdavimo metu.</li>
-        </ul>
-      </section>
     </div>
   );
 }

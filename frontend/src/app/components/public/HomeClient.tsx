@@ -20,6 +20,7 @@ import FaqItem from "@/app/components/public/FaqItem";
 import BrandLogos from "@/app/components/public/BrandLogos";
 import { buildAutomobiliaiHref } from "@/utils/publicSearch";
 import { defaultDateRange } from "@/utils/formatLt";
+import { SLOGAN } from "@/utils/brand";
 import BarChartBox from "@/app/components/BarChartBox";
 import PieChartBox from "@/app/components/PieChartBox";
 import { fetchPublicLocations } from "@/api/booking";
@@ -86,7 +87,7 @@ const steps = [
   },
   {
     title: "Rezervuok internetu",
-    desc: "Nurodysi paėmimo vietą ir datas, iš karto pamatysi aiškią kainą be paslėptų mokesčių. Patvirtinimą gauni iš karto, be skambučių ir laukimo.",
+    desc: "Nurodysi paėmimo vietą ir datas, iš karto pamatysi aiškią kainą be paslėptų mokesčių. Rezervaciją patvirtina padalinio darbuotojas, o jos būseną matai paskyroje.",
   },
   {
     title: "Atsiimk ir važiuok",
@@ -118,7 +119,7 @@ const whyUs = [
   {
     icon: FiZap,
     title: "Greita rezervacija",
-    desc: "Nuo paieškos iki patvirtinimo prabėga vos kelios minutės, be popierizmo ir eilių.",
+    desc: "Nuo paieškos iki rezervacijos prabėga vos kelios minutės, be popierizmo ir eilių.",
   },
 ];
 
@@ -172,7 +173,7 @@ const carsByBody = [
 const faqs = [
   {
     q: "Kokio amžiaus reikia norint išsinuomoti automobilį?",
-    a: "Įprastai reikalaujama, kad vairuotojas būtų sulaukęs bent 18 metų ir turėtų galiojantį vairuotojo pažymėjimą. Kai kurioms transporto priemonių kategorijoms, pavyzdžiui, sportinei ar prabangos klasei, gali būti taikomi papildomi amžiaus arba vairavimo stažo reikalavimai.",
+    a: "Vairuotojas turi būti sulaukęs 18 metų ir turėti galiojantį vairuotojo pažymėjimą. Reikalavimas vienodas visiems automobiliams.",
   },
   {
     q: "Ar reikalinga išankstinė registracija?",
@@ -180,7 +181,7 @@ const faqs = [
   },
   {
     q: "Kokie dokumentai reikalingi atsiimant automobilį?",
-    a: "Paprastai reikės galiojančio asmens tapatybės dokumento ir vairuotojo pažymėjimo. Rekomenduojame turėtis ir rezervacijos patvirtinimą, kad paėmimas vyktų greičiau.",
+    a: "Reikės galiojančio vairuotojo pažymėjimo ir asmens dokumento. Rekomenduojame turėti ir rezervacijos patvirtinimą.",
   },
   {
     q: "Ar galiu atšaukti arba pakeisti rezervaciją?",
@@ -188,11 +189,11 @@ const faqs = [
   },
   {
     q: "Kaip veikia kuro politika?",
-    a: "Automobilis įprastai perduodamas ir turi būti grąžinamas su tokiu pačiu kuro kiekiu, koks buvo nurodytas perdavimo metu. Tai padeda išvengti papildomų mokesčių už kurą.",
+    a: "Automobilį grąžink su tokiu pačiu kuro kiekiu, koks užfiksuotas perdavimo metu.",
   },
   {
     q: "Ar kainoje jau įskaičiuotas draudimas?",
-    a: "Rodoma kaina apima bazinę nuomos apsaugą. Dėl papildomo draudimo apimties ar konkrečių sąlygų susisiek su mumis tiesiogiai - sutvarkysime prieš atsiėmimą.",
+    a: "Taip, į kainą įskaičiuotas privalomasis civilinės atsakomybės ir KASKO draudimas. Išskaitos dydis nurodytas nuomos taisyklėse, o su paslauga „Pilna apsauga“ išskaitos nėra.",
   },
   {
     q: "Ar galima grąžinti automobilį kitame mieste nei buvo paimtas?",
@@ -249,11 +250,11 @@ export default function HomeClient() {
           <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-sky/30 bg-sky/10 px-4 py-1.5 text-xs font-medium text-sky mb-6">
               <FiMapPin className="text-xs" />
-              Padaliniai Lietuvoje
+              Padaliniai 10 miestų
             </span>
 
-            <h1 className="text-3xl sm:text-5xl font-bold text-fg tracking-tight">
-              Rask automobilį savo kelionei
+            <h1 className="mx-auto max-w-3xl text-balance text-3xl sm:text-5xl font-bold text-fg tracking-tight">
+              {SLOGAN}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted max-w-xl mx-auto">
               Naršyk automobilius ir palygink kainas pagal kuro tipą ir kėbulo klasę - be registracijos ir be
