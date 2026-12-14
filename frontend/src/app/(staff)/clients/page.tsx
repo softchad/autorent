@@ -10,6 +10,7 @@ import LoadingScreen from "@/app/components/LoadingScreen";
 import { useClientsData } from "@/hooks/useClientsData";
 import CreateEntityButton from "@/app/components/staff/CreateEntityButton";
 import { formatApiError } from "@/utils/formatApiError";
+import { useGetCurrentUserQuery } from "@/store/autorentApi";
 
 // Tipas IŠVEDAMAS iš paties hook'o grąžinamos reikšmės (ne importuojamas iš atskiro schemos failo) - jei useClientsData.ts pakeistų "clients" lauko formą, šis tipas AUTOMATIŠKAI atsinaujintų, nereikėtų taisyti dviejose vietose.
 type Klientas = NonNullable<
@@ -20,6 +21,9 @@ type Klientas = NonNullable<
 export default function ClientsPage() {
   const { confirmDelete, confirmation } = useDeleteConfirmation();
   const [notice, setNotice] = useState<string | null>(null);
+  // Trinti klientą backend leidžia tik administratoriui (client.py delete_client).
+  const { data: currentUser } = useGetCurrentUserQuery();
+  const isAdmin = currentUser?.pareigos === "Administratorius";
   const {
     filtered,
     isLoading,
@@ -56,6 +60,7 @@ export default function ClientsPage() {
       // Peržiūros/redagavimo/trynimo mygtukai KIEKVIENAI eilutei - "k" čia yra TOS KONKREČIOS eilutės klientas, uždarytas (closure) šiai vienai stulpelio funkcijai.
       accessor: (k: Klientas) => (
         <ActionButtons
+          show={{ view: true, edit: true, delete: isAdmin }}
           onView={() => {
             setSelected(k);
             setEditMode(false);

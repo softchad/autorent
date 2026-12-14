@@ -32,6 +32,7 @@ export default function ReservationDetails({ id, submitted }: { id: number; subm
 function Details({ token, id, submitted }: { token: string; id: number; submitted: boolean }) {
   const [reservation, setReservation] = useState<CustomerReservation | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -39,11 +40,15 @@ function Details({ token, id, submitted }: { token: string; id: number; submitte
     fetchCustomerReservation(token, id, controller.signal).then((value) => {
       if (!controller.signal.aborted) setReservation(value);
     }).catch((failure) => {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Nepavyko įkelti rezervacijos.");
+      if (controller.signal.aborted) return;
+      if (failure instanceof BookingApiError && failure.status === 404) setMissing(true);
+      else setError(failure instanceof Error ? failure.message : "Nepavyko įkelti rezervacijos.");
     });
     return () => controller.abort();
   }, [id, reload, token]);
 
+  // Svetima ir neegzistuojanti rezervacija atrodo vienodai; kartoti užklausos nėra prasmės.
+  if (missing) return <p role="alert">Tokios rezervacijos jūsų paskyroje nėra.</p>;
   if (error) return (
     <p role="alert" className="text-bad">{error}{" "}
       <button type="button" className="underline" onClick={() => { setError(null); setReload(reload + 1); }}>Bandyti dar kartą</button>

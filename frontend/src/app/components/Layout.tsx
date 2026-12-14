@@ -5,7 +5,7 @@ import { extendedAutorentApi } from "@/store/enhanceEndpoints";
 import StaffTopBar from "./staff/StaffTopBar";
 import { usePathname } from "next/navigation";
 
-import { isPublicPath } from "@/utils/publicRoutes";
+import { isStaffPath } from "@/utils/publicRoutes";
 
 // Bendras app/layout.tsx karkasas - sprendžia, ar rodyti DARBUOTOJŲ apvalkalą (viršutinė juosta), ar "pilno ekrano" apvalkalą viešiems/login puslapiams, pagal einamą kelią.
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -15,8 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   // Viešos svetainės puslapiai ir prisijungimo puslapis turi savo pilną maketą - be darbuotojų juostos ir main paddingo.
-  const isFullBleed = isPublicPath(pathname ?? "") || pathname === "/login";
-  if (isFullBleed) {
+  if (!isStaffPath(pathname ?? "")) {
     return <div className="min-h-screen bg-page">{children}</div>;
   }
 

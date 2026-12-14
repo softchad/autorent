@@ -8,10 +8,11 @@ import {
   QueueFilter,
 } from "@/hooks/useStaffSupport";
 import { useGetCurrentUserQuery, useGetAllEmployeesQuery } from "@/store/autorentApi";
+import { SUPPORT_ROLES } from "@/app/components/staff/staffNav";
+import LoadingScreen from "@/app/components/LoadingScreen";
 
-// Tas pats SUPPORT_ROLES/MANAGER_ROLES rinkinys kaip backend staff_support.py -
+// Tas pats MANAGER_ROLES rinkinys kaip backend staff_support.py -
 // tik UI lygmeniu (realus apribojimas visada tikrinamas serveryje per require_support_manager).
-const SUPPORT_ROLES = new Set(["Administratorius", "Vadybininkas", "Klientų aptarnavimas"]);
 const MANAGER_ROLES = new Set(["Administratorius", "Vadybininkas"]);
 
 const FILTERS: { value: QueueFilter; label: string }[] = [
@@ -55,7 +56,7 @@ function StatusPill({ busena }: { busena: string }) {
 }
 
 // Darbuotojų aptarnavimo skydelis - eilė kairėje (filtruojama), pasirinktas pokalbis dešinėje (žinutės+pastabos, atsakymas, prisiėmimas, perdavimas, išsprendimas).
-export default function SupportPage() {
+function SupportDesk() {
   const [filter, setFilter] = useState<QueueFilter>("needs_reply");
   const { conversations, isLoading, loadError: listError, refresh: refreshList } = useStaffConversationList(filter);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -422,4 +423,19 @@ export default function SupportPage() {
       </section>
     </div>
   );
+}
+
+// Kitų pareigų darbuotojams serveris pokalbių neduoda (403), todėl užklausos nesiunčiamos ir iškart parodoma priežastis.
+export default function SupportPage() {
+  const { data: currentUser, isLoading } = useGetCurrentUserQuery();
+  if (isLoading) return <LoadingScreen />;
+  if (currentUser && !SUPPORT_ROLES.has(currentUser.pareigos)) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <h1 className="text-xl font-bold text-fg">Neturite teisės</h1>
+        <p className="mt-2 text-sm text-muted">Klientų pokalbius tvarko administratoriai, vadybininkai ir klientų aptarnavimo darbuotojai.</p>
+      </div>
+    );
+  }
+  return <SupportDesk />;
 }

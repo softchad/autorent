@@ -9,7 +9,7 @@ export function extractErrorMessage(body: unknown, fallback: string): string {
     return detail
       .map((d: { msg?: unknown }) =>
         typeof d?.msg === "string"
-          ? translateValidationMsg(d.msg.replace(/^Value error,\s*/, ""))
+          ? translateValidationMsg(d.msg)
           : null
       )
       .filter((msg): msg is string => msg !== null)

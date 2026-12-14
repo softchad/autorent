@@ -110,7 +110,6 @@ def test_staff_cancellation_reason_requires_cancellation_and_nonblank_text(clien
 @pytest.mark.parametrize(("status", "reason", "today"), [
     ("patvirtinta", None, PICKUP + timedelta(days=4)),
     ("patvirtinta", None, PICKUP),
-    ("laukia", None, PICKUP),
     ("atšaukta", "klientas", NOW.date()),
     ("atšaukta", "isnuomota", NOW.date()),
 ])

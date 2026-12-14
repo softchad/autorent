@@ -1,4 +1,4 @@
-// Vieši keliai, pasiekiami be prisijungimo - naudojama middleware.ts, AuthGuard.tsx ir Layout.tsx, kad visos trys vietos sutartų dėl to paties sąrašo.
+// Statiniai vieši puslapiai svetainės žemėlapiui (sitemap.ts).
 export const PUBLIC_ROUTES = [
   "/",
   "/apie-mus",
@@ -11,9 +11,20 @@ export const PUBLIC_ROUTES = [
   "/kelioniu-patarimai",
 ];
 
-// Keliai, kurių bet koks tąsinys (pvz. /automobiliai/25) irgi turi likti viešas - automobilio ID dalis dinaminė, tad tikslus sąrašas jos neaprėpia; /paskyra yra vieša ta pačia prasme kaip ir kitos viešos svetainės dalys - tai kliento, ne darbuotojo, sritis, tad darbuotojų AuthGuard/middleware jos neturi blokuoti. Prieigą į patį turinį (ar rodyti profilį, ar "reikia prisijungti") sprendžia AccountClient.tsx pagal atskirą CustomerAuthProvider būseną, ne šis sąrašas.
-const PUBLIC_PREFIXES = ["/automobiliai/", "/paskyra/"];
+// Darbuotojų portalo keliai – app/(staff) aplankai (sutapimą tikrina publicRoutes.test.ts). Tik jiems reikia prisijungti;
+// visi kiti adresai vieši, todėl neegzistuojantis rodo „Puslapis nerastas“, o ne prisijungimo langą. Naudoja middleware.ts, AuthGuard.tsx ir Layout.tsx.
+export const STAFF_ROUTES = [
+  "/clients",
+  "/dashboard",
+  "/employees",
+  "/fleet",
+  "/invoices",
+  "/orders",
+  "/profile",
+  "/reservations",
+  "/support",
+];
 
-export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_ROUTES.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+export function isStaffPath(pathname: string): boolean {
+  return STAFF_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }

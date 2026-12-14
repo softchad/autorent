@@ -17,6 +17,7 @@ import { useGetCurrentUserQuery, useCreateOrderMutation } from "@/store/autorent
 import { FiCheck, FiMapPin } from "react-icons/fi";
 import CarPhoto from "@/app/components/public/CarPhoto";
 import { carStatusLabel } from "@/utils/carStatus";
+import { staffCanCancel } from "@/features/reservations/staffActions";
 
 // Tipas IŠVEDAMAS iš paties hook'o grąžinamos reikšmės (ne importuojamas iš atskiro schemos failo) - jei useReservationData.ts pakeistų "reservations" lauko formą, šis tipas AUTOMATIŠKAI atsinaujintų.
 type Rezervacija = NonNullable<
@@ -145,7 +146,7 @@ export default function ReservationsPage() {
           extraLabel={r.busena === "patvirtinta" ? "Išnuomoti" : "Patvirtinti"}
           extraIcon={<FiCheck className="text-base" />}
           onExtra={() => openAction(r.busena === "patvirtinta" ? "rent" : "approve", r)}
-          onCancel={r.etapas === "laukia_patvirtinimo" || r.etapas === "patvirtinta"
+          onCancel={staffCanCancel(r.etapas)
             ? () => openAction("cancel", r)
             : undefined}
           onView={() => {

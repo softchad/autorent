@@ -393,9 +393,10 @@ def test_customer_cancellation_at_pickup(
         _assert_not_cancelled(db_session, reservation_id, busena="patvirtinta")
 
 
+@pytest.mark.parametrize("status", ["laukia", "patvirtinta"])
 @pytest.mark.parametrize("seconds_from_pickup", [-60, 0, 60])
 def test_staff_cancellation_with_flexible_extra_on_pickup_day(
-    client, db_session, auth_headers, monkeypatch, flexible_extra, seconds_from_pickup,
+    client, db_session, auth_headers, monkeypatch, flexible_extra, seconds_from_pickup, status,
 ):
     customer, car_id = register_customer(client), make_car(client, auth_headers)
     booked = book_customer_car(
@@ -404,15 +405,18 @@ def test_staff_cancellation_with_flexible_extra_on_pickup_day(
     )
     assert booked.status_code == 201, booked.text
     reservation_id = booked.json()["rezervacijos_id"]
+    db_session.get(Reservation, reservation_id).busena = status
+    db_session.commit()
     freeze_time(monkeypatch, PICKUP_UTC + timedelta(seconds=seconds_from_pickup))
     result = client.put(
         f"{API}/reservations/{reservation_id}", headers=auth_headers,
         json={"busena": "atšaukta", "atsaukimo_priezastis": "Automobilis nepasiekiamas"},
     )
-    if seconds_from_pickup < 0:
+    # Laiku nepatvirtintą rezervaciją darbuotojas gali atšaukti ir po paėmimo momento; prasidėjusios nuomos – ne.
+    if seconds_from_pickup < 0 or status == "laukia":
         assert result.status_code == 200, result.text
         assert result.json()["atsaukimo_mokestis"] == 0
         assert _get_ok(client, customer, reservation_id)["atsaukimo_mokestis"] == 0
     else:
         assert result.status_code == 409, result.text
-        _assert_not_cancelled(db_session, reservation_id)
+        _assert_not_cancelled(db_session, reservation_id, busena=status)

@@ -155,7 +155,7 @@ export default function LoginPage() {
           </div>
 
           {/* Poraštė */}
-          <p className="text-dim text-xs text-center mt-6">
+          <p className="text-dim text-xs text-center mt-6" suppressHydrationWarning>
             AutoRent © {new Date().getFullYear()}
           </p>
         </div>

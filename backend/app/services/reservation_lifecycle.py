@@ -29,6 +29,11 @@ ALLOWED_ACTIONS: dict[str, frozenset[str]] = {
 }
 
 
+# Darbuotojas gali atšaukti ir laiku nepatvirtintą rezervaciją: kitaip ji toliau užimtų automobilį.
+# Kliento savitarna ir prasidėjusi patvirtinta nuoma lieka apsaugotos (ALLOWED_ACTIONS jų nekeičia).
+STAFF_CANCELLABLE_STAGES = frozenset({STAGE_PENDING, STAGE_CONFIRMED, STAGE_NOT_CONFIRMED})
+
+
 def stage_of(
     busena: str, date_from: date, date_to: date, atsaukimo_tipas: str | None,
     pickup_hour: int | None, now_utc: datetime,

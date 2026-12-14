@@ -2,8 +2,8 @@
 import { setToken } from "@/store/authSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { usePathname, useRouter } from "next/navigation";
-import { PropsWithChildren, useEffect, useMemo, useRef, useState } from "react";
-import { isPublicPath } from "@/utils/publicRoutes";
+import { PropsWithChildren, useEffect, useRef, useState } from "react";
+import { isStaffPath } from "@/utils/publicRoutes";
 import { readCookie } from "@/utils/cookie";
 import { isUsableStaffToken } from "@/utils/jwt";
 
@@ -14,18 +14,8 @@ export default function AuthGuard({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch();
   const token = useAppSelector(s => s.auth.token);
 
-  // Keliai, kuriuose šis sargas NIEKADA nenukreipia į /login, net be tokeno - "/api" ČIA NĖRA, nes šis frontend'as savo /api kelių neturi (visos tikros API užklausos keliauja į ATSKIRĄ backend serverį, žr. NEXT_PUBLIC_API_URL), tad toks kelias šiame app'e niekada nerodomas.
-  const isPublic = useMemo(() => {
-    if (!pathname) return false;
-    return (
-      isPublicPath(pathname) ||
-      pathname === "/login" ||
-      // "/oauth" PRIVALO būti viešas - juo grįžta DAR NEprisijungęs darbuotojas iš Google; jei šis sargas jį čia nukreiptų į /login, OAuthClient.tsx niekada nespėtų išsitraukti tokeno iš URL ir prisijungimas per Google būtų visiškai sulaužytas.
-      pathname.startsWith("/oauth") ||
-      pathname.startsWith("/_next") ||
-      pathname === "/favicon.ico"
-    );
-  }, [pathname]);
+  // Prisijungimo reikia tik portalo puslapiams. /login ir /oauth vieši: per /oauth grįžta dar neprisijungęs darbuotojas.
+  const isPublic = !!pathname && !isStaffPath(pathname);
 
   // Vienkartinė hidracija iš slapuko/localStorage PO hard-reload (pvz. F5) - kol ji nesibaigė, žemiau esantis nukreipimų efektas dar NETIKRINA tokeno (žr. "isHydrating" jo sąlygoje), kitaip jis spėtų nukreipti į /login PRIEŠ šiam efektui spėjus perskaityti slapuką/localStorage ir atstatyti tokeną.
   const hydrated = useRef(false);

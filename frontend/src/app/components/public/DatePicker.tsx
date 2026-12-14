@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { FiCalendar, FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { localISO } from "@/utils/formatLt";
@@ -53,6 +53,8 @@ function isSameDay(a: Date | null, b: Date | null) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+const subscribeNever = () => () => {};
+
 // Datos laukas su kalendoriumi.
 export default function DatePicker({
   label,
@@ -69,16 +71,20 @@ export default function DatePicker({
   compact?: boolean;
   allowClear?: boolean;
 }) {
-  const selected = fromISO(value);
+  // Statiniai puslapiai sugeneruojami kompiliuojant, todėl jų HTML numatytoji data jau gali būti pasenusi.
+  // Data rodoma tik naršyklėje: kitaip jos tekstas nesutaptų su serverio HTML (React hidratacijos klaida).
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const date = fromISO(value);
+  const selected = hydrated ? date : null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const min = fromISO(minDate || "") || today;
 
-  const [cursor, setCursor] = useState(() => selected || today);
+  const [cursor, setCursor] = useState(() => date || today);
 
   // Atidarius kalendorių turi matytis iš išorės pakeista data.
   useEffect(() => {
-    if (selected) setCursor(selected);
+    if (date) setCursor(date);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 

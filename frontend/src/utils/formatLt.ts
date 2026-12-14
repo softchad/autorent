@@ -1,3 +1,5 @@
+import { hoursUntilVilnius, vilniusDateOf } from "@/features/booking/vilniusTime";
+
 // "YYYY-MM-DD" -> "DD.MM.YYYY" - "slice(0, 10)" nukerpa galimą laiko dalį ("YYYY-MM-DDTHH:mm:ss"), kad funkcija saugiai veiktų ir su pilnu datetime string'u, ne vien tyra data.
 export function formatLt(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-");
@@ -13,14 +15,16 @@ export function localISO(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-// Numatytasis "nuo šiandien, rytoj iki" datų intervalas - naudojamas visur, kur
-// datos laukas niekada neturi likti tuščias/neaiškus (paieškos juosta, rezervacijos
-// kūrimas automobilio puslapyje).
-export function defaultDateRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return { dateFrom: localISO(today), dateTo: localISO(tomorrow) };
+// Paskutinė paėmimo valanda Vilniaus laiku; atitinka PICKUP_TO_HOUR serverio booking_rules.py.
+const LAST_PICKUP_HOUR = 18;
+
+// Numatytasis vienos paros intervalas - naudojamas visur, kur datos laukas niekada neturi likti
+// tuščias/neaiškus (paieškos juosta, rezervacijos kūrimas automobilio puslapyje). Pradedamas šiandien,
+// o praėjus paskutinei paėmimo valandai - rytoj, nes šiandien automobilio paimti nebegalima.
+export function defaultDateRange(nowMs = Date.now()): { dateFrom: string; dateTo: string } {
+  const today = vilniusDateOf(nowMs);
+  const dateFrom = hoursUntilVilnius(today, LAST_PICKUP_HOUR, nowMs) > 0 ? today : nextDay(today);
+  return { dateFrom, dateTo: nextDay(dateFrom) };
 }
 
 // "YYYY-MM-DD" + 1 diena - "T00:00:00" priverčia LOKALŲ (ne UTC) datos skaitymą, kad data niekada "nepaslystų" į ankstesnę/kitą dieną priklausomai nuo vartotojo laiko juostos; naudojama, kai "nuo" data paslenkama į priekį ir "iki" reikia automatiškai pastumti bent viena diena vėliau.

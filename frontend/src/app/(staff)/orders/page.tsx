@@ -17,6 +17,7 @@ import { formatApiError } from "@/utils/formatApiError";
 import {
   useCreateInvoiceMutation,
   useGetAllInvoicesQuery,
+  useGetCurrentUserQuery,
 } from "@/store/autorentApi";
 import { FiFile } from "react-icons/fi";
 
@@ -28,6 +29,10 @@ export default function OrdersPage() {
   const [selected, setSelected] = useState<OrderOut | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+
+  // Trinti užsakymą backend leidžia tik administratoriui (order.py delete_order).
+  const { data: currentUser } = useGetCurrentUserQuery();
+  const isAdmin = currentUser?.pareigos === "Administratorius";
 
   const [createInvoice] = useCreateInvoiceMutation();
   const { data: allInvoices = [], refetch: refetchInvoices } = useGetAllInvoicesQuery();
@@ -76,7 +81,7 @@ export default function OrdersPage() {
         const existing = allInvoices.find((inv) => inv.order_id === o.uzsakymo_id);
         return (
         <div className="flex items-center gap-1">
-        {!existing && (
+        {!existing && o.uzsakymo_busena !== "atšaukta" && (
         <button
           title={existing ? "Pergeneruoti sąskaitą" : "Išrašyti sąskaitą"}
           onClick={async () => {
@@ -105,6 +110,7 @@ export default function OrdersPage() {
         </button>
         )}
         <ActionButtons
+          show={{ view: true, edit: true, delete: isAdmin }}
           onView={() => {
             setSelected(o);
             setEditMode(false);

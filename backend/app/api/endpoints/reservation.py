@@ -153,7 +153,7 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
             existing.busena, existing.rezervacijos_pradzia, existing.rezervacijos_pabaiga,
             existing.atsaukimo_tipas, existing.paemimo_valanda, clock.utc_now(),
         )
-        if stage not in (reservation_lifecycle.STAGE_PENDING, reservation_lifecycle.STAGE_CONFIRMED):
+        if stage not in reservation_lifecycle.STAFF_CANCELLABLE_STAGES:
             raise HTTPException(status_code=409, detail="Šios rezervacijos atšaukti nebegalima.")
 
     # Fizinė automobilio būsena (servise/remonte) - svarbu IR čia, nes "automobilio_id" GALI būti pakeistas šiuo PUT (perskiriant rezervaciją KITAM automobiliui).
