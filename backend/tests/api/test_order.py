@@ -945,3 +945,103 @@ def test_delete_order_with_invoice_returns_409_not_500(client, auth_headers, pre
 
     resp = client.delete(f"/api/v1/orders/{prepared_order['order_id']}", headers=auth_headers)
     assert resp.status_code == 409, resp.json()
+
+@pytest.mark.parametrize("reason", ["servise", "remonte", "reservation"])
+def test_actual_return(client, auth_headers, prepared_order, db_session, reason):
+    from app.models import Car
+    from tests.helpers import API, register_customer
+
+    url = f"{API}/orders/{prepared_order['order_id']}"
+    car_id = prepared_order["car_id"]
+    if reason == "reservation":
+        other = register_customer(client)
+        response = client.post(f"{API}/reservations/", headers=auth_headers, json={
+            "automobilio_id": car_id, "kliento_id": other["kliento_id"],
+            "rezervacijos_pradzia": "2024-06-12", "rezervacijos_pabaiga": "2024-06-16",
+            "busena": "patvirtinta",
+        })
+        assert response.status_code in (200, 201), response.text
+    assert client.put(url, headers=auth_headers, json={"uzsakymo_busena": "vykdoma"}).status_code == 200
+    if reason != "reservation":
+        db_session.get(Car, car_id).automobilio_statusas = reason
+        db_session.commit()
+    data = {"grazinimo_data": "2024-06-13"}
+    assert client.put(url, headers=auth_headers, json=data).status_code == 409
+    data["uzsakymo_busena"] = "užbaigta"
+    result = client.put(url, headers=auth_headers, json=data)
+    assert result.status_code == 200, result.text
+    assert result.json()["grazinimo_data"] == data["grazinimo_data"]
+    assert client.put(url, headers=auth_headers, json=data).status_code == 409
+
+
+def test_completed_duplicate(client, auth_headers, prepared_order):
+    data = {
+        "kliento_id": prepared_order["client_id"], "automobilio_id": prepared_order["car_id"],
+        "darbuotojo_id": prepared_order["emp_id"], "nuomos_data": "2024-07-01",
+        "grazinimo_data": "2024-07-04", "paemimo_vietos_id": 1, "grazinimo_vietos_id": 1,
+        "bendra_kaina": 90, "uzsakymo_busena": "užbaigta", "turi_papildomas_paslaugas": False,
+    }
+    url = "/api/v1/orders/"
+    assert client.post(url, headers=auth_headers, json=data).status_code == 200
+    assert client.post(url, headers=auth_headers, json=data).status_code == 409
+    for state in ("laukiama", "patvirtinta", "vykdoma"):
+        retry = client.post(url, headers=auth_headers, json={**data, "uzsakymo_busena": state})
+        assert retry.status_code == 409
+    data["nuomos_data"] = "2024-07-04"
+    assert client.post(url, headers=auth_headers, json=data).status_code == 200
+    assert client.post(url, headers=auth_headers, json=data).status_code == 409
+
+
+def test_fleet_status_on_issue_and_return(client, auth_headers, prepared_order, db_session):
+    from app.models import Car
+
+    url = f"/api/v1/orders/{prepared_order['order_id']}"
+    for state, expected in [("vykdoma", "isnuomotas"), ("užbaigta", "laisvas")]:
+        result = client.put(url, headers=auth_headers, json={"uzsakymo_busena": state})
+        assert result.status_code == 200
+        assert db_session.get(Car, prepared_order["car_id"]).automobilio_statusas == expected
+
+
+def test_direct_return_location(client, auth_headers, prepared_order, db_session):
+    from app.models import Car
+    from tests.helpers import ensure_location
+
+    ensure_location(db_session, 2)
+    result = client.post("/api/v1/orders/", headers=auth_headers, json={
+        "kliento_id": prepared_order["client_id"], "automobilio_id": prepared_order["car_id"],
+        "darbuotojo_id": prepared_order["emp_id"], "nuomos_data": "2024-07-01",
+        "grazinimo_data": "2024-07-04", "paemimo_vietos_id": 1, "grazinimo_vietos_id": 2,
+        "bendra_kaina": 90, "uzsakymo_busena": "užbaigta", "turi_papildomas_paslaugas": False,
+    })
+    assert result.status_code == 200
+    assert db_session.get(Car, prepared_order["car_id"]).dabartine_vieta_id == 2
+
+
+def test_return_preview_and_stale_order(client, auth_headers, prepared_order):
+    url = f"/api/v1/orders/{prepared_order['order_id']}"
+    old = {"grazinimo_data": "2024-06-10", "uzsakymo_busena": "patvirtinta",
+           "bendra_kaina": 100, "turi_papildomas_paslaugas": False}
+    update = client.put(url, headers=auth_headers, json={"grazinimo_data": "2024-06-13"})
+    assert update.status_code == 200
+    stale = client.put(url, headers=auth_headers, json={**old, "pradine_busena": old})
+    assert stale.status_code == 409
+    invoice = client.post("/api/v1/invoices/", headers=auth_headers, json={
+        "order_id": prepared_order["order_id"], "total": 100, "invoice_date": "2024-06-10", "pradine_busena": old,
+    })
+    assert invoice.status_code == 409
+
+
+def test_return_preview_price(client, auth_headers, prepared_order, db_session):
+    order = db_session.get(Order, prepared_order["order_id"])
+    order.bazine_kaina_parai = 15
+    order.taikyta_nuolaida_eur = 35
+    db_session.commit()
+    url = f"/api/v1/orders/{order.uzsakymo_id}"
+    for day, expected in [("05", 25), ("13", 145)]:
+        result = client.get(f"{url}/return-price?grazinimo_data=2024-06-{day}", headers=auth_headers)
+        assert result.status_code == 200
+        assert result.json() == expected
+        db_session.refresh(order)
+        assert float(order.bendra_kaina) == 100
+    done = client.put(url, headers=auth_headers, json={"grazinimo_data": "2024-06-13", "uzsakymo_busena": "užbaigta"})
+    assert done.json()["bendra_kaina"] == expected

@@ -2,7 +2,7 @@
 
 import { useDeleteConfirmation } from "@/app/components/staff/useDeleteConfirmation";
 
-import { localISO } from "@/utils/formatLt";
+import { formatLt, localISO } from "@/utils/formatLt";
 
 import { useState } from "react";
 import DataTable from "@/app/components/DataTable";
@@ -13,8 +13,10 @@ import LoadingScreen from "@/app/components/LoadingScreen";
 import { useOrdersData } from "@/hooks/useOrdersData";
 import type { OrderOut } from "@/store/autorentApi";
 import CreateEntityButton from "@/app/components/staff/CreateEntityButton";
+import { orderSnapshot } from "@/utils/editSnapshot";
 import { formatApiError } from "@/utils/formatApiError";
 import {
+  autorentApi,
   useCreateInvoiceMutation,
   useGetAllInvoicesQuery,
   useGetCurrentUserQuery,
@@ -34,6 +36,7 @@ export default function OrdersPage() {
   const { data: currentUser } = useGetCurrentUserQuery();
   const isAdmin = currentUser?.pareigos === "Administratorius";
 
+  const [returnPrice] = autorentApi.useLazyReturnPriceQuery();
   const [createInvoice] = useCreateInvoiceMutation();
   const { data: allInvoices = [], refetch: refetchInvoices } = useGetAllInvoicesQuery();
 
@@ -83,7 +86,7 @@ export default function OrdersPage() {
         <div className="flex items-center gap-1">
         {!existing && o.uzsakymo_busena !== "atšaukta" && (
         <button
-          title={existing ? "Pergeneruoti sąskaitą" : "Išrašyti sąskaitą"}
+          title="Išrašyti sąskaitą"
           onClick={async () => {
             setNotice(null);
             setInvoiceError(null);
@@ -91,20 +94,21 @@ export default function OrdersPage() {
               await createInvoice({
                 invoiceCreate: {
                   order_id: o.uzsakymo_id,
+                  pradine_busena: orderSnapshot(o),
                   total: o.bendra_kaina,
                   invoice_date: localISO(new Date()),
                 },
               }).unwrap();
               await refetchInvoices();
               setInvoiceError(null);
-              setNotice(`Sąskaita užsakymui #${o.uzsakymo_id} sėkmingai ${existing ? "pergeneruota" : "išrašyta"}!`);
+              setNotice(`Sąskaita užsakymui #${o.uzsakymo_id} sėkmingai išrašyta!`);
             } catch (err) {
               setNotice(null);
               setInvoiceError(formatApiError(err, "Klaida išrašant sąskaitą."));
             }
           }}
           className="p-1.5 rounded-lg transition-all text-base text-dim hover:bg-amber-900/30 hover:text-amber-400"
-          aria-label={existing ? "Pergeneruoti sąskaitą" : "Išrašyti sąskaitą"}
+          aria-label="Išrašyti sąskaitą"
         >
           <FiFile />
         </button>
@@ -145,19 +149,26 @@ export default function OrdersPage() {
     },
   ];
 
-  // 409 reiškia konkretų, žinomą konfliktą (automobilis užimtas) - IR saveOrder (redagavimas), IR CreateEntityButton'o onCreate žemiau gali jį gauti, tad ta pati patikra NEgali būti parašyta vieną kartą kaip bendra funkcija be dviejų atskirų "catch" blokų, bet ŽINUTĖ parenkama ta pati.
-  const conflictAwareErrorMessage = (err: unknown, fallback: string): string => {
-    const e = err as { status?: number; response?: { status?: number } };
-    const status = e.status ?? e.response?.status;
-    return status === 409 ? "Automobilis šiuo laikotarpiu jau užimtas." : formatApiError(err, fallback);
-  };
-
   // Backend (OrderUpdate schemas/order.py) TIKRAI pritaiko TIK šiuos 3 laukus - žr. išsamų komentarą useOrdersData.ts faile prie orderEditFields. Kiti "updated" laukai (klientas/automobilis/kaina ir t.t.) ČIA sąmoningai NEsiunčiami, nes jie backend'e visada būtų ignoruojami.
   const onSave = async (updated: OrderOut) => {
     setNotice(null);
     setInvoiceError(null);
     try {
+      if (updated.uzsakymo_busena === "užbaigta" && selected!.uzsakymo_busena !== "užbaigta") {
+        const amount = await returnPrice({
+          uzsakymoId: selected!.uzsakymo_id, grazinimoData: updated.grazinimo_data,
+        }).unwrap();
+        const invoice = allInvoices.find((i) => i.order_id === selected!.uzsakymo_id);
+        const warning = invoice ? "\nJau išrašyta sąskaita automatiškai nesikeis." : "";
+        const price = amount.toLocaleString("lt-LT", { style: "currency", currency: "EUR" });
+        if (!window.confirm(
+          `Patikrinkite faktinę grąžinimo datą – ${formatLt(updated.grazinimo_data)}.\nGalutinė suma – ${price}.${warning}\nUžbaigus nuomos keisti nebegalėsite. Užbaigti?`
+        )) {
+          throw new Error("Grąžinimas nepatvirtintas. Patikrinkite datą.");
+        }
+      }
       await saveOrder(selected!.uzsakymo_id, {
+        pradine_busena: orderSnapshot(selected!),
         uzsakymo_busena: updated.uzsakymo_busena,
         grazinimo_data: updated.grazinimo_data,
         turi_papildomas_paslaugas: updated.turi_papildomas_paslaugas,
@@ -165,7 +176,8 @@ export default function OrdersPage() {
       setNotice("Užsakymas sėkmingai išsaugotas!");
     } catch (err) {
       // META (ne alert) - EntityModal.commit() (žr. EntityModal.tsx) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
-      throw new Error(conflictAwareErrorMessage(err, "Nepavyko išsaugoti užsakymo. Patikrinkite įvestus duomenis."));
+      if (err instanceof Error) throw err;
+      throw new Error(formatApiError(err, "Nepavyko išsaugoti užsakymo. Patikrinkite įvestus duomenis."));
     }
   };
 
@@ -193,7 +205,7 @@ export default function OrdersPage() {
               setNotice("Užsakymas sėkmingai sukurtas!");
             } catch (err) {
               // META (ne alert) - EntityModal.commit() (CreateEntityButton.tsx apgaubia tą pačią logiką) sugauna šią klaidą, parodo PRIE formos ir PALIEKA modalą atvirą, kad vartotojas neprarastų įvestų duomenų.
-              throw new Error(conflictAwareErrorMessage(err, "Nepavyko sukurti užsakymo. Patikrinkite įvestus duomenis."));
+              throw new Error(formatApiError(err, "Nepavyko sukurti užsakymo. Patikrinkite įvestus duomenis."));
             }
           }}
         />
@@ -206,7 +218,7 @@ export default function OrdersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <select aria-label="Užsakymo būsena"
           className="border p-2 rounded"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

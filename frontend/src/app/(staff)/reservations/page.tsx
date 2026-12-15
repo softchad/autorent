@@ -142,7 +142,7 @@ export default function ReservationsPage() {
       // "r" čia yra TOS KONKREČIOS eilutės rezervacija, uždaryta (closure) šiai vienai stulpelio funkcijai.
       accessor: (r: Rezervacija) => (
         <ActionButtons
-          show={{ view: true, edit: true, delete: isAdmin, extra: r.busena === "laukia" || r.busena === "patvirtinta" }}
+          show={{ view: true, edit: r.etapas !== "isnuomota", delete: isAdmin, extra: r.busena === "laukia" || r.busena === "patvirtinta" }}
           extraLabel={r.busena === "patvirtinta" ? "Išnuomoti" : "Patvirtinti"}
           extraIcon={<FiCheck className="text-base" />}
           onExtra={() => openAction(r.busena === "patvirtinta" ? "rent" : "approve", r)}
@@ -284,7 +284,7 @@ export default function ReservationsPage() {
             setModalOpen(false);
             setSelected(null);
           }}
-          onSave={onSave}
+          onSave={selected.etapas === "isnuomota" ? undefined : onSave}
           startInEdit={editMode}
           renderDetails={(r) => <ReservationDetails reservation={r} />}
           renderExtra={(r) => {

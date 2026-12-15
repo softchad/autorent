@@ -25,6 +25,6 @@ export function rentOrderFrom(
     grazinimo_data: reservation.rezervacijos_pabaiga,
     paemimo_vietos_id: location.vietos_id,
     grazinimo_vietos_id: location.vietos_id,
-    uzsakymo_busena: "patvirtinta",
+    uzsakymo_busena: "vykdoma",
   };
 }

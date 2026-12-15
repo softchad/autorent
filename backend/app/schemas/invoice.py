@@ -1,6 +1,7 @@
 # Sąskaitų formos - nėra InvoiceUpdate, nes sąskaitos NIEKADA nekeičiamos po sukūrimo (tik kuriamos arba trinamos, žr. endpoints/invoice.py).
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date
+from app.schemas.order import OrderSnapshot
 from typing import List, Dict
 
 class InvoiceBase(BaseModel):
@@ -9,7 +10,8 @@ class InvoiceBase(BaseModel):
     invoice_date: date
 
 class InvoiceCreate(InvoiceBase):
-    pass
+    pradine_busena: OrderSnapshot | None = None
+    total: float = Field(ge=0, le=99999999.99, allow_inf_nan=False)
 
 class InvoiceSeller(BaseModel):
     pavadinimas: str

@@ -156,6 +156,9 @@ def update_reservation(rezervacijos_id: int, updated: schemas.ReservationUpdate,
         if stage not in reservation_lifecycle.STAFF_CANCELLABLE_STAGES:
             raise HTTPException(status_code=409, detail="Šios rezervacijos atšaukti nebegalima.")
 
+    if existing.atsaukimo_tipas == "isnuomota":
+        raise HTTPException(status_code=409, detail="Išnuomotos rezervacijos keisti negalima.")
+
     # Fizinė automobilio būsena (servise/remonte) - svarbu IR čia, nes "automobilio_id" GALI būti pakeistas šiuo PUT (perskiriant rezervaciją KITAM automobiliui).
     if car and car.automobilio_statusas in availability_service.NOT_BOOKABLE_STATUSES and busena != "atšaukta":
         raise HTTPException(status_code=409, detail="Šis automobilis šiuo metu neišnuomojamas (servise/remonte).")

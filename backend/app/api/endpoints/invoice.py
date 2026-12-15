@@ -87,9 +87,11 @@ def create_invoice(invoice: InvoiceCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=409, detail="Šis užsakymas jau turi sąskaitą.")
 
-    order = db.query(Order).filter(Order.uzsakymo_id == invoice.order_id).first()
+    order = db.query(Order).filter(Order.uzsakymo_id == invoice.order_id).populate_existing().with_for_update().first()
     if not order:
         raise HTTPException(status_code=404, detail="Užsakymas nerastas")
+    if invoice.pradine_busena and not invoice.pradine_busena.matches(order):
+        raise HTTPException(status_code=409, detail="Užsakymas pasikeitė. Patikrinkite naują sumą prieš išrašydami sąskaitą.")
     if order.uzsakymo_busena == "atšaukta":
         raise HTTPException(status_code=409, detail="Atšauktam užsakymui sąskaitos išrašyti negalima.")
     # Praktiškai NIEKADA neįvyksta (Order.kliento_id yra NOT NULL užsienio raktas į Klientai, kurio ištrinti negalima, kol yra susietų užsakymų) - bet patikra palikta kaip apsauga nuo nenuspėtų duomenų nesuderinamumų.

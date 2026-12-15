@@ -60,3 +60,10 @@ def test_rented_out_reservation_is_shown_to_customer_as_rented_not_cancelled(cli
     assert body["etapas"] == "isnuomota"
     assert "atsaukti" not in body["veiksmai"]
     assert body["atsaukimo_mokestis"] is None
+
+    order_id = resp.json()["uzsakymo_id"]
+    done = client.put(f"{API}/orders/{order_id}", headers=auth_headers, json={"uzsakymo_busena": "užbaigta"})
+    assert done.status_code == 200
+    reopen = client.put(f"{API}/reservations/{reservation_id}", json={"busena": "patvirtinta"}, headers=auth_headers)
+    assert reopen.status_code == 409
+    assert _rent_out(client, db_session, auth_headers, customer, car_id, reservation_id).status_code == 409

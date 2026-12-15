@@ -1,5 +1,5 @@
 # Užsakymų "formos" - OrderCreate/OrderUpdate apibrėžia, kokius laukus PRIIMAME, OrderOut - kokius GRĄŽINAME.
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from datetime import date
 from typing import List, Dict, Optional
 
@@ -50,7 +50,7 @@ class OrderCreate(OrderFields):
     model_config = ConfigDict(extra="forbid")
 
     rezervacijos_id: Optional[int] = None
-    bendra_kaina: float | None = None
+    bendra_kaina: float | None = Field(default=None, le=99999999.99, allow_inf_nan=False)
     turi_papildomas_paslaugas: bool | None = None
 
     @model_validator(mode="after")
@@ -61,7 +61,18 @@ class OrderCreate(OrderFields):
 
 
 # NEgali paveldėti OrderBase - leidžia keisti TIK 3 laukus (žr. order.py endpoint'o komentarą, kodėl klientas/automobilis/kaina nekeičiami per PUT). validate_dates iš OrderBase ČIA NEPASIEKIAMA (nuomos_data nėra šios schemos lauko dalis) - tad TA PATI patikra atliekama RANKA endpoint'e (order.py), prieš priskiriant naują grazinimo_data.
+class OrderSnapshot(BaseModel):
+    grazinimo_data: date
+    uzsakymo_busena: str
+    bendra_kaina: float
+    turi_papildomas_paslaugas: bool
+
+    def matches(self, order) -> bool:
+        return self == OrderSnapshot.model_validate(order, from_attributes=True)
+
+
 class OrderUpdate(BaseModel):
+    pradine_busena: OrderSnapshot | None = None
     uzsakymo_busena: Optional[str] = None
     grazinimo_data: Optional[date] = None
     turi_papildomas_paslaugas: Optional[bool] = None

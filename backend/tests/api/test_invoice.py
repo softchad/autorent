@@ -246,3 +246,8 @@ def test_orders_are_listed_newest_first(prepared_order, auth_headers):
     ids = [order["uzsakymo_id"] for order in client.get("/api/v1/orders/", headers=auth_headers).json()]
     assert ids[0] == prepared_order
     assert ids == sorted(ids, reverse=True)
+
+
+def test_negative_invoice(example_invoice_data, auth_headers):
+    data = {**example_invoice_data, "total": -5}
+    assert client.post("/api/v1/invoices/", json=data, headers=auth_headers).status_code == 422

@@ -11,7 +11,7 @@ import {
 } from "@/store/autorentApi";
 import { useState, useMemo } from "react";
 import { FieldConfig } from "@/app/components/staff/EntityModal";
-import type { OrderCreate, OrderOut } from "@/store/autorentApi";
+import type { OrderCreate, OrderOut, OrderUpdate } from "@/store/autorentApi";
 
 // Užsakymų sąrašo duomenys ir CRUD forma - naudoja orders/page.tsx.
 export function useOrdersData() {
@@ -48,7 +48,7 @@ export function useOrdersData() {
   const [createOrder] = useCreateOrderMutation();
 
   // Kuria NAUJĄ (id === null) arba atnaujina ESAMĄ užsakymą - backend'as (OrderUpdate) tyliai IGNORUOJA laukus, kurių jis nepriima redaguojant (žr. orderEditFields žemiau), tad VISADA siunčiame pilną "processedData", nesirūpindami, kuris kelias tai yra.
-  const saveOrder = async (id: number | null, data: Partial<OrderOut>) => {
+  const saveOrder = async (id: number | null, data: Partial<OrderOut> & OrderUpdate) => {
     const selectedCar = cars.find(
       (c) => Number(c.automobilio_id) === Number(data.automobilio_id)
     );

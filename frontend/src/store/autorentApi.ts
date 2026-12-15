@@ -197,6 +197,14 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.orderUpdate,
       }),
     }),
+    returnPrice: build.query<ReturnPriceApiResponse, ReturnPriceApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v1/orders/${queryArg.uzsakymoId}/return-price`,
+        params: {
+          grazinimo_data: queryArg.grazinimoData,
+        },
+      }),
+    }),
     getAllClients: build.query<GetAllClientsApiResponse, GetAllClientsApiArg>({
       query: () => ({ url: `/api/v1/clients/` }),
     }),
@@ -687,6 +695,12 @@ export type UpdateOrderApiArg = {
   uzsakymoId: number;
   orderUpdate: OrderUpdate;
 };
+export type ReturnPriceApiResponse =
+  /** status 200 Successful Response */ number;
+export type ReturnPriceApiArg = {
+  uzsakymoId: number;
+  grazinimoData: string;
+};
 export type GetAllClientsApiResponse =
   /** status 200 Successful Response */ ClientOut[];
 export type GetAllClientsApiArg = void;
@@ -1129,7 +1143,14 @@ export type OrderCreate = {
   bendra_kaina?: number | null;
   turi_papildomas_paslaugas?: boolean | null;
 };
+export type OrderSnapshot = {
+  grazinimo_data: string;
+  uzsakymo_busena: string;
+  bendra_kaina: number;
+  turi_papildomas_paslaugas: boolean;
+};
 export type OrderUpdate = {
+  pradine_busena?: OrderSnapshot | null;
   uzsakymo_busena?: string | null;
   grazinimo_data?: string | null;
   turi_papildomas_paslaugas?: boolean | null;
@@ -1282,6 +1303,7 @@ export type InvoiceCreate = {
   order_id: number;
   total: number;
   invoice_date: string;
+  pradine_busena?: OrderSnapshot | null;
 };
 export type GeocodeResponse = {
   lat: number;
@@ -1529,6 +1551,7 @@ export const {
   useCreateOrderMutation,
   useDeleteOrderMutation,
   useUpdateOrderMutation,
+  useReturnPriceQuery,
   useGetAllClientsQuery,
   useCreateClientMutation,
   useUpdateClientMutation,

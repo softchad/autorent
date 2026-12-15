@@ -43,7 +43,10 @@ def setup_test_database():
 def db_session():
     connection = engine.connect()
     transaction = connection.begin()
-    session = TestingSessionLocal(bind=connection)
+    # SQLite atideda BEGIN iki pirmo rašymo. Išorinis sandoris turi prasidėti prieš SAVEPOINT,
+    # kad endpoint'o rollback nepanaikintų ankstesnių modulio duomenų ir prisijungimo.
+    connection.exec_driver_sql("BEGIN")
+    session = TestingSessionLocal(bind=connection, join_transaction_mode="create_savepoint")
     try:
         yield session
     finally:

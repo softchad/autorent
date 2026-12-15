@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import BaseModal from "@/app/components/BaseModal";
 import { useCreateInvoiceMutation } from "@/store/autorentApi";
 import type { OrderOut, InvoiceOut } from "@/store/autorentApi";
+import { orderSnapshot } from "@/utils/editSnapshot";
 import { formatApiError } from "@/utils/formatApiError";
 
 interface Props {
@@ -31,6 +32,7 @@ export default function CreateInvoiceButton({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [orderId, setOrderId] = useState<number | "">("");
+  const [original, setOriginal] = useState<OrderOut | undefined>();
   const [total, setTotal] = useState<number>(0);
   const [date, setDate] = useState(() => localISO(new Date()));
   const [createInvoice, { isLoading }] = useCreateInvoiceMutation();
@@ -44,6 +46,7 @@ export default function CreateInvoiceButton({
   // Atidarant modalą laukai VISADA atstatomi į pradinę būseną - be šito ankstesnio bandymo likučiai (pasirinktas užsakymas/suma) liktų rodomi, net jei tas užsakymas tarp dviejų atidarymų jau nusąskaitytas.
   const handleOpen = () => {
     setOrderId("");
+    setOriginal(undefined);
     setTotal(0);
     setDate(localISO(new Date()));
     setError(null);
@@ -54,20 +57,26 @@ export default function CreateInvoiceButton({
   const handleSelectOrder = (id: number) => {
     setOrderId(id);
     const order = availableOrders.find((o) => o.uzsakymo_id === id);
+    setOriginal(order);
     if (order) setTotal(Number(order.bendra_kaina));
   };
 
   const handleSubmit = async () => {
     setNotice(null);
     setError(null);
-    if (!orderId) {
+    if (!orderId || !original) {
       setError("Pasirinkite užsakymą.");
+      return;
+    }
+    if (!Number.isFinite(total) || total < 0) {
+      setError("Sąskaitos suma turi būti neneigiama.");
       return;
     }
     try {
       await createInvoice({
         invoiceCreate: {
           order_id: Number(orderId),
+          pradine_busena: orderSnapshot(original),
           total,
           invoice_date: date,
         },
@@ -121,7 +130,7 @@ export default function CreateInvoiceButton({
                 Užsakymas<span className="text-red-500 ml-1">*</span>
               </label>
               <select
-                value={orderId}
+                aria-label="Užsakymas" value={orderId}
                 onChange={(e) => handleSelectOrder(Number(e.target.value))}
                 className={inputClass}
               >
@@ -145,7 +154,9 @@ export default function CreateInvoiceButton({
               <label className="text-xs font-medium text-fg">Suma (€)</label>
               <input
                 type="number"
-                value={total}
+                min="0"
+                step="0.01"
+                aria-label="Suma eurais" value={total}
                 onChange={(e) => setTotal(Number(e.target.value))}
                 className={inputClass}
               />
@@ -155,7 +166,7 @@ export default function CreateInvoiceButton({
               <label className="text-xs font-medium text-fg">Sąskaitos data</label>
               <input
                 type="date"
-                value={date}
+                aria-label="Sąskaitos data" value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className={inputClass}
               />

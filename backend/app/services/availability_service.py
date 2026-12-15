@@ -169,6 +169,17 @@ def client_has_conflict(
     return order_query.with_for_update().first() is not None
 
 
+def completed_car_conflict(db: Session, car_id: int, start: date, end: date, *, exact: bool) -> bool:
+    # Naujo išdavimo metu tikriname tikslią kopiją, istoriniam įrašui ir dalinį persidengimą.
+    history = db.query(Order).filter(Order.automobilio_id == car_id, Order.uzsakymo_busena == "užbaigta")
+    if exact:
+        history = history.filter(Order.nuomos_data == start, Order.grazinimo_data == end)
+    else:
+        start, end = _effective_window(start, end)
+        history = history.filter(Order.nuomos_data < end, _order_end_after(start))
+    return history.with_for_update().first() is not None
+
+
 # Patikrina, ar automobilis UŽIMTAS [date_from, date_to) laikotarpiu KURIOJE NORS iš dviejų lentelių (Rezervavimas ARBA Uzsakymai) - BENDRA funkcija order.py IR reservation.py endpoint'ams, kad rezervacija ir užsakymas dėl TO PATIES automobilio niekada negalėtų abu praeiti NEPRIKLAUSOMAS (vienos lentelės) patikras ir dubliuotis. "exclude_*_id" - redaguojamas įrašas pats savaime nelaikomas konfliktu su savimi.
 def car_has_conflict(
     db: Session,
