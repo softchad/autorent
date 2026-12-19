@@ -48,6 +48,12 @@ Atšaukimo taisyklės: likus bent 48 valandoms – nemokamai; vėliau – per pa
 Reikia Python 3.12, Node.js 22 (nuo 22.13) arba 24 ir MySQL 8/9. Komandos – PowerShell, kiekviena dalis atskirame terminale. Kiekvieną dalį pradėkite iš repozitorijos šaknies.
 
 1. **Duomenų bazė.** Sukurkite tuščią bazę ir įvykdykite [schema.sql](database/schema.sql) (jau apima migracijas 001–007), [seed.sql](database/seed.sql) (demonstraciniai duomenys; išvalo lenteles, o datas pritaiko įkėlimo dienai) ir [triggers.sql](database/triggers.sql) (kiekvieną `CREATE TRIGGER … END` bloką atskirai). Senesnei bazei taikykite tik trūkstamas [migracijas](database/migrations/).
+   ```powershell
+   mysql -u root -p -e "CREATE DATABASE autorent CHARACTER SET utf8mb4"
+   cmd /c "mysql -u root -p --default-character-set=utf8mb4 autorent < database\schema.sql"
+   cmd /c "mysql -u root -p --default-character-set=utf8mb4 autorent < database\seed.sql"
+   ```
+   Po to `triggers.sql` blokus įvykdykite „MySQL Workbench“ programoje. SQL failų neperduokite per `Get-Content … | mysql`: „Windows PowerShell“ 5.1 sugadina lietuviškas raides.
 2. **Serveris.**
    ```powershell
    cd backend
@@ -89,6 +95,8 @@ Pasirašymo raktą sugeneruoja `py -3.12 -c "import secrets; print(secrets.token
 
 | Požymis | Sprendimas |
 |---|---|
+| `mysql` komanda nerasta | Tame pačiame terminale įvykdykite `$env:Path += ";C:\Program Files\MySQL\MySQL Server 9.6\bin"` (nurodykite savo MySQL versiją). |
+| Vietoj lietuviškų raidžių duomenyse rodomas `?` | Iš naujo įkelkite `schema.sql` ir `seed.sql` į tuščią bazę per `cmd /c`, kaip nurodyta 1 žingsnyje. |
 | `UnicodeDecodeError` paleidžiant serverį | Iš `backend/.env` pašalinkite lietuviškas raides, taip pat ir komentaruose. |
 | `Trūksta env kintamojo`, `Field required` arba „per trumpas“ | Užpildykite privalomus `backend/.env` kintamuosius. |
 | Programėlė nepasiekia serverio | Patikrinkite `EXPO_PUBLIC_API_URL`; telefonui ugniasienė turi leisti 8000 prievadą. |
